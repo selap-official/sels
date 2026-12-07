@@ -1,0 +1,39 @@
+title: SQL 인젝션 시도
+id: 98a11a25-93ec-4e87-9db3-65d0c63289db
+status: experimental
+description: UNION SELECT, 항상 참 조건, 시간 지연 함수, 시스템 테이블 접근 등 SQL 인젝션 페이로드.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.initial-access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection_kw:
+    c-uri|contains:
+    - union select
+    - union all select
+    - information_schema
+    - xp_cmdshell
+    - waitfor delay
+    - benchmark(
+    - extractvalue(
+    - updatexml(
+    - pg_sleep(
+    - dbms_pipe.receive_message
+    - load_file(
+    - into outfile
+    - '@@version'
+    - sysobjects
+    - ''' or ''1''=''1'
+    - '" or "1"="1'
+    - ''' or 1=1'
+    - ' or 1=1--'
+    - ''') or (''1''=''1'
+  selection_re:
+    c-uri|re|i: (\bsleep\s*\(\s*\d+\s*\)|'\s*;\s*(drop|delete|insert|update|shutdown)\s|\border\s+by\s+\d{1,3}\s*(--|#|/\*)|\bcase\s+when\s.+\sthen\s)
+  condition: 1 of selection_*
+falsepositives:
+- SQL 관련 내용을 검색하는 정상 사용자
+level: high

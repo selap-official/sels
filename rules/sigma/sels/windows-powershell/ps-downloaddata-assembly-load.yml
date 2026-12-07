@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 받은 .NET 프로그램을 메모리에서 바로 로드
+id: 5111374d-66d2-593c-b2d1-23826eb71349
+status: experimental
+description: DownloadData 로 받은 바이트를 디스크에 쓰지 않고 Reflection.Assembly 로 메모리에 올리는 행위.
+  백신 검사를 피하는 파일리스 공격 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1620
+- attack.t1105
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_dl:
+    ScriptBlockText|contains:
+    - DownloadData(
+    - .Content
+    - ReadAsByteArrayAsync
+  sel_load:
+    ScriptBlockText|contains:
+    - Reflection.Assembly]::Load(
+    - AppDomain]::CurrentDomain.Load(
+  sel_net:
+    ScriptBlockText|re: (?i)https?://
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

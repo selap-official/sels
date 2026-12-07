@@ -1,0 +1,47 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷(공인 IP)에서 NTLM 네트워크 로그인 성공
+id: 67294292-e1ea-5218-b614-ee2d678f8eee
+status: experimental
+description: 외부 인터넷 주소에서 NTLM 방식으로 파일 공유 등 네트워크 로그인에 성공했다. 탈취한 암호나 해시로 외부에서 접속했을 수
+  있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1078
+- attack.t1550.002
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4624
+    LogonType: '3'
+    AuthenticationPackageName: NTLM
+    IpAddress|cidr:
+    - 0.0.0.0/0
+    - ::/0
+  filter_private:
+    IpAddress|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - ::1/128
+    - fe80::/10
+    - fc00::/7
+    - ::ffff:10.0.0.0/104
+    - ::ffff:172.16.0.0/108
+    - ::ffff:192.168.0.0/112
+    - ::ffff:127.0.0.0/104
+    - ::ffff:169.254.0.0/112
+    - ::ffff:100.64.0.0/106
+  filter_anon:
+    TargetUserName: ANONYMOUS LOGON
+  condition: selection and not filter_private and not filter_anon
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

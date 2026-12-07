@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Winlogon 알림 패키지(Notify) DLL 등록
+id: 62d45da5-e016-5175-b5cc-edd84a6c7ead
+status: experimental
+description: Winlogon\Notify 아래에 DLL 이 등록되면 로그인·로그오프 때 Winlogon 프로세스 안에서 실행된다. 오래된
+  기법이지만 높은 권한으로 실행되므로 위험하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.004
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Microsoft\Windows NT\CurrentVersion\Winlogon\Notify\
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

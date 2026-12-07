@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 악용이 알려진 취약 드라이버 설치 (BYOVD)
+id: 2818dfc2-713f-5547-81cc-8350f84a2b5f
+status: experimental
+description: 공격자가 백신을 끄거나 커널 권한을 얻을 때 즐겨 가져오는 '취약하지만 정상 서명된' 드라이버가 설치됐다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1068
+- attack.t1562.001
+- attack.privilege_escalation
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    EventID: 7045
+    ImagePath|endswith:
+    - \RTCore64.sys
+    - \gdrv.sys
+    - \dbutil_2_3.sys
+    - \mhyprot2.sys
+    - \aswArPot.sys
+    - \zam64.sys
+    - \kprocesshacker.sys
+    - \procexp152.sys
+    - \AsrDrv101.sys
+    - \WinRing0x64.sys
+  condition: selection
+falsepositives:
+- 해당 드라이버를 쓰는 오버클럭·하드웨어 관리 도구 (MSI Afterburner
+- 기가바이트 도구 등)
+level: medium
+license: SelS 자체 작성 규칙

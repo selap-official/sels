@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자 계정에 무제한 위임 권한 부여
+id: 0876b445-ba1d-59fd-af1b-ec61fa4a5161
+status: experimental
+description: 사용자 계정에 "위임에 대해 신뢰됨"(무제한 위임)이 켜졌다. 이 계정으로 접속한 다른 사람의 인증 티켓을 훔쳐 재사용할 수
+  있게 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1098
+- attack.t1558
+- attack.privilege_escalation
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4738
+    UserAccountControl|contains:
+    - '%%2093'
+    - '''Trusted For Delegation'' - Enabled'
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: InstallUtil 이 임시·공용 폴더의 파일 실행
+id: c4d06a5b-f9ed-570e-895a-260bd34215e6
+status: experimental
+description: InstallUtil 로 Temp·Public·Downloads 의 DLL/EXE 를 실행한다. 정상 서비스 설치는 보통 Program
+  Files 경로의 파일을 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.004
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \InstallUtil.exe
+  - OriginalFileName: InstallUtil.exe
+  sel_path:
+    CommandLine|contains:
+    - \AppData\Local\Temp\
+    - \Users\Public\
+    - \Downloads\
+    - \PerfLogs\
+    - \Windows\Temp\
+    - '%TEMP%'
+    - '%PUBLIC%'
+    - \$Recycle.Bin\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

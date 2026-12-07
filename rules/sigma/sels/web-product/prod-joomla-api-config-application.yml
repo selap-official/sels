@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Joomla 설정 API 무단 조회 (CVE-2023-23752 대상)
+id: 4c0a9c2a-fe59-55e7-bde5-0727c98314c8
+status: experimental
+description: Joomla 4 의 /api/index.php/v1/config/application 은 DB 비밀번호를 포함한 설정을 돌려주는
+  API 로, CVE-2023-23752 로 인증 없이 읽혔다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1552
+- attack.t1190
+- cve.2023-23752
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|contains: /api/index.php/v1/config/application
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: DCOM 개체(MMC20·ShellWindows)로 원격 명령 실행
+id: 9e7a6f14-8249-5fbd-82ba-7dcbc8eebd9b
+status: experimental
+description: MMC20.Application, ShellWindows, ShellBrowserWindow COM 개체를 원격 PC 에 만들어
+  명령을 실행하는 행위. 잘 감시되지 않는 측면 이동 방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.lateral_movement
+- attack.t1021.003
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_obj:
+    ScriptBlockText|re: (?i)gettypefromprogid\(\s*['"]mmc20\.application|9ba05972-f6a8-11cf-a442-00a0c90a8f39|c08afd90-f2a1-11d1-8455-00a0c91f3880
+  sel_exec:
+    ScriptBlockText|re: (?i)executeshellcommand|shellexecute|\.navigate
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

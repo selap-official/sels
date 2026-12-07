@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: openssl 로 짧은 시간에 파일을 대량 암호화
+id: 17e924ba-a4d2-5ca7-b130-ca5f37c0ee65
+status: experimental
+description: 같은 계정이 1분 안에 openssl enc 로 10개 넘는 파일을 암호화했다. 스크립트형 랜섬웨어가 데이터를 잠그는 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1486
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|re: ^(?:\S*/)?(?:openssl)(?=\s|$)\s+enc\s
+  filter:
+    CommandLine|re: \s-d(?:\s|$)
+  timeframe: 1m
+  condition: sel and not filter | count() by User > 10
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

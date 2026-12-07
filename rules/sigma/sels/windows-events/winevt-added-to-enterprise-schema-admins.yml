@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Enterprise Admins·Schema Admins 그룹에 구성원 추가
+id: 32cef0da-f132-5fbb-9d8f-589453a8c7f0
+status: experimental
+description: 포리스트 전체 또는 AD 구조 자체를 바꿀 수 있는 최상위 관리자 그룹에 구성원이 추가됐다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1098
+- attack.privilege_escalation
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID:
+    - 4728
+    - 4756
+  sel_group:
+  - TargetSid|endswith:
+    - '-518'
+    - '-519'
+  - TargetUserName:
+    - Enterprise Admins
+    - Schema Admins
+  condition: selection and sel_group
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

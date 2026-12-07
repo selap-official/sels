@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 쿠버네티스 시스템 영역(kube-system) 파드에 명령 실행
+id: 4a030164-4602-5eae-8a6c-d58c8e327995
+status: experimental
+description: kubectl exec 로 kube-system 네임스페이스의 파드 안에서 명령을 실행했다. 클러스터 핵심 구성 요소를 건드리는
+  행위로 일반 운영에서는 드물다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1609
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: kubectl
+    CommandLine|re: \sexec\s
+  sel_ns:
+    CommandLine|contains:
+    - -n kube-system
+    - --namespace kube-system
+    - --namespace=kube-system
+    - -nkube-system
+  condition: sel and sel_ns
+falsepositives:
+- 클러스터 관리자의 장애 대응
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: UAC 우회 - ms-settings 의 CurVer 를 다른 프로그램 ID 로 연결
+id: 4c1733d5-6acf-5d4b-88c5-2e1c2a3bedea
+status: experimental
+description: HKCU 의 ms-settings\CurVer 를 공격자가 만든 프로그램 ID 로 연결하면 자동 승격 프로그램이 그쪽 명령을
+  실행한다. ms-settings 직접 수정 탐지를 피하려는 변형이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1548.002
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|startswith: HKU\
+    TargetObject|contains:
+    - \ms-settings\CurVer
+    - \mscfile\CurVer
+    - \exefile\CurVer
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

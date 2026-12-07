@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 숨겨진 기본 계정(DefaultAccount, WDAGUtilityAccount) 활성화
+id: 5b3d42a3-af61-5f72-92ec-d3824479c776
+status: experimental
+description: 윈도우가 내부용으로 만들고 꺼 두는 계정이 켜졌다. 사람이 잘 확인하지 않는 계정이라 공격자가 뒷문으로 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1078.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4722
+    TargetSid|endswith:
+    - '-503'
+    - '-504'
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

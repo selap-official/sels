@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 관리자 페이지 인증 실패(401/403) 응답
+id: e4bd021a-565f-5d14-9ab2-a80a32567e01
+status: experimental
+description: /admin, /manager/html, /administrator 같은 관리자 경로에 대한 요청이 401/403 으로 거부됐다.
+  반복되면 관리자 계정 비밀번호 대입 시도로 본다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.credential_access
+- attack.t1110
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)^/(admin|administrator|admin\.php|adm|manage|manager/html|host-manager/html|management|cpanel|webadmin|siteadmin|admincp|admin_area|backend|wp-admin|controlpanel)(/|$)
+  sel_s:
+    sc-status:
+    - 401
+    - 403
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: '{{7*7}} 형태의 서버 템플릿 주입(SSTI) 탐색'
+id: f08fd2a9-7403-51bf-86a2-e53a71f01d6b
+status: experimental
+description: '{{7*7}} 을 넣고 화면에 49 가 나오는지 보는 템플릿 주입 확인 방법. Jinja2·Twig 등 템플릿 엔진이 사용자
+  입력을 코드로 해석하는지 떠본다.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: \{\{\s*\d+\s*[*+]\s*['\"]?\d+['\"]?\s*\}\}
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

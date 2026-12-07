@@ -1,0 +1,45 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 시작 프로그램(Run) 등록 값이 rundll32·regsvr32 로 DLL 을 실행함
+id: 4dbecf24-7361-56b2-96ca-aa77067f5d63
+status: experimental
+description: Run 키에 rundll32 나 regsvr32 로 DLL 을 불러오는 명령이 등록됐다. 악성 DLL 을 정상 Windows
+  도구로 위장해 자동 실행하는 방식이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.001
+- attack.t1218.011
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_key:
+    TargetObject|contains:
+    - \Microsoft\Windows\CurrentVersion\Run\
+    - \Microsoft\Windows\CurrentVersion\RunOnce\
+  sel_val:
+    Details|contains:
+    - rundll32
+    - regsvr32
+  filter_pf:
+    Image|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  filter_sys:
+    Details|contains:
+    - C:\Windows\System32\
+    - C:\Windows\SysWOW64\
+    - C:\Program Files
+  condition: all of sel_* and not 1 of filter_*
+falsepositives:
+- 오래된 일부 드라이버 유틸리티
+level: medium
+license: SelS 자체 작성 규칙

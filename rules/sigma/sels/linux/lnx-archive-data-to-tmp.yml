@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 중요 폴더를 임시 폴더에 압축
+id: 0dd390e0-787f-5df5-8197-0a01bf4a0997
+status: experimental
+description: tar/zip/7z 로 /var/www, /home, /etc, DB 폴더 같은 중요 데이터를 /tmp, /dev/shm 등에
+  압축했다. 빼돌리기 전에 한 파일로 묶는 단계일 수 있다. (정상 백업은 보통 백업 전용 폴더에 저장)
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.collection
+- attack.t1560.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /tar
+    - /zip
+    - /7z
+    - /7za
+    - /rar
+    - /gzip
+    CommandLine|contains:
+    - /var/www
+    - /home
+    - /root
+    - /etc
+    - /srv
+    - /var/lib/mysql
+    - /var/lib/postgresql
+    - /opt
+  sel_t:
+    CommandLine|re: \s(?:-f\s*|-cf\s*|-czf\s*|-cjf\s*|-cJf\s*|-zcf\s*|-r\s+|a\s+)?/(?:tmp|dev/shm|var/tmp)/\S+\.(?:tar|tgz|gz|zip|7z|rar|bz2|xz)
+  filter_x:
+    CommandLine|re: ^(?:\S*/)?tar\s+-?[a-zA-Z]*x
+  condition: sel and sel_t and not filter_x
+falsepositives:
+- 임시 폴더를 거치는 백업 스크립트
+level: medium
+license: SelS 자체 작성 규칙

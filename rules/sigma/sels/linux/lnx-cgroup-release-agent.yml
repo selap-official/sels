@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: cgroup release_agent 를 이용한 컨테이너 탈출 시도
+id: 5885a267-e082-53de-8532-63b6aabf7224
+status: experimental
+description: 명령줄에 release_agent·notify_on_release 가 나타났다. 특권 컨테이너에서 호스트 root 로 명령을
+  실행하는 잘 알려진 탈출 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1611
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - release_agent
+    - notify_on_release
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

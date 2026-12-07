@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: lsass(로그인 정보 프로세스)에 서명되지 않은 DLL 로드
+id: 43652757-6674-51d2-8dd8-1b2cc907911e
+status: experimental
+description: 비밀번호를 다루는 lsass 에 서명이 없는 DLL 이 로드됐다. 비밀번호를 가로채는 악성 보안 패키지·필터 DLL 이 심어졌을
+  가능성이 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.credential_access
+- attack.t1547.005
+- attack.t1556
+logsource:
+  product: windows
+  category: image_load
+detection:
+  sel:
+    Image|endswith: \lsass.exe
+    Signed: 'false'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

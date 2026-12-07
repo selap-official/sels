@@ -1,0 +1,20 @@
+title: SUID/SGID 권한 설정
+id: b7ce863a-cdfc-4d65-9195-e66315e712cb
+status: experimental
+description: chmod 로 실행 파일에 setuid/setgid 비트를 설정. 권한 상승 백도어에 쓰일 수 있다.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.privilege-escalation
+- attack.defense-evasion
+- attack.t1548.001
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection:
+    CommandLine|re: \bchmod\s+(-\S+\s+)*([ugoa]*\+[rwxXt]*s|0?[2467][0-7]{3})\b
+  condition: selection
+falsepositives:
+- 패키지 설치/빌드 과정
+level: medium

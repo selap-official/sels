@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 제한 위임 대상(msDS-AllowedToDelegateTo) 추가
+id: a3d98161-a77e-5896-940a-b1e956e14171
+status: experimental
+description: 계정이 다른 서비스에 사용자를 대신해 접속할 수 있도록 위임 대상이 추가됐다. 잘못 설정되거나 공격자가 넣으면 관리자 권한
+  탈취로 이어진다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1098
+- attack.t1558
+- attack.privilege_escalation
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5136
+    AttributeLDAPDisplayName: msDS-AllowedToDelegateTo
+    OperationType: '%%14674'
+  condition: selection
+falsepositives:
+- 계획된 위임 구성
+level: medium
+license: SelS 자체 작성 규칙

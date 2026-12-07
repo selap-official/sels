@@ -1,0 +1,21 @@
+title: Spring4Shell(클래스 로더 조작) 공격 시도
+id: 682394c9-3c89-4fab-98e6-842700309b84
+status: experimental
+description: class.module.classLoader 파라미터로 Spring Framework 원격 코드 실행(CVE-2022-22965)을 시도.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.initial-access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection:
+    c-uri|contains:
+    - class.module.classLoader
+    - class.classLoader
+    - classLoader.resources.context
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음
+level: critical

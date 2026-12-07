@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 옛 Spring Boot 1.x 관리 경로 요청
+id: 85d8f981-df59-5f81-ace2-ea0d9a4698a7
+status: experimental
+description: Spring Boot 1.x 는 /env, /trace, /dump, /autoconfig 같은 관리 경로를 루트에 둔다.
+  스캐너가 옛 버전을 찾을 때 이 경로를 차례로 요청한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.002
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem:
+    - /env
+    - /trace
+    - /dump
+    - /autoconfig
+    - /configprops
+    - /mappings
+    - /beans
+    - /metrics.json
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

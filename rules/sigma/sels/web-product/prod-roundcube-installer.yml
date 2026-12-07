@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Roundcube 웹메일 설치 도구(installer) 요청
+id: e4035b0b-8d78-5bb9-af06-0ac0e9a4c262
+status: experimental
+description: Roundcube 의 /installer/ 는 설치 후 지워야 하는 설정 도구다. 남아 있으면 설정 파일을 덮어쓸 수 있어
+  자주 스캔된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel_path:
+    cs-uri-stem|re: /installer/(index\.php)?$
+  sel_rc_param:
+    cs-uri-query|contains: _step=
+  sel_rc_dir:
+    cs-uri-stem|re: /(roundcube|roundcubemail|webmail|rc)/installer/
+  condition: sel_path and (sel_rc_param or sel_rc_dir)
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

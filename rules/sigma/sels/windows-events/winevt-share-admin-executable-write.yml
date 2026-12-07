@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 관리 공유(ADMIN$·C$)에 실행 파일·스크립트 쓰기
+id: fee8db2e-0f54-5c56-ae2a-750a1bd7b066
+status: experimental
+description: 네트워크 관리 공유를 통해 실행 파일이나 스크립트가 써졌다. 다른 PC 에 악성 프로그램을 복사한 뒤 서비스로 실행하는 측면
+  이동의 첫 단계다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1021.002
+- attack.t1570
+- attack.lateral_movement
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5145
+    ShareName|endswith:
+    - \ADMIN$
+    - \C$
+    RelativeTargetName|endswith:
+    - .exe
+    - .dll
+    - .bat
+    - .ps1
+    - .vbs
+    - .hta
+    - .scr
+    AccessList|contains: '%%4417'
+  condition: selection
+falsepositives:
+- 소프트웨어 배포 도구
+- IT 담당자의 수동 설치
+level: medium
+license: SelS 자체 작성 규칙

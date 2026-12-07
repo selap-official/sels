@@ -1,0 +1,691 @@
+# 서버 데몬 syslog 기반 규칙 (3/4): 보안 도구(fail2ban/ClamAV/AIDE/rkhunter/chkrootkit/auditd), AppArmor·SELinux, 커널
+# 직접 작성한 SelS 규칙 (공개 자료: 각 도구 공식 문서·로그 형식, 리눅스 커널 문서, MITRE ATT&CK). 다른 규칙 저장소를 베끼지 않음.
+area: linux-services
+defaults:
+  logsource: {product: linux, service: syslog}
+  tags: []
+rules:
+- key: lsv-fail2ban-ban-storm
+  title: fail2ban 차단 급증 (대규모 공격)
+  description: fail2ban 이 짧은 시간에 매우 많은 주소를 차단했다. 여러 주소를 동원한 대규모 비밀번호 대입이나 스캔 공격을 받고 있다.
+  level: medium
+  tags: [attack.credential_access, attack.t1110]
+  detection:
+    sel: {program|startswith: fail2ban, message|contains: '] Ban '}
+    timeframe: 10m
+    condition: sel | count() by hostname > 30
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.10'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 fail2ban-server[900]: fail2ban.filter         [900]: INFO    [sshd] Found 203.0.113.5 - 2026-12-04 10:00:00'}
+    match_sequence:
+    - - {syslog: 'Dec  4 10:00:00 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.10'}
+      - {syslog: 'Dec  4 10:00:01 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.11'}
+      - {syslog: 'Dec  4 10:00:02 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.12'}
+      - {syslog: 'Dec  4 10:00:03 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.13'}
+      - {syslog: 'Dec  4 10:00:04 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.14'}
+      - {syslog: 'Dec  4 10:00:05 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.15'}
+      - {syslog: 'Dec  4 10:00:06 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.16'}
+      - {syslog: 'Dec  4 10:00:07 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.17'}
+      - {syslog: 'Dec  4 10:00:08 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.18'}
+      - {syslog: 'Dec  4 10:00:09 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.19'}
+      - {syslog: 'Dec  4 10:00:10 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.20'}
+      - {syslog: 'Dec  4 10:00:11 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.21'}
+      - {syslog: 'Dec  4 10:00:12 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.22'}
+      - {syslog: 'Dec  4 10:00:13 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.23'}
+      - {syslog: 'Dec  4 10:00:14 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.24'}
+      - {syslog: 'Dec  4 10:00:15 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.25'}
+      - {syslog: 'Dec  4 10:00:16 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.26'}
+      - {syslog: 'Dec  4 10:00:17 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.27'}
+      - {syslog: 'Dec  4 10:00:18 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.28'}
+      - {syslog: 'Dec  4 10:00:19 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.29'}
+      - {syslog: 'Dec  4 10:00:20 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.30'}
+      - {syslog: 'Dec  4 10:00:21 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.31'}
+      - {syslog: 'Dec  4 10:00:22 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.32'}
+      - {syslog: 'Dec  4 10:00:23 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.33'}
+      - {syslog: 'Dec  4 10:00:24 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.34'}
+      - {syslog: 'Dec  4 10:00:25 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.35'}
+      - {syslog: 'Dec  4 10:00:26 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.36'}
+      - {syslog: 'Dec  4 10:00:27 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.37'}
+      - {syslog: 'Dec  4 10:00:28 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.38'}
+      - {syslog: 'Dec  4 10:00:29 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.39'}
+      - {syslog: 'Dec  4 10:00:30 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.40'}
+    nomatch_sequence:
+    - - {syslog: 'Dec  4 10:00:00 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.10'}
+      - {syslog: 'Dec  4 10:00:01 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.11'}
+      - {syslog: 'Dec  4 10:00:02 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.12'}
+      - {syslog: 'Dec  4 10:00:03 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.13'}
+      - {syslog: 'Dec  4 10:00:04 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.14'}
+      - {syslog: 'Dec  4 10:00:05 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.15'}
+      - {syslog: 'Dec  4 10:00:06 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.16'}
+      - {syslog: 'Dec  4 10:00:07 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.17'}
+      - {syslog: 'Dec  4 10:00:08 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.18'}
+      - {syslog: 'Dec  4 10:00:09 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.19'}
+      - {syslog: 'Dec  4 10:00:10 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.20'}
+      - {syslog: 'Dec  4 10:00:11 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.21'}
+      - {syslog: 'Dec  4 10:00:12 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.22'}
+      - {syslog: 'Dec  4 10:00:13 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.23'}
+      - {syslog: 'Dec  4 10:00:14 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.24'}
+      - {syslog: 'Dec  4 10:00:15 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.25'}
+      - {syslog: 'Dec  4 10:00:16 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.26'}
+      - {syslog: 'Dec  4 10:00:17 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.27'}
+      - {syslog: 'Dec  4 10:00:18 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.28'}
+      - {syslog: 'Dec  4 10:00:19 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.29'}
+      - {syslog: 'Dec  4 10:00:20 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.30'}
+      - {syslog: 'Dec  4 10:00:21 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.31'}
+      - {syslog: 'Dec  4 10:00:22 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.32'}
+      - {syslog: 'Dec  4 10:00:23 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.33'}
+      - {syslog: 'Dec  4 10:00:24 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.34'}
+      - {syslog: 'Dec  4 10:00:25 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.35'}
+      - {syslog: 'Dec  4 10:00:26 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.36'}
+      - {syslog: 'Dec  4 10:00:27 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.37'}
+      - {syslog: 'Dec  4 10:00:28 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.38'}
+      - {syslog: 'Dec  4 10:00:29 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.39'}
+- key: lsv-fail2ban-ban-internal-ip
+  title: fail2ban 이 사내(내부) 주소를 차단
+  description: fail2ban 이 사내 대역 주소를 공격자로 판단해 차단했다. 내부 PC·서버가 감염되어 다른 서버를 공격하고 있을 수 있다.
+  level: medium
+  tags: [attack.lateral_movement, attack.t1110, attack.t1021]
+  falsepositives: [사내 직원이 비밀번호를 여러 번 틀린 경우]
+  detection:
+    sel: {program|startswith: fail2ban, message|contains: '] Ban ', message|re: '\] Ban (?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)'}
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 192.168.10.44'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 fail2ban-server[900]: fail2ban.actions        [900]: NOTICE  [sshd] Ban 203.0.113.7'}
+- key: lsv-fail2ban-jail-stopped
+  title: fail2ban 감시 항목(jail) 중지
+  description: fail2ban 의 감시 항목이 멈췄다. 공격자가 차단을 피하려고 끈 것일 수 있다 (설정 재적용 때도 잠깐 나타남).
+  level: low
+  tags: [attack.defense_evasion, attack.t1562.001]
+  falsepositives: [관리자의 fail2ban 재시작]
+  detection:
+    sel: {program|startswith: fail2ban, message|contains: Jail ', message|re: 'Jail ''[^'']+'' stopped'}
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 fail2ban-server[900]: fail2ban.jail           [900]: INFO    Jail ''sshd'' stopped'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 fail2ban-server[900]: fail2ban.jail           [900]: INFO    Jail ''sshd'' started'}
+- key: lsv-fail2ban-service-stopped
+  title: fail2ban 서비스 중지
+  description: 무차별 대입 공격을 막아 주는 fail2ban 서비스가 멈췄다. 공격자가 차단을 풀고 공격을 이어 가려는 것일 수 있다.
+  level: medium
+  tags: [attack.defense_evasion, attack.t1562.001]
+  falsepositives: [업데이트 중 재시작]
+  detection:
+    sel:
+      program: systemd
+      message|contains: [Stopped Fail2Ban Service, 'fail2ban.service: Deactivated successfully']
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 systemd[1]: Stopped Fail2Ban Service.'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 systemd[1]: Started Fail2Ban Service.'}
+- key: lsv-clamav-malware-found
+  title: 백신(ClamAV)이 악성코드 발견
+  description: ClamAV 백신이 서버의 파일에서 악성코드를 찾았다. 파일이 어디서 들어왔는지, 실행됐는지 확인해야 한다.
+  level: high
+  tags: [attack.execution, attack.t1204, attack.t1105]
+  detection:
+    sel:
+      program: [clamd, clamav-daemon, clamonacc, clamdscan]
+      message|endswith: ' FOUND'
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 nas01 clamd[1000]: /srv/share/docs/invoice.exe: Win.Trojan.Agent-123456 FOUND'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 clamd[1000]: SelfCheck: Database status OK.'}
+    - {syslog: 'Dec  4 10:00:00 nas01 clamd[1000]: /srv/share/docs/invoice.pdf: OK'}
+- key: lsv-clamav-webshell-in-webroot
+  title: 백신(ClamAV)이 웹 폴더에서 웹셸·스크립트 악성코드 발견
+  description: 홈페이지 폴더에서 웹셸·PHP 악성코드가 발견됐다. 홈페이지가 이미 해킹되어 공격자가 원격 조종하고 있을 가능성이 높다.
+  level: critical
+  tags: [attack.persistence, attack.t1505.003]
+  detection:
+    sel:
+      program: [clamd, clamav-daemon, clamonacc, clamdscan]
+      message|endswith: ' FOUND'
+    sel_web:
+      message|contains: [/var/www/, /srv/www/, /home/www/, /usr/share/nginx/, /public_html/, /webapps/]
+    sel_sig:
+      message|contains: [Webshell, WebShell, Php., Asp., Jsp., Backdoor]
+    condition: sel and sel_web and sel_sig
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 clamd[1000]: /var/www/html/data/cache.php: Php.Webshell.Generic-1 FOUND'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 nas01 clamd[1000]: /srv/share/docs/invoice.exe: Win.Trojan.Agent-123456 FOUND'}
+- key: lsv-clamav-milter-infected-mail
+  title: 메일 백신(clamav-milter)이 감염된 메일 차단
+  description: 들어오거나 나가는 메일에서 악성코드가 발견됐다. 악성 첨부 파일로 직원 PC 를 감염시키려는 시도이거나, 내부 계정이 악성 메일을 보내는 중일 수 있다.
+  level: medium
+  tags: [attack.initial_access, attack.t1566.001]
+  detection:
+    sel: {program: clamav-milter, message|contains: infected by}
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 mail01 clamav-milter[1100]: Message 4AB12C3D from <a@example.net> to <sales@example.com> with subject ''Invoice'' message-id ''<x@example.net>'' date ''Fri, 04 Dec 2026 10:00:00
+        +0900'' infected by Doc.Downloader.Agent-1'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 mail01 clamav-milter[1100]: clamav-milter 1.0.3 started at Fri Dec  4 10:00:00 2026'}
+- key: lsv-freshclam-update-failed
+  title: 백신(ClamAV) 패턴 업데이트 실패
+  description: ClamAV 악성코드 패턴 업데이트가 실패했다. 오래된 패턴으로는 새 악성코드를 못 잡으며, 공격자가 업데이트를 막았을 수도 있다.
+  level: low
+  tags: [attack.defense_evasion, attack.t1562.001]
+  detection:
+    sel:
+      program: freshclam
+      message|contains: [Database update process failed, Update failed, Can't download]
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 freshclam[1200]: ERROR: Database update process failed: Connection failed (ECONNREFUSED)'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 freshclam[1200]: daily.cld database is up-to-date (version: 27477, sigs: 2067832, f-level: 90, builder: raynman)'}
+- key: lsv-clamd-shutdown
+  title: 백신(clamd) 감시 프로그램 종료
+  description: ClamAV 검사 프로그램(clamd)이 종료 신호를 받고 멈췄다. 공격자가 악성 파일을 들이기 전에 백신을 끈 것일 수 있다.
+  level: medium
+  tags: [attack.defense_evasion, attack.t1562.001]
+  falsepositives: [패키지 업데이트·재부팅]
+  detection:
+    sel:
+      program: [clamd, clamav-daemon]
+      message|contains: ['SIGTERM caught: shutting down', Pid file removed., '--- Stopped at']
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 clamd[1000]: Fri Dec  4 10:00:00 2026 -> --- Stopped at Fri Dec  4 10:00:00 2026'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 clamd[1000]: SelfCheck: Database status OK.'}
+- key: lsv-aide-differences-found
+  title: 파일 무결성 검사(AIDE)에서 시스템 파일 변경 발견
+  description: AIDE 가 기준 시점 이후 바뀐 시스템 파일을 찾았다. 업데이트가 아니라면 프로그램 바꿔치기 등 침입 흔적일 수 있다.
+  level: medium
+  tags: [attack.persistence, attack.t1554]
+  falsepositives: [패키지 업데이트 직후 기준 DB 를 갱신하지 않은 경우]
+  detection:
+    sel: {program: aide, message|contains: found differences between database and filesystem}
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 aide[1300]: AIDE found differences between database and filesystem!!'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 aide[1300]: AIDE found NO differences between database and filesystem. Looks okay!!'}
+- key: lsv-aide-database-missing
+  title: 파일 무결성 검사(AIDE) 기준 파일 없음
+  description: AIDE 가 비교 기준 데이터베이스를 열지 못했다. 공격자가 흔적을 숨기려고 기준 파일을 지웠을 수 있다.
+  level: medium
+  tags: [attack.defense_evasion, attack.t1070.004]
+  detection:
+    sel:
+      program: aide
+      message|contains: [Couldn't open file /var/lib/aide/aide.db, 'database_in: cannot open']
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 aide[1300]: Couldn''t open file /var/lib/aide/aide.db for reading'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 aide[1300]: AIDE found NO differences between database and filesystem. Looks okay!!'}
+- key: lsv-rkhunter-may-be-infected
+  title: '루트킷 검사(rkhunter) 경고: 감염 의심'
+  description: rkhunter 가 검사 후 '이 서버가 감염됐을 수 있으니 확인하라'고 경고했다. 시스템 명령 바꿔치기나 숨은 파일 등이 발견된 상태다.
+  level: medium
+  tags: [attack.defense_evasion, attack.t1014]
+  falsepositives: [패키지 업데이트 후 파일 속성 데이터 미갱신]
+  detection:
+    sel: {program: rkhunter, message|contains: 'Please inspect this machine, because it may be infected'}
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 rkhunter[1400]: Please inspect this machine, because it may be infected.'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 rkhunter[1400]: Rootkit hunter check started (version 1.4.6)'}
+- key: lsv-rkhunter-rootkit-found
+  title: 루트킷 검사(rkhunter)에서 루트킷 발견
+  description: rkhunter 검사 결과 '발견된 루트킷' 수가 0 이 아니다. 공격자가 흔적을 숨기는 루트킷을 설치했을 가능성이 높다.
+  level: high
+  tags: [attack.defense_evasion, attack.t1014]
+  detection:
+    sel: {program: rkhunter, message|contains: 'Possible rootkits:'}
+    filter_zero: {message|re: 'Possible rootkits:\s*0\b'}
+    condition: sel and not filter_zero
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 rkhunter[1400]: Possible rootkits: 1'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 rkhunter[1400]: Possible rootkits: 0'}
+- key: lsv-chkrootkit-infected
+  title: 루트킷 검사(chkrootkit)에서 감염 표시
+  description: chkrootkit 가 시스템 명령이나 파일을 '감염(INFECTED)'으로 표시했다. 루트킷이나 바꿔치기된 프로그램이 있을 수 있다.
+  level: high
+  tags: [attack.defense_evasion, attack.t1014]
+  detection:
+    sel: {program: chkrootkit, message|re: 'INFECTED(?![a-z])'}
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 chkrootkit[1500]: Checking `ls''... INFECTED'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 chkrootkit[1500]: Checking `ls''... not infected'}
+- key: lsv-audit-events-lost
+  title: 커널 감사 기록 유실 (backlog 초과)
+  description: 커널 감사 기록이 처리 한도를 넘어 일부가 버려졌다. 공격자가 대량 이벤트로 감사 기록을 넘치게 해 행동을 숨기는 수법일 수 있다.
+  level: medium
+  tags: [attack.defense_evasion, attack.t1562.012]
+  detection:
+    sel:
+      program: kernel
+      message|contains: ['audit: backlog limit exceeded', audit_backlog_limit=, 'audit: audit_lost=']
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: audit_backlog=8193 > audit_backlog_limit=8192'}
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: audit_lost=512 audit_rate_limit=0 audit_backlog_limit=8192'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] EXT4-fs (sda1): re-mounted. Opts: errors=remount-ro'}
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=2000 audit(1733270400.000:1): state=initialized audit_enabled=1 res=1'}
+- key: lsv-auditd-disk-space-low
+  title: 감사 서비스(auditd) 기록 공간 부족
+  description: auditd 가 감사 기록을 저장할 디스크 공간이 부족하다고 경고했다. 기록이 멈추면 침입 흔적이 남지 않는다.
+  level: medium
+  tags: [attack.defense_evasion, attack.t1562.012]
+  detection:
+    sel:
+      program: auditd
+      message|contains: [is low on disk space for logging, has no space left on logging partition, Audit daemon is suspending logging]
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 auditd[700]: Audit daemon is low on disk space for logging'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 auditd[700]: Init complete, auditd 3.0.7 listening for events (startup state enable)'}
+- key: lsv-auditd-daemon-exiting
+  title: 감사 서비스(auditd)가 스스로 종료
+  description: 감사 기록 프로그램 auditd 가 종료됐다. 공격자가 행동 기록을 남기지 않으려고 끈 것일 수 있다.
+  level: medium
+  tags: [attack.defense_evasion, attack.t1562.012]
+  falsepositives: [재부팅·업데이트]
+  detection:
+    sel:
+      program: auditd
+      message|contains: [The audit daemon is exiting, audit daemon is exiting]
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 auditd[700]: The audit daemon is exiting.'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 auditd[700]: Init complete, auditd 3.0.7 listening for events (startup state enable)'}
+- key: lsv-apparmor-web-exec-denied
+  title: AppArmor 가 웹 서버의 프로그램 실행을 막음
+  description: AppArmor 가 웹 서버(nginx/apache/php-fpm)가 허용되지 않은 프로그램을 실행하려는 것을 막았다. 웹셸 등으로 명령을 실행하려는 공격일 가능성이 높다.
+  level: high
+  tags: [attack.execution, attack.t1505.003, attack.t1059]
+  detection:
+    sel:
+      program: kernel
+      message|contains|all: [apparmor="DENIED", operation="exec"]
+    sel_prof:
+      message|contains: [nginx, apache2, httpd, php-fpm, tomcat]
+    condition: sel and sel_prof
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=1400 audit(1733270400.123:812): apparmor="DENIED" operation="exec" profile="/usr/sbin/php-fpm8.1" name="/bin/dash" pid=4410 comm="sh"
+        requested_mask="x" denied_mask="x" fsuid=33 ouid=0'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=1400 audit(1733270400.123:812): apparmor="DENIED" operation="open" profile="/usr/sbin/php-fpm8.1" name="/etc/ssl/openssl.cnf" pid=4410
+        comm="sh" requested_mask="x" denied_mask="x" fsuid=33 ouid=0'}
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=1400 audit(1733270400.123:812): apparmor="DENIED" operation="exec" profile="/usr/bin/man" name="/usr/bin/groff" pid=4410 comm="sh"
+        requested_mask="x" denied_mask="x" fsuid=33 ouid=0'}
+- key: lsv-apparmor-db-denied
+  title: AppArmor 가 DB 프로그램의 비정상 동작을 막음
+  description: AppArmor 가 데이터베이스(MySQL/PostgreSQL 등)의 허용되지 않은 파일 접근·실행을 막았다. DB 를 통해 파일을 쓰거나 명령을 실행하려는 공격일 수 있다.
+  level: medium
+  tags: [attack.execution, attack.t1059]
+  detection:
+    sel: {program: kernel, message|contains: apparmor="DENIED"}
+    sel_prof:
+      message|contains: [profile="/usr/sbin/mysqld", profile="/usr/sbin/mariadbd", profile="/usr/lib/postgresql, profile="redis, profile="/usr/bin/redis-server", profile="mongod]
+    condition: sel and sel_prof
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=1400 audit(1733270400.123:812): apparmor="DENIED" operation="mknod" profile="/usr/sbin/mysqld" name="/var/www/html/t.php" pid=4410
+        comm="sh" requested_mask="x" denied_mask="x" fsuid=33 ouid=0'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=1400 audit(1733270400.123:812): apparmor="DENIED" operation="exec" profile="/usr/bin/man" name="/usr/bin/groff" pid=4410 comm="sh"
+        requested_mask="x" denied_mask="x" fsuid=33 ouid=0'}
+- key: lsv-apparmor-ptrace-denied
+  title: AppArmor 가 다른 프로그램 조작(ptrace)을 막음
+  description: AppArmor 가 한 프로그램이 다른 프로그램의 메모리를 들여다보거나 조작(ptrace)하려는 것을 막았다. 코드 주입이나 권한 상승 시도의 흔적일 수 있다.
+  level: medium
+  tags: [attack.privilege_escalation, attack.t1055.008]
+  falsepositives: [디버거를 쓰는 개발 서버]
+  detection:
+    sel:
+      program: kernel
+      message|contains|all: [apparmor="DENIED", operation="ptrace"]
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=1400 audit(1733270400.123:813): apparmor="DENIED" operation="ptrace" profile="/usr/sbin/php-fpm8.1" pid=4411 comm="x" requested_mask="trace"
+        denied_mask="trace" peer="unconfined"'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=1400 audit(1733270400.123:812): apparmor="DENIED" operation="exec" profile="/usr/bin/man" name="/usr/bin/groff" pid=4410 comm="sh"
+        requested_mask="x" denied_mask="x" fsuid=33 ouid=0'}
+- key: lsv-apparmor-profile-removed
+  title: AppArmor 보호 프로필 해제
+  description: AppArmor 보호 프로필이 커널에서 제거됐다. 공격자가 웹·DB 서버의 보호 장치를 풀어 자유롭게 움직이려는 것일 수 있다.
+  level: medium
+  tags: [attack.defense_evasion, attack.t1562.001]
+  falsepositives: [패키지 제거·관리자의 프로필 정리]
+  detection:
+    sel:
+      program: kernel
+      message|contains|all: [apparmor="STATUS", operation="profile_remove"]
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=1400 audit(1733270400.123:814): apparmor="STATUS" operation="profile_remove" profile="unconfined" name="/usr/sbin/nginx" pid=4412
+        comm="apparmor_parser"'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=1400 audit(1733270400.123:815): apparmor="STATUS" operation="profile_replace" profile="unconfined" name="/usr/sbin/nginx" pid=4412
+        comm="apparmor_parser"'}
+- key: lsv-selinux-httpd-exec-denied
+  title: SELinux 가 웹 서버의 프로그램 실행을 막음
+  description: SELinux 가 웹 서버 권한(httpd_t)으로 프로그램을 실행하려는 것을 막았다. 웹셸 등을 이용한 명령 실행 시도일 가능성이 높다.
+  level: high
+  tags: [attack.execution, attack.t1505.003, attack.t1059]
+  detection:
+    sel:
+      program: kernel
+      message|contains|all: ['avc:  denied', 'scontext=system_u:system_r:httpd_t']
+    sel_perm:
+      message|contains: ['{ execute }', '{ execute_no_trans }', '{ execute execute_no_trans }']
+    condition: sel and sel_perm
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=1400 audit(1733270400.123:900): avc:  denied  { execute } for  pid=4420 comm="sh" name="x" dev="sda1" ino=1234 scontext=system_u:system_r:httpd_t:s0
+        tcontext=system_u:object_r:tmp_t:s0 tclass=file permissive=0'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=1400 audit(1733270400.123:900): avc:  denied  { read } for  pid=4420 comm="nginx" name="x" dev="sda1" ino=1234 scontext=system_u:system_r:httpd_t:s0
+        tcontext=system_u:object_r:tmp_t:s0 tclass=file permissive=0'}
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=1400 audit(1733270400.123:900): avc:  denied  { execute } for  pid=4420 comm="sh" name="x" dev="sda1" ino=1234 scontext=system_u:system_r:unconfined_service_t:s0
+        tcontext=system_u:object_r:tmp_t:s0 tclass=file permissive=0'}
+- key: lsv-selinux-httpd-outbound-denied
+  title: SELinux 가 웹 서버의 외부 연결을 막음
+  description: SELinux 가 웹 서버 권한(httpd_t)으로 다른 서버에 접속하려는 것을 막았다. 웹셸의 역방향 접속이나 악성 파일 다운로드 시도일 수 있다.
+  level: medium
+  tags: [attack.command_and_control, attack.t1071]
+  falsepositives: [외부 API 를 호출하는 웹 앱(httpd_can_network_connect 미설정)]
+  detection:
+    sel:
+      program: kernel
+      message|contains|all: ['avc:  denied', '{ name_connect }', 'scontext=system_u:system_r:httpd_t']
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=1400 audit(1733270400.123:900): avc:  denied  { name_connect } for  pid=4420 comm="php-fpm" name="x" dev="sda1" ino=1234 scontext=system_u:system_r:httpd_t:s0
+        tcontext=system_u:object_r:tmp_t:s0 tclass=tcp_socket permissive=0'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=1400 audit(1733270400.123:900): avc:  denied  { read } for  pid=4420 comm="nginx" name="x" dev="sda1" ino=1234 scontext=system_u:system_r:httpd_t:s0
+        tcontext=system_u:object_r:tmp_t:s0 tclass=file permissive=0'}
+- key: lsv-selinux-db-denied
+  title: SELinux 가 DB 프로그램의 쓰기·실행을 막음
+  description: SELinux 가 데이터베이스 권한(mysqld_t/postgresql_t)으로 허용되지 않은 파일 쓰기나 실행을 막았다. DB 를 통한 파일 쓰기·명령 실행 공격일 수 있다.
+  level: medium
+  tags: [attack.execution, attack.t1059]
+  detection:
+    sel: {program: kernel, message|contains: 'avc:  denied'}
+    sel_ctx:
+      message|contains: ['system_r:mysqld_t', 'system_r:postgresql_t', 'system_r:redis_t', 'system_r:mongod_t']
+    sel_perm:
+      message|contains: ['{ write }', '{ create }', '{ execute }', '{ execute_no_trans }']
+    condition: sel and sel_ctx and sel_perm
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=1400 audit(1733270400.123:900): avc:  denied  { write } for  pid=4420 comm="mysqld" name="x" dev="sda1" ino=1234 scontext=system_u:system_r:mysqld_t:s0
+        tcontext=system_u:object_r:tmp_t:s0 tclass=file permissive=0'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=1400 audit(1733270400.123:900): avc:  denied  { read } for  pid=4420 comm="mysqld" name="x" dev="sda1" ino=1234 scontext=system_u:system_r:mysqld_t:s0
+        tcontext=system_u:object_r:tmp_t:s0 tclass=file permissive=0'}
+- key: lsv-selinux-enforcing-off-kernel
+  title: '커널 기록: SELinux 강제 모드 꺼짐'
+  description: 커널이 SELinux 가 '강제(enforcing)'에서 '경고만(permissive)' 모드로 바뀐 것을 기록했다. 보호 장치를 끄는 공격자 행동일 수 있다.
+  level: high
+  tags: [attack.defense_evasion, attack.t1562.001]
+  detection:
+    sel: {program: kernel, message|contains: enforcing=0 old_enforcing=1}
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=1404 audit(1733270400.123:901): enforcing=0 old_enforcing=1 auid=1000 ses=3 enabled=1 old-enabled=1 lsm=selinux res=1'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] audit: type=1404 audit(1733270400.123:902): enforcing=1 old_enforcing=0 auid=1000 ses=3 enabled=1 old-enabled=1 lsm=selinux res=1'}
+- key: lsv-kernel-segfault-privileged-binary
+  title: root 권한 프로그램(sudo/pkexec 등) 메모리 오류 종료
+  description: sudo, pkexec, su 처럼 root 권한으로 도는 프로그램이 메모리 오류(segfault)로 죽었다. 권한 상승 취약점 공격 코드가 실패할 때 자주 남는 흔적이다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1068]
+  detection:
+    sel: {program: kernel, message|contains: segfault at, message|re: '(?:^|\s)(?:sudo|sudoedit|su|pkexec|passwd|chsh|chfn|newgrp|gpasswd|mount|umount|fusermount3?|polkitd|sshd|at|crontab|exim4?)\[\d+\]:
+        segfault at'}
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] pkexec[4430]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in libc.so.6[7f3a1b200000+195000]'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] node[4431]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in node[55d0a0000000+2000000]'}
+- key: lsv-kernel-segfault-storm
+  title: 프로그램 메모리 오류(segfault)가 짧은 시간에 반복
+  description: 여러 프로그램이 짧은 시간에 메모리 오류로 계속 죽었다. 메모리 보호를 뚫기 위해 공격 코드를 수없이 반복 실행할 때 나타난다.
+  level: medium
+  tags: [attack.privilege_escalation, attack.t1068]
+  detection:
+    sel: {program: kernel, message|contains: segfault at}
+    timeframe: 5m
+    condition: sel | count() by hostname > 20
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.10] app[4410]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] EXT4-fs (sda1): re-mounted. Opts: errors=remount-ro'}
+    match_sequence:
+    - - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.10] app[4410]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:01 web01 kernel: [86400.11] app[4411]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:02 web01 kernel: [86400.12] app[4412]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:03 web01 kernel: [86400.13] app[4413]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:04 web01 kernel: [86400.14] app[4414]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:05 web01 kernel: [86400.15] app[4415]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:06 web01 kernel: [86400.16] app[4416]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:07 web01 kernel: [86400.17] app[4417]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:08 web01 kernel: [86400.18] app[4418]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:09 web01 kernel: [86400.19] app[4419]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:10 web01 kernel: [86400.20] app[4420]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:11 web01 kernel: [86400.21] app[4421]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:12 web01 kernel: [86400.22] app[4422]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:13 web01 kernel: [86400.23] app[4423]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:14 web01 kernel: [86400.24] app[4424]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:15 web01 kernel: [86400.25] app[4425]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:16 web01 kernel: [86400.26] app[4426]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:17 web01 kernel: [86400.27] app[4427]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:18 web01 kernel: [86400.28] app[4428]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:19 web01 kernel: [86400.29] app[4429]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:20 web01 kernel: [86400.30] app[4430]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+    nomatch_sequence:
+    - - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.10] app[4410]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:01 web01 kernel: [86400.11] app[4411]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:02 web01 kernel: [86400.12] app[4412]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:03 web01 kernel: [86400.13] app[4413]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:04 web01 kernel: [86400.14] app[4414]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:05 web01 kernel: [86400.15] app[4415]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:06 web01 kernel: [86400.16] app[4416]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:07 web01 kernel: [86400.17] app[4417]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:08 web01 kernel: [86400.18] app[4418]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:09 web01 kernel: [86400.19] app[4419]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:10 web01 kernel: [86400.20] app[4420]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:11 web01 kernel: [86400.21] app[4421]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:12 web01 kernel: [86400.22] app[4422]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:13 web01 kernel: [86400.23] app[4423]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:14 web01 kernel: [86400.24] app[4424]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:15 web01 kernel: [86400.25] app[4425]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:16 web01 kernel: [86400.26] app[4426]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:17 web01 kernel: [86400.27] app[4427]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:18 web01 kernel: [86400.28] app[4428]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+      - {syslog: 'Dec  4 10:00:19 web01 kernel: [86400.29] app[4429]: segfault at 0 ip 00007f3a1b2c3d4e sp 00007ffd12345678 error 4 in app[55d0a0000000+2000]'}
+- key: lsv-kernel-null-deref-bug
+  title: '커널 오류: 잘못된 메모리 접근 (BUG: unable to handle)'
+  description: 커널이 잘못된 메모리 주소를 다루다 오류를 냈다. 커널 취약점 공격 코드가 실패했을 때 흔히 남는 흔적이다.
+  level: medium
+  tags: [attack.privilege_escalation, attack.t1068]
+  falsepositives: [하드웨어·드라이버 결함]
+  detection:
+    sel:
+      program: kernel
+      message|contains: ['BUG: unable to handle kernel NULL pointer dereference', 'BUG: unable to handle page fault for address', 'BUG: kernel NULL pointer dereference']
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] BUG: kernel NULL pointer dereference, address: 0000000000000008'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] EXT4-fs (sda1): re-mounted. Opts: errors=remount-ro'}
+- key: lsv-kernel-usercopy-attempt
+  title: 커널이 메모리 유출·덮어쓰기 시도를 막음 (usercopy)
+  description: 커널 메모리 보호 기능이 커널 메모리를 몰래 읽거나 덮어쓰려는 시도를 막았다. 커널 취약점 공격 중에 나타나는 경우가 많다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1068]
+  detection:
+    sel:
+      program: kernel
+      message|contains: ['usercopy: Kernel memory exposure attempt detected', 'usercopy: Kernel memory overwrite attempt detected']
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] usercopy: Kernel memory overwrite attempt detected to SLUB object ''kmalloc-64'' (offset 0, size 128)!'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] EXT4-fs (sda1): re-mounted. Opts: errors=remount-ro'}
+- key: lsv-kernel-usb-storage-attached
+  title: 서버에 USB 저장장치 연결
+  description: 서버에 USB 메모리·외장 디스크가 꽂혔다. 서버실에서 자료를 몰래 복사하거나 악성 프로그램을 들여오는 경로가 될 수 있다.
+  level: medium
+  tags: [attack.exfiltration, attack.t1052.001, attack.t1200]
+  falsepositives: [백업용 외장 디스크를 정기적으로 연결하는 서버]
+  detection:
+    sel: {program: kernel, message|contains: USB Mass Storage device detected}
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 db01 kernel: [86400.123456] usb-storage 1-1:1.0: USB Mass Storage device detected'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 db01 kernel: [86400.123456] usb 1-1: new high-speed USB device number 3 using xhci_hcd'}
+- key: lsv-kernel-oom-killed-security-agent
+  title: 메모리 부족으로 보안·로그 프로그램이 강제 종료
+  description: 메모리가 부족해 커널이 백신·감사·로그 프로그램을 강제로 종료했다. 메모리를 일부러 소진시켜 보안 감시를 끄는 수법일 수도 있다.
+  level: medium
+  tags: [attack.defense_evasion, attack.t1562.001]
+  detection:
+    sel:
+      program: kernel
+      message|contains: ['Out of memory: Killed process', 'oom-kill:']
+    sel_proc:
+      message|contains: [(clamd), (auditd), (rsyslogd), (systemd-journal), (fail2ban-server), (wazuh-, (ossec-, (falco), (osqueryd), (crowdsec), (suricata), task=clamd, task=auditd, task=rsyslogd, task=systemd-journal,
+        task=wazuh-, task=falco, task=osqueryd, task=crowdsec, task=suricata]
+    condition: sel and sel_proc
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] Out of memory: Killed process 1010 (clamd) total-vm:1834212kB, anon-rss:1234567kB, file-rss:0kB, shmem-rss:0kB, UID:110 pgtables:3000kB oom_score_adj:0'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] Out of memory: Killed process 2020 (java) total-vm:8834212kB, anon-rss:4234567kB, file-rss:0kB, shmem-rss:0kB, UID:1001 pgtables:9000kB oom_score_adj:0'}
+- key: lsv-kernel-conntrack-table-full
+  title: 연결 추적 테이블 가득 참 (패킷 버림)
+  description: 서버가 동시에 추적할 수 있는 네트워크 연결 수가 가득 차 새 패킷을 버리고 있다. 대량 접속(디도스) 공격을 받고 있을 수 있다.
+  level: medium
+  tags: [attack.impact, attack.t1498]
+  detection:
+    sel: {program: kernel, message|contains: 'nf_conntrack: table full, dropping packet'}
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] nf_conntrack: nf_conntrack: table full, dropping packet'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] EXT4-fs (sda1): re-mounted. Opts: errors=remount-ro'}
+- key: lsv-arpwatch-gateway-mac-changed
+  title: 같은 IP 의 장비 주소(MAC)가 바뀜 (ARP 위장 의심)
+  description: arpwatch 가 한 IP 주소의 MAC 주소가 바뀌거나 두 장비 사이를 오가는 것을 발견했다. 공유기 행세를 하며 통신을 가로채는 ARP 스푸핑 공격일 수 있다.
+  level: medium
+  tags: [attack.credential_access, attack.t1557.002]
+  falsepositives: [공유기·네트워크 카드 교체]
+  detection:
+    sel:
+      program: arpwatch
+      message|contains: [changed ethernet address, flip flop]
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 arpwatch[1600]: changed ethernet address 192.168.10.1 00:11:22:33:44:66 (00:11:22:33:44:55) eth0'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 arpwatch[1600]: new station 192.168.10.77 00:11:22:33:44:77 eth0'}
+- key: lsv-kernel-martian-source-burst
+  title: 위조된 출발 주소(martian) 패킷 급증
+  description: 있을 수 없는 출발 주소를 가진 패킷이 짧은 시간에 많이 들어왔다. 주소를 위조한 공격(스푸핑·반사 공격)이나 네트워크 설정 오류일 수 있다.
+  level: low
+  tags: [attack.impact, attack.t1498]
+  detection:
+    sel: {program: kernel, message|contains: martian source}
+    timeframe: 5m
+    condition: sel | count() by hostname > 20
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.10] IPv4: martian source 192.168.10.5 from 127.0.0.10, on dev eth0'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.123456] EXT4-fs (sda1): re-mounted. Opts: errors=remount-ro'}
+    match_sequence:
+    - - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.10] IPv4: martian source 192.168.10.5 from 127.0.0.10, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:01 web01 kernel: [86400.11] IPv4: martian source 192.168.10.5 from 127.0.0.11, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:02 web01 kernel: [86400.12] IPv4: martian source 192.168.10.5 from 127.0.0.12, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:03 web01 kernel: [86400.13] IPv4: martian source 192.168.10.5 from 127.0.0.13, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:04 web01 kernel: [86400.14] IPv4: martian source 192.168.10.5 from 127.0.0.14, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:05 web01 kernel: [86400.15] IPv4: martian source 192.168.10.5 from 127.0.0.15, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:06 web01 kernel: [86400.16] IPv4: martian source 192.168.10.5 from 127.0.0.16, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:07 web01 kernel: [86400.17] IPv4: martian source 192.168.10.5 from 127.0.0.17, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:08 web01 kernel: [86400.18] IPv4: martian source 192.168.10.5 from 127.0.0.18, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:09 web01 kernel: [86400.19] IPv4: martian source 192.168.10.5 from 127.0.0.19, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:10 web01 kernel: [86400.20] IPv4: martian source 192.168.10.5 from 127.0.0.20, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:11 web01 kernel: [86400.21] IPv4: martian source 192.168.10.5 from 127.0.0.21, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:12 web01 kernel: [86400.22] IPv4: martian source 192.168.10.5 from 127.0.0.22, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:13 web01 kernel: [86400.23] IPv4: martian source 192.168.10.5 from 127.0.0.23, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:14 web01 kernel: [86400.24] IPv4: martian source 192.168.10.5 from 127.0.0.24, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:15 web01 kernel: [86400.25] IPv4: martian source 192.168.10.5 from 127.0.0.25, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:16 web01 kernel: [86400.26] IPv4: martian source 192.168.10.5 from 127.0.0.26, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:17 web01 kernel: [86400.27] IPv4: martian source 192.168.10.5 from 127.0.0.27, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:18 web01 kernel: [86400.28] IPv4: martian source 192.168.10.5 from 127.0.0.28, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:19 web01 kernel: [86400.29] IPv4: martian source 192.168.10.5 from 127.0.0.29, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:20 web01 kernel: [86400.30] IPv4: martian source 192.168.10.5 from 127.0.0.30, on dev eth0'}
+    nomatch_sequence:
+    - - {syslog: 'Dec  4 10:00:00 web01 kernel: [86400.10] IPv4: martian source 192.168.10.5 from 127.0.0.10, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:01 web01 kernel: [86400.11] IPv4: martian source 192.168.10.5 from 127.0.0.11, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:02 web01 kernel: [86400.12] IPv4: martian source 192.168.10.5 from 127.0.0.12, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:03 web01 kernel: [86400.13] IPv4: martian source 192.168.10.5 from 127.0.0.13, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:04 web01 kernel: [86400.14] IPv4: martian source 192.168.10.5 from 127.0.0.14, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:05 web01 kernel: [86400.15] IPv4: martian source 192.168.10.5 from 127.0.0.15, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:06 web01 kernel: [86400.16] IPv4: martian source 192.168.10.5 from 127.0.0.16, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:07 web01 kernel: [86400.17] IPv4: martian source 192.168.10.5 from 127.0.0.17, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:08 web01 kernel: [86400.18] IPv4: martian source 192.168.10.5 from 127.0.0.18, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:09 web01 kernel: [86400.19] IPv4: martian source 192.168.10.5 from 127.0.0.19, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:10 web01 kernel: [86400.20] IPv4: martian source 192.168.10.5 from 127.0.0.20, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:11 web01 kernel: [86400.21] IPv4: martian source 192.168.10.5 from 127.0.0.21, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:12 web01 kernel: [86400.22] IPv4: martian source 192.168.10.5 from 127.0.0.22, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:13 web01 kernel: [86400.23] IPv4: martian source 192.168.10.5 from 127.0.0.23, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:14 web01 kernel: [86400.24] IPv4: martian source 192.168.10.5 from 127.0.0.24, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:15 web01 kernel: [86400.25] IPv4: martian source 192.168.10.5 from 127.0.0.25, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:16 web01 kernel: [86400.26] IPv4: martian source 192.168.10.5 from 127.0.0.26, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:17 web01 kernel: [86400.27] IPv4: martian source 192.168.10.5 from 127.0.0.27, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:18 web01 kernel: [86400.28] IPv4: martian source 192.168.10.5 from 127.0.0.28, on dev eth0'}
+      - {syslog: 'Dec  4 10:00:19 web01 kernel: [86400.29] IPv4: martian source 192.168.10.5 from 127.0.0.29, on dev eth0'}

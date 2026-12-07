@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 비정상적으로 긴 하위 도메인 조회(DNS 터널링 의심)
+id: fb847f22-7193-57e3-bef9-4a04b4014fa0
+status: experimental
+description: 50자가 넘는 영문·숫자 덩어리로 된 하위 도메인을 조회했다. DNS 질의 안에 데이터를 숨겨 몰래 빼내거나 명령을 주고받는
+  DNS 터널링의 특징이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1071.004
+- attack.exfiltration
+- attack.t1048
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  sel:
+    QueryName|re: ^[A-Za-z0-9-]{50,63}\.
+  filter_known:
+    QueryName|endswith:
+    - .amazonaws.com
+    - .cloudfront.net
+    - .akamaiedge.net
+    - .windows.net
+    - .azure.com
+    - .microsoft.com
+    - .office.com
+    - .googleapis.com
+    - .trafficmanager.net
+    - .in-addr.arpa
+    - .ip6.arpa
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 일부 보안 제품·CDN 의 해시형 도메인
+level: medium
+license: SelS 자체 작성 규칙

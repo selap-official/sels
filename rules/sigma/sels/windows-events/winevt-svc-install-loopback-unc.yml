@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 자기 자신의 공유 경로(\\127.0.0.1)를 쓰는 서비스 설치
+id: 91e99877-442f-5a14-9f67-f8796b8db9b9
+status: experimental
+description: 서비스 실행 명령에 \\127.0.0.1 같은 자기 자신의 공유 경로가 들어 있다. 원격 명령 실행 도구가 결과를 공유 폴더로
+  빼내는 방식이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1569.002
+- attack.t1021.002
+- attack.lateral_movement
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    EventID: 7045
+    ImagePath|contains:
+    - \\127.0.0.1\
+    - \\localhost\
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

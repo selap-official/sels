@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SSH 암호 방식 협상 실패 급증
+id: 9eb724d1-f4cc-5715-af60-13cea451fc99
+status: experimental
+description: 서로 맞는 암호 방식이 없어 SSH 연결이 실패한 경우가 짧은 시간에 많다. 오래된 장비를 노리는 자동 스캐너가 서버를 훑는
+  흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: sshd
+    message|contains: Unable to negotiate with
+  timeframe: 10m
+  condition: sel | count() by hostname > 20
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

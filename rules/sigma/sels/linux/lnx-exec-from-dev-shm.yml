@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 공유 메모리 폴더(/dev/shm)의 프로그램 실행
+id: 881da5d6-1ccd-5644-8ff4-6423317db8ce
+status: experimental
+description: 메모리에만 존재하는 /dev/shm 폴더의 프로그램이 실행됐다. 디스크에 흔적을 덜 남기려는 악성 코드가 자주 쓰는 위치이며
+  정상 프로그램은 거의 여기서 실행되지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1059
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|startswith:
+    - /dev/shm/
+    - /run/shm/
+  filter_sudo:
+    program: sudo
+  condition: sel and not filter_sudo
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

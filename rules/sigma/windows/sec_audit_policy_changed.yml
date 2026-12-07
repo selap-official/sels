@@ -1,0 +1,19 @@
+title: 감사 정책 변경 (4719)
+id: 78193765-1d2c-49e9-9f41-4202e1702448
+status: experimental
+description: 시스템 감사 정책이 변경됨. 공격자가 로깅을 끄기 위해 수행할 수 있다.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.defense-evasion
+- attack.t1562.002
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4719
+  condition: selection
+falsepositives:
+- 그룹 정책 적용
+level: medium

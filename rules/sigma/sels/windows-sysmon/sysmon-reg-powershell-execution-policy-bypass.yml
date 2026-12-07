@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 실행 정책을 Bypass·Unrestricted 로 영구 변경
+id: 93f8b51c-bb13-5491-92d0-04c8e5ca23c1
+status: experimental
+description: 서명되지 않은 스크립트도 경고 없이 실행되도록 실행 정책을 레지스트리에서 바꿨다. 악성 스크립트를 반복 실행하기 쉽게 만드는
+  설정이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1059.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains:
+    - \ShellIds\Microsoft.PowerShell\
+    - \Microsoft\Windows\PowerShell\
+    TargetObject|endswith: \ExecutionPolicy
+    Details:
+    - Bypass
+    - Unrestricted
+  filter_pf:
+    Image|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

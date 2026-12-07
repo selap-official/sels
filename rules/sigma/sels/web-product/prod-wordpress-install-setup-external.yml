@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 외부에서 WordPress 설치 화면 요청
+id: 2836f83e-f694-5944-96f1-6176ae719c43
+status: experimental
+description: /wp-admin/install.php, setup-config.php 는 처음 설치할 때만 쓰는 화면이다. 설치가 안 끝난
+  사이트를 가로채려는 스캔이 이 경로를 찾는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|endswith:
+    - /wp-admin/install.php
+    - /wp-admin/setup-config.php
+  filter_internal:
+    c-ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - ::1/128
+    - fc00::/7
+  condition: sel and not filter_internal
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

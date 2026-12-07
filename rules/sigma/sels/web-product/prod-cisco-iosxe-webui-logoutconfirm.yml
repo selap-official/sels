@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Cisco IOS XE 웹 UI logoutconfirm 확인 요청 (CVE-2023-20198 대상)
+id: 5af825a9-eb71-5d8f-861a-beac409e9356
+status: experimental
+description: Cisco IOS XE 웹 UI 의 /webui/logoutconfirm.html 에 logon_hash 매개변수를 붙인 요청은
+  CVE-2023-20198 침해 뒤 심긴 백도어 확인 방식으로 공개 보고됐다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2023-20198
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|endswith: /webui/logoutconfirm.html
+    cs-uri-query|contains: logon_hash
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

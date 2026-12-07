@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 원격 명령 결과 임시 파일(__숫자) 접근 (wmiexec 계열)
+id: 8f7c051c-0ad6-5480-8d04-b2161b60c29a
+status: experimental
+description: ADMIN$ 공유에 '__' 와 숫자로 된 임시 파일이 쓰였다. WMI 로 원격 명령을 실행하고 결과를 이 파일로 받아 가는
+  공격 도구의 특징이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1047
+- attack.execution
+- attack.lateral_movement
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5145
+    ShareName|endswith:
+    - \ADMIN$
+    - \C$
+    RelativeTargetName|re: (^|\\)__\d{9,11}(\.\d+)?$
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

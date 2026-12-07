@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Tomcat 예제 프로그램(examples) 요청
+id: ce88a3c5-d893-5f7f-92d2-cf5d6ac1b36c
+status: experimental
+description: 설치 시 함께 들어가는 Tomcat 예제(/examples/servlets, /examples/jsp)를 요청했다. 운영 서버에
+  남아 있으면 세션 조작 등에 악용될 수 있어 스캐너가 확인한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.002
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith:
+    - /examples/servlets/
+    - /examples/jsp/
+    - /examples/websocket/
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

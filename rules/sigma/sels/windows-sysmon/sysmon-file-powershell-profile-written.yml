@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 프로필 스크립트 생성·수정
+id: 0f27a4ff-a44f-5df6-8a25-966dbeb8ff5d
+status: experimental
+description: PowerShell 을 켤 때마다 자동 실행되는 프로필(profile.ps1) 파일이 만들어지거나 바뀌었다. 관리자도 PowerShell
+  을 쓸 때마다 악성 코드가 실행되는 지속성 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.persistence
+- attack.t1546.013
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel:
+    TargetFilename|endswith:
+    - \Microsoft.PowerShell_profile.ps1
+    - \profile.ps1
+    - \Microsoft.PowerShellISE_profile.ps1
+    - \Microsoft.VSCode_profile.ps1
+  filter_editor:
+    Image|endswith:
+    - \notepad.exe
+    - \notepad++.exe
+    - \Code.exe
+    - \powershell_ise.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 사용자가 직접 프로필을 편집
+level: medium
+license: SelS 자체 작성 규칙

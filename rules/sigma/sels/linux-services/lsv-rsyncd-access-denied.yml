@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 백업 서버(rsync) 허용되지 않은 주소의 접근 거부
+id: 4d7934a2-b026-56b0-a5ed-481b6996ef3b
+status: experimental
+description: 허용 목록에 없는 주소가 rsync 백업 공유에 접근하려다 거부됐다. 백업 데이터를 노린 외부 접근 시도일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.collection
+- attack.t1039
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - rsyncd
+    - rsync
+    message|contains: rsync denied on module
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

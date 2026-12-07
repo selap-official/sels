@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 시작 프로그램(Run 키)에 의심스러운 명령 등록
+id: 9fe8abb1-0b19-5d83-a7cd-2afea796f406
+status: experimental
+description: CurrentVersion\Run 레지스트리에 powershell, mshta, 사용자 임시 폴더 프로그램 등을 등록하는 행위.
+  로그인할 때마다 악성코드가 실행되게 하는 흔한 지속성 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.persistence
+- attack.t1547.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_key:
+    ScriptBlockText|re: (?i)\\currentversion\\(run|runonce|runservices)\b
+  sel_set:
+    ScriptBlockText|re: (?i)set-itemproperty|new-itemproperty|\.setvalue\(|reg(\.exe)?\s+add
+  sel_val:
+    ScriptBlockText|re: (?i)powershell|pwsh|mshta|wscript|cscript|rundll32|regsvr32|\\appdata\\|\\temp\\|\\users\\public\\|\$env:(temp|appdata|public)
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

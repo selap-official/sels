@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: systemd 가 임시 폴더 프로그램을 서비스로 실행
+id: 296bbf14-aab7-5dc2-aa0f-1c45fae2817f
+status: experimental
+description: systemd 서비스로 /tmp, /dev/shm 의 프로그램이 시작됐다. 서비스로 등록해 오래 살아남으려는 악성 프로그램의
+  모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1543.002
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel:
+    program: systemd
+    message|startswith: 'Started '
+  sel_tmp:
+    message|contains:
+    - ' /tmp/'
+    - ' /dev/shm/'
+    - ' /var/tmp/'
+    - /tmp/.
+  condition: sel and sel_tmp
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

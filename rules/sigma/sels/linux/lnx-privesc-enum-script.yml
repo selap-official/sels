@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 권한 상승 점검 스크립트(linpeas 등) 실행
+id: 8884389b-70ac-5159-9ef3-a1a7db31c076
+status: experimental
+description: linpeas, LinEnum, linux-exploit-suggester, pspy 처럼 권한 상승 방법을 자동으로 찾는
+  공개 도구가 실행됐다. 침입자가 서버에 들어온 직후 가장 먼저 돌리는 정찰 도구들이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1082
+- attack.t1083
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - linpeas
+    - LinEnum
+    - linenum.sh
+    - lse.sh
+    - linux-smart-enumeration
+    - linux-exploit-suggester
+    - les.sh
+    - linuxprivchecker
+    - unix-privesc-check
+    - pspy64
+    - pspy32
+    - /pspy
+    - linikatz
+    - traitor -
+  condition: sel
+falsepositives:
+- 허가된 보안 점검
+level: high
+license: SelS 자체 작성 규칙

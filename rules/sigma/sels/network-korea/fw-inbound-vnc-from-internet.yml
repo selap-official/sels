@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 VNC 원격 화면(5900~5902) 접속이 허용됨
+id: ebf2ccc6-2767-5ef5-a35f-0bf75b0f8ca0
+status: experimental
+description: 외부 주소가 VNC 원격 화면 포트에 접속했다. VNC 는 비밀번호가 약하거나 없는 경우가 많아 화면 탈취와 원격 조작에 악용된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1133
+- attack.lateral_movement
+- attack.t1021.005
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port:
+    - 5900
+    - 5901
+    - 5902
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and not src_internal and not blocked
+falsepositives:
+- 외부 원격지원용으로 VNC 를 열어 둔 경우
+level: high
+license: SelS 자체 작성 규칙

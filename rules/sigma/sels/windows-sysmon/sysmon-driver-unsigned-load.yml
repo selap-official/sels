@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 서명되지 않은 커널 드라이버 로드
+id: 447436e4-635a-5bba-b358-a44378dd03bb
+status: experimental
+description: 디지털 서명이 없는 드라이버가 커널에 올라왔다. 정상 장치 드라이버는 대부분 서명돼 있어, 루트킷이나 보안 제품을 끄는 악성
+  드라이버일 가능성이 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.privilege_escalation
+- attack.t1543.003
+- attack.t1014
+logsource:
+  product: windows
+  category: driver_load
+detection:
+  sel:
+    Signed: 'false'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

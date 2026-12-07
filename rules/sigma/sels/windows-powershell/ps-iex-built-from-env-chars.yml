@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 환경 변수 글자를 뽑아 IEX 명령을 만드는 난독화
+id: 0c22fc38-7f5c-5cb6-af17-52df2983807e
+status: experimental
+description: $env:ComSpec, $PSHome, $ShellId 등의 특정 글자를 골라 'iex' 를 조립하는 행위. 명령어 이름
+  없이 코드를 실행하려는 고급 난독화 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1027
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)\$(env:comspec|pshome|shellid)\[\s*\d+\s*(,|\]\s*\+)|\.name\[\s*3\s*,\s*11\s*,\s*2\s*\]|\$verbosepreference\.tostring\(\)\[\s*1\s*,\s*3\s*\]
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

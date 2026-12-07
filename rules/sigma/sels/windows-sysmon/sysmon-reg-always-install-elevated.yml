@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 모든 사용자의 MSI 설치를 관리자 권한으로 실행(AlwaysInstallElevated)
+id: 93808ac2-02a0-5676-ad2b-f887b8745b6c
+status: experimental
+description: AlwaysInstallElevated 를 켜면 일반 사용자도 MSI 파일로 관리자 권한 코드를 실행할 수 있다. 잘 알려진
+  권한 상승 설정이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1548
+- attack.privilege_escalation
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Policies\Microsoft\Windows\Installer\AlwaysInstallElevated
+    Details: DWORD (0x00000001)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

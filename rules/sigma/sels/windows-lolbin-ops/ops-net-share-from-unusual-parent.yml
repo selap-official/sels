@@ -1,0 +1,46 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 문서·스크립트 프로그램이 net share/net view 로 공유 폴더 탐색
+id: fbe90d59-22a2-5974-9b43-28ab42b35ec0
+status: experimental
+description: 문서나 스크립트 실행기에서 net share 또는 net view 가 실행되어 공유 폴더를 찾았다. 랜섬웨어가 암호화할 네트워크
+  공유를 찾는 행위일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1135
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \net.exe
+    - \net1.exe
+  - OriginalFileName:
+    - net.exe
+    - net1.exe
+  sel_cmd:
+    CommandLine|contains:
+    - ' share'
+    - ' view'
+  sel_parent:
+    ParentImage|endswith:
+    - \winword.exe
+    - \excel.exe
+    - \powerpnt.exe
+    - \outlook.exe
+    - \msaccess.exe
+    - \mspub.exe
+    - \onenote.exe
+    - \visio.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

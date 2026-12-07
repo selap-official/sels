@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Suricata 가 악성코드 명령제어(C2) 서버 통신을 탐지함
+id: 62d6abd6-5309-5d08-b0d8-b8e799a782ac
+status: experimental
+description: Suricata 의 '악성코드 명령제어 활동' 분류의 경보다. 감염된 장비가 공격자 서버에서 명령을 받고 있을 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1071
+logsource:
+  product: suricata
+  category: ids
+detection:
+  sel:
+    event_type: alert
+    category:
+    - Malware Command and Control Activity Detected
+    - Domain Observed Used for C2 Detected
+  condition: sel
+falsepositives:
+- 보안 장비의 평판 조회 트래픽
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: .NET EventLogSession 으로 이벤트 로그 지우기
+id: b30bd6c3-a1d3-5e35-b336-ef039e1f7018
+status: experimental
+description: EventLogSession.ClearLog 를 써서 이벤트 로그 채널을 비우는 행위. 일반 명령 감시를 피하면서 흔적을 지우는
+  방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|contains|all:
+    - EventLogSession
+    - ClearLog
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

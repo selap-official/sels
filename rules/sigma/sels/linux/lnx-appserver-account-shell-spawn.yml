@@ -1,0 +1,44 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 자바 애플리케이션 서버 계정(tomcat 등)이 셸 실행
+id: fe72e904-2762-5c92-9e14-f595b1396eaf
+status: experimental
+description: tomcat, jboss, wildfly 같은 자바 웹 애플리케이션 서버 계정으로 셸이 실행됐다. 자바 웹 취약점(역직렬화·Log4Shell
+  등) 공격이 성공했을 때 보이는 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1505.003
+- attack.t1190
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /ash
+    - /mksh
+    User:
+    - tomcat
+    - tomcat8
+    - tomcat9
+    - tomcat10
+    - jboss
+    - wildfly
+    - jetty
+    - weblogic
+  filter:
+    CommandLine|contains:
+    - catalina.sh
+    - /bin/startup.sh
+    - setenv.sh
+  condition: sel and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

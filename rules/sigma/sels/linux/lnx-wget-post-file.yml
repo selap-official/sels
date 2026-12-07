@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: wget 으로 파일 내용을 외부에 전송 (--post-file)
+id: 687ac072-9821-5f6d-9070-b4f78176542d
+status: experimental
+description: wget --post-file 로 파일 내용을 원격 서버로 보냈다. 다운로드 도구를 거꾸로 써서 자료를 빼내는 방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.exfiltration
+- attack.t1048
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /wget
+    CommandLine|contains:
+    - --post-file
+    - --body-file
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: sc 명령으로 사용자 폴더의 드라이버를 커널 서비스로 등록
+id: c9923bee-03b3-5346-90d5-8313907a0244
+status: experimental
+description: sc create ... type= kernel 로 임시·공용 폴더의 .sys 드라이버를 등록했다. 취약한 드라이버를 올려
+  보안 제품을 끄는 공격(BYOVD)에 자주 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1543.003
+- attack.t1068
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \sc.exe
+  - OriginalFileName:
+    - sc.exe
+  sel_c:
+    CommandLine|contains|all:
+    - create
+    - kernel
+  sel_dir:
+    CommandLine|contains:
+    - \AppData\
+    - \Temp\
+    - \Users\Public\
+    - \ProgramData\
+    - \Downloads\
+    - \PerfLogs\
+    - \Windows\Tasks\
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

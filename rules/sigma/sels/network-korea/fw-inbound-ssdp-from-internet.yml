@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 SSDP/UPnP(1900) 요청이 허용됨
+id: b3bc5f41-dab9-53ff-8618-b303d39573df
+status: experimental
+description: 외부 주소의 UPnP 검색 요청이 내부로 들어왔다. 공유기 포트가 마음대로 열리거나 디도스 증폭에 이용될 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1498.002
+- attack.defense_evasion
+- attack.t1562.004
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port: 1900
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and not src_internal and not blocked
+falsepositives:
+- 방화벽 정책 오류
+level: medium
+license: SelS 자체 작성 규칙

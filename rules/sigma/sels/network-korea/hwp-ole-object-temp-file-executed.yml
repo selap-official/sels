@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한글(HWP) 문서에 넣어 둔 개체(OLE) 파일이 임시 폴더에서 실행됨
+id: 9f06add2-123d-5714-ad68-dd435cfacb38
+status: experimental
+description: 한글 프로그램이 실행한 프로세스의 명령줄에 임시 폴더의 실행·스크립트 파일이 들어 있다. 문서에 포함된 OLE 개체를 사용자가
+  더블클릭하게 유도해 악성 파일을 실행하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1566.001
+- sels.korea
+- attack.execution
+- attack.t1204.002
+- attack.defense_evasion
+- attack.t1027.006
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \Hwp.exe
+    - \HwpViewer.exe
+    - \Hword.exe
+  sel_cmd:
+    CommandLine|re: (?i)(\\AppData\\Local\\Temp\\|%TEMP%\\|%TMP%\\)[^"]*\.(exe|scr|bat|cmd|vbs|vbe|js|jse|wsf|hta|lnk|ps1|pif|com)("|\s|$)
+  condition: all of sel_*
+falsepositives:
+- 문서에 첨부한 정상 프로그램을 실행하는 경우
+level: high
+license: SelS 자체 작성 규칙

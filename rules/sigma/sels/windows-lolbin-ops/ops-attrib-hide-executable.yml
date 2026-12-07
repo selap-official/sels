@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: attrib 으로 실행 파일을 숨김·시스템 파일로 위장
+id: bddd958f-9e97-5fb4-a687-421525fc7bbe
+status: experimental
+description: attrib +h +s 로 실행 파일이나 스크립트를 숨김 시스템 파일로 바꿨다. 사용자가 탐색기에서 악성 파일을 보지 못하게
+  하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1564.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \attrib.exe
+  - OriginalFileName:
+    - ATTRIB.EXE
+  sel_flag:
+    CommandLine|contains|all:
+    - +h
+    - +s
+  sel_ext:
+    CommandLine|contains:
+    - .exe
+    - .dll
+    - .bat
+    - .vbs
+    - .js
+    - .ps1
+    - .scr
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

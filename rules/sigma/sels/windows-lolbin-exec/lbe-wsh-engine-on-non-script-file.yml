@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스크립트 엔진을 지정해 일반 파일을 스크립트로 실행 (//E:)
+id: dcb44282-1413-511b-bbd3-c74e245bbd52
+status: experimental
+description: wscript·cscript 에 //E:jscript 나 //E:vbscript 로 엔진을 지정해 .txt·.log·.jpg
+  같은 파일을 실행한다. 스크립트를 평범한 파일로 위장하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.005
+- attack.t1036
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \wscript.exe
+    - \cscript.exe
+  - OriginalFileName:
+    - wscript.exe
+    - cscript.exe
+  sel_engine:
+    CommandLine|contains:
+    - /e:jscript
+    - /e:vbscript
+    - /e:javascript
+    - /e:{
+  sel_ext:
+    CommandLine|re: (?i)\.(txt|log|dat|tmp|jpe?g|png|gif|ini|csv|bin|doc|pdf)\b
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

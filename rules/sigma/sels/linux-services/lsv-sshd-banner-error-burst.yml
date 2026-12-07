@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SSH 포트에 잘못된 형식의 접속 급증
+id: de125f22-d0d6-5274-a264-095427484c80
+status: experimental
+description: SSH 규칙에 맞지 않는 인사말·버전으로 접속하는 연결이 짧은 시간에 많다. 여러 서비스를 한꺼번에 찔러 보는 스캐너의 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: sshd
+    message|contains:
+    - 'banner exchange: Connection from'
+    - Protocol major versions differ
+  timeframe: 10m
+  condition: sel | count() by hostname > 20
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

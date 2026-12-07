@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 카카오톡이 명령 프롬프트·PowerShell 을 실행함
+id: c7a0012a-9e23-5659-8338-550429f67d4f
+status: experimental
+description: 카카오톡 PC 버전이 cmd·PowerShell 을 직접 띄웠다. 메신저로 받은 악성 바로가기·배치 파일을 연 정황이며, 카카오톡은
+  정상적으로 명령창을 실행하지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.execution
+- attack.t1204.002
+- attack.t1059
+- attack.initial_access
+- attack.t1566.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith: \KakaoTalk.exe
+  sel_child:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 거의 없음
+level: high
+license: SelS 자체 작성 규칙

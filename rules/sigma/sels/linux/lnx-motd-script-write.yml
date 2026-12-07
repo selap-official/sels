@@ -1,0 +1,45 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그인 안내문(motd) 스크립트를 패키지 관리자 밖에서 생성
+id: ea0b160e-16c7-5f36-a5e7-722d166cccad
+status: experimental
+description: SSH 로그인 때 root 권한으로 실행되는 /etc/update-motd.d 스크립트를 패키지 관리자가 아닌 프로그램이 만들었다.
+  관리자가 로그인할 때마다 백도어가 실행된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1037
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+    TargetFilename|startswith: /etc/update-motd.d/
+  filter:
+    Image|endswith:
+    - /dpkg
+    - /rpm
+    - /apt
+    - /apt-get
+    - /yum
+    - /dnf
+    - /zypper
+    - /unattended-upgrade
+    - /packagekitd
+    - /snapd
+    - /microdnf
+    - /pacman
+    - /vim
+    - /vi
+    - /vim.basic
+    - /vim.tiny
+    - /nvim
+    - /nano
+    - /emacs
+    - /mcedit
+    - /sudo
+  condition: sel and not filter
+falsepositives:
+- 회사 안내문을 넣는 관리 스크립트
+level: medium
+license: SelS 자체 작성 규칙

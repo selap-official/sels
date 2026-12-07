@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: FTP 로 파일을 대량 삭제
+id: a2e912e5-903f-54e1-ac6a-2d4c09431b43
+status: experimental
+description: FTP 로 짧은 시간에 매우 많은 파일이 지워졌다. 침입자가 자료를 없애거나 협박용으로 지우는 행동일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1485
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: vsftpd
+    message|contains: OK DELETE
+  timeframe: 5m
+  condition: sel | count() by hostname > 50
+falsepositives:
+- 오래된 자료를 한꺼번에 정리하는 작업
+level: medium
+license: SelS 자체 작성 규칙

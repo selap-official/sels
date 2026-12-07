@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 지속 실행 파일을 변경 불가(chattr +i)로 잠금
+id: 89b46c71-1ced-54d7-b62d-a24a953c3329
+status: experimental
+description: chattr +i/+a 로 cron·authorized_keys·ld.so.preload·시스템 프로그램 폴더 같은 파일을
+  지울 수도 고칠 수도 없게 잠갔다. 채굴기·백도어가 관리자의 정리를 막을 때 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.persistence
+- attack.t1222.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /chattr
+    CommandLine|re: \s\+[aiA-Z]*[ia]
+  sel_p:
+    CommandLine|contains:
+    - /etc/ld.so.preload
+    - /etc/cron
+    - /var/spool/cron
+    - authorized_keys
+    - /etc/rc.local
+    - /etc/systemd/
+    - /usr/bin/
+    - /usr/sbin/
+    - /bin/
+    - /sbin/
+    - /tmp/
+    - /dev/shm/
+    - /var/tmp/
+    - /etc/profile
+    - .bashrc
+  condition: sel and sel_p
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

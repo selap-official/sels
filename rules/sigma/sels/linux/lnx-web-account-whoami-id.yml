@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 계정이 id/whoami 실행
+id: 31bbae20-a066-569d-af35-91f73aaa9bc2
+status: experimental
+description: 웹 서버 계정이 id·whoami·groups 를 실행했다. 웹셸이 '지금 어떤 권한인지' 확인하는 첫 명령이며 정상 웹 서비스는
+  이 명령을 쓰지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1033
+- attack.t1505.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /id
+    - /whoami
+    - /groups
+    - /logname
+    User:
+    - '33'
+    - '48'
+    - www-data
+    - apache
+    - nginx
+    - httpd
+    - lighttpd
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

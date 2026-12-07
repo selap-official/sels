@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 임시 폴더 프로그램을 실행하는 서비스 설정을 셸로 작성
+id: 95e13ce0-7497-5825-af24-2f2ec18bea55
+status: experimental
+description: echo·printf 로 ExecStart= 줄을 쓰면서 /tmp, /dev/shm 같은 임시 폴더의 프로그램을 지정했다.
+  서비스로 위장해 내려받은 악성 파일을 계속 실행하려는 것이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1543.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: ExecStart=
+  sel_tmp:
+    CommandLine|contains:
+    - ExecStart=/tmp/
+    - ExecStart=/dev/shm/
+    - ExecStart=/var/tmp/
+    - ExecStart=/bin/sh -c
+    - ExecStart=/bin/bash -c
+  condition: sel and sel_tmp
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

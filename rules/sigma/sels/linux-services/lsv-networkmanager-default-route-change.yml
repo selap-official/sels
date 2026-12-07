@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 서버의 기본 경로(인터넷 출구)가 다른 연결로 바뀜
+id: 400fd992-d1f9-5632-bafa-acaa03254baa
+status: experimental
+description: NetworkManager 가 기본 인터넷 출구를 다른 네트워크 연결로 바꿨다. 서버에서는 드문 일로, 무선·USB 모뎀 연결이나
+  경로 조작으로 통신을 우회시키는 것일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1599
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: NetworkManager
+    message|contains: 'policy: set '''
+    message|re: as default for IPv[46] routing
+  condition: sel
+falsepositives:
+- 노트북형 서버·이중화 회선 전환
+level: low
+license: SelS 자체 작성 규칙

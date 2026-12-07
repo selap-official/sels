@@ -1,0 +1,52 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 문서·스크립트·웹 서버 프로그램이 예약 작업을 등록
+id: 76585d18-9ce8-5e26-9135-7ebcb8f29f27
+status: experimental
+description: 워드·엑셀·스크립트 실행기·웹 서버가 직접 schtasks /create 를 실행했다. 정상 프로그램은 이렇게 예약 작업을
+  만들지 않으며 감염 직후 지속 실행을 심는 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \schtasks.exe
+  - OriginalFileName:
+    - schtasks.exe
+  sel_c:
+    CommandLine|contains: /create
+  sel_parent:
+    ParentImage|endswith:
+    - \winword.exe
+    - \excel.exe
+    - \powerpnt.exe
+    - \outlook.exe
+    - \msaccess.exe
+    - \mspub.exe
+    - \onenote.exe
+    - \visio.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \w3wp.exe
+    - \httpd.exe
+    - \nginx.exe
+    - \php-cgi.exe
+    - \php.exe
+    - \tomcat8.exe
+    - \tomcat9.exe
+    - \tomcat10.exe
+    - \UMWorkerProcess.exe
+    - \sqlservr.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

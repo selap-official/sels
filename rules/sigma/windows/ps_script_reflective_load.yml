@@ -1,0 +1,26 @@
+title: PowerShell 로 base64 어셈블리 메모리 로드
+id: dbcf18f7-9002-445f-88ca-4bcea5ca1777
+status: experimental
+description: FromBase64String 결과를 Reflection.Assembly::Load 로 메모리에 적재. 파일 없는(fileless) 악성코드 기법.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.defense-evasion
+- attack.t1620
+- attack.t1027
+logsource:
+  category: ps_script
+  product: windows
+detection:
+  selection_b64:
+    ScriptBlockText|contains: FromBase64String
+  selection_load:
+    ScriptBlockText|contains:
+    - Reflection.Assembly]::Load
+    - Assembly]::Load(
+    - VirtualAlloc
+    - GetDelegateForFunctionPointer
+  condition: all of selection_*
+falsepositives:
+- 알려진 오탐 없음
+level: high

@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 설정·소스 파일의 백업본(.bak, .old, ~ 등) 요청
+id: 81fd84fd-eaa6-5594-987d-1510bb4d2b4c
+status: experimental
+description: wp-config.php.bak, config.php~, index.jsp.old 처럼 수정 중 남은 백업 파일은 실행되지
+  않고 소스 그대로 내려받아져 비밀번호가 노출된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.credential_access
+- attack.t1552.001
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)\.(php\d?|asp|aspx|jsp|config|conf|cfg|ini|ya?ml|xml|json|properties|inc|env)(\.(bak|backup|old|orig|original|save|sav|swp|swo|tmp|temp|copy|dist|1|2|txt)|~|\#)$|/[\w.-]+\.(php|config)\.\d{6,8}$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 압축 파일 안에서 바로 연 스크립트 실행
+id: d453f082-54f2-568d-81da-582bb7164969
+status: experimental
+description: 압축 프로그램이나 Windows 압축 폴더가 임시로 풀어 놓은 위치(Temp1_·Rar$·7z)의 스크립트가 실행됐다. 메일로
+  받은 ZIP 속 악성 스크립트를 더블클릭한 전형적인 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1204.002
+- attack.t1059.007
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \wscript.exe
+    - \cscript.exe
+  - OriginalFileName:
+    - wscript.exe
+    - cscript.exe
+  sel_path:
+    CommandLine|contains:
+    - \Temp\Temp1_
+    - \Temp\Rar$
+    - \Temp\7z
+    - \Temp\Bandizip\
+    - \Temp\ALZ
+    - .zip\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

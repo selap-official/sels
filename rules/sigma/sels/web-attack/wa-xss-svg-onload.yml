@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SVG 태그 onload 를 이용한 XSS
+id: 1345f7f8-1153-59c1-a2b9-34eaf04894db
+status: experimental
+description: <svg onload=...> 는 짧고 필터에 잘 걸리지 않아 XSS 탐색에 많이 쓰이는 형태다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1189
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)<\s*svg[\s/][^>]*?on\w+\s*=
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

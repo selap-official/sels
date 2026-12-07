@@ -1,0 +1,22 @@
+title: PowerShell 로 로컬 계정 생성/관리자 추가
+id: 0b9c0c60-a7ac-41b2-8cf7-575e4931d4b4
+status: experimental
+description: New-LocalUser 또는 Add-LocalGroupMember 로 계정을 만들거나 관리자 그룹에 넣는 행위.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.persistence
+- attack.t1136.001
+- attack.t1098
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    CommandLine|contains:
+    - New-LocalUser
+    - Add-LocalGroupMember
+  condition: selection
+falsepositives:
+- 관리자의 계정 관리 스크립트
+level: medium

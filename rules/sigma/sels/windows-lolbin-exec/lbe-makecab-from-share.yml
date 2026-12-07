@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: makecab 으로 원격 공유의 파일을 압축해 가져오기
+id: 8de9113d-c1bc-5067-a8ff-3800013a94b1
+status: experimental
+description: CAB 압축 도구 makecab 에 \\서버\공유 경로를 넣어 원격 파일을 압축본으로 복사해 온다. 파일 반입을 숨기는 데
+  쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \makecab.exe
+  - OriginalFileName: makecab.exe
+  sel_unc:
+    CommandLine|contains: \\\\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

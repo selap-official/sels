@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 컴퓨터 계정에 무제한 위임 권한 부여
+id: fd750025-046a-53f4-b932-e9e70b40581b
+status: experimental
+description: 도메인 컨트롤러가 아닌 컴퓨터 계정에 무제한 위임이 켜졌다. 그 컴퓨터를 장악하면 관리자 티켓까지 훔칠 수 있게 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1098
+- attack.t1558
+- attack.privilege_escalation
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4742
+    UserAccountControl|contains:
+    - '%%2093'
+    - '''Trusted For Delegation'' - Enabled'
+  condition: selection
+falsepositives:
+- 새 도메인 컨트롤러 승격
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SSH 로 다른 서버에 다운로드 후 실행 명령 전달
+id: 11daf893-f7bc-5c85-be2a-0116d032be4f
+status: experimental
+description: ssh 로 다른 서버에 접속하면서 curl/wget 으로 받은 스크립트를 바로 실행하는 명령을 넘겼다. 감염을 내부 서버로
+  퍼뜨리는 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.execution
+- attack.t1021.004
+- attack.t1105
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /ssh
+  sel_dl:
+    CommandLine|contains:
+    - 'curl '
+    - 'wget '
+  sel_sh:
+    CommandLine|contains:
+    - '|sh'
+    - '| sh'
+    - '|bash'
+    - '| bash'
+    - '|/bin/sh'
+    - '| /bin/sh'
+    - '|/bin/bash'
+    - '| /bin/bash'
+    - '| sudo sh'
+    - '| sudo bash'
+    - '|dash'
+    - '| dash'
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

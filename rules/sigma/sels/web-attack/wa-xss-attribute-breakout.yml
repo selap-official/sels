@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 따옴표·꺾쇠로 속성을 닫고 새 태그를 여는 XSS
+id: 46fcddbf-3391-5f84-80a6-88dcb33ab2ce
+status: experimental
+description: '"><img ...> 처럼 기존 HTML 속성을 강제로 닫고 새 태그를 시작하는, 반사형 XSS 의 전형적인 형태.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1189
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)['\"]\s*/?\s*>\s*<\s*/?\s*(script|img|svg|iframe|body|details|a|input|video|audio|math|style|marquee|object)\b
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

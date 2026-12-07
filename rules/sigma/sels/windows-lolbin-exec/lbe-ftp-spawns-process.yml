@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ftp.exe 가 다른 프로그램을 실행
+id: 937cba86-29fb-5c4d-afd0-de8cce5e6a49
+status: experimental
+description: ftp 클라이언트가 cmd·powershell 같은 프로그램을 자식으로 실행했다. ftp 의 ! 명령을 이용해 탐지를 피하며
+  명령을 실행하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+- attack.defense_evasion
+- attack.t1202
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith: \ftp.exe
+  filter_conhost:
+    Image|endswith: \conhost.exe
+  condition: sel_parent and not filter_conhost
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

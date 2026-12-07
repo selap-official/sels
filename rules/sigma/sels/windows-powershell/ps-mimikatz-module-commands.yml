@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 계정 탈취 도구(미미카츠류) 명령 문자열
+id: 34296dfe-3216-58bb-9c87-b5dba8bf33b3
+status: experimental
+description: sekurlsa::, lsadump::, kerberos::golden 같은 계정 탈취 도구 명령이 스크립트에 나타난 경우.
+  메모리에서 비밀번호·해시·티켓을 빼내는 공격이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1003.001
+- attack.t1558.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|contains:
+    - 'sekurlsa::'
+    - 'lsadump::'
+    - kerberos::golden
+    - kerberos::ptt
+    - privilege::debug
+    - dpapi::cred
+    - crypto::capi
+    - token::elevate
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

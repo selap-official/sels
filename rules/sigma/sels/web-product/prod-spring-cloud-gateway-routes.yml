@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Spring Cloud Gateway 경로 설정 API 조회
+id: 9d9d2206-7863-5747-b01e-cf9c96089dd2
+status: experimental
+description: /actuator/gateway/routes 는 Spring Cloud Gateway 의 라우팅 설정을 보여 주고 바꾸는 관리
+  API 다. 외부에 열려 있으면 CVE-2022-22947 같은 공격 대상이 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|contains: /actuator/gateway/
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

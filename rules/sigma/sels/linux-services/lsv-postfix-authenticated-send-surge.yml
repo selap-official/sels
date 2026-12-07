@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그인한 메일 계정의 발송 급증
+id: 32189f33-ba82-5e7f-a077-db859dca4d2b
+status: experimental
+description: 인증된 계정으로 짧은 시간에 매우 많은 메일이 접수됐다. 비밀번호가 털린 메일 계정이 스팸·피싱 발송에 쓰이고 있을 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1496
+- attack.t1078
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program|startswith: postfix/
+    message|contains: sasl_username=
+  timeframe: 10m
+  condition: sel | count() by hostname > 150
+falsepositives:
+- 단체 안내 메일을 메일 프로그램으로 직접 보내는 경우
+level: medium
+license: SelS 자체 작성 규칙

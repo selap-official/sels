@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한국어 문서 이름으로 위장한 실행 파일(이중 확장자)이 실행됨
+id: b8baeaac-0514-5e84-8780-19d0ec65c226
+status: experimental
+description: 예를 들어 '계약서.pdf.exe', '사진.jpg.scr' 처럼 한국어 이름 + 문서 확장자 뒤에 실행 확장자가 붙은 파일이
+  실행됐다. 확장자 숨김을 노려 문서를 연 것처럼 속이는 악성코드다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.defense_evasion
+- attack.t1036.007
+- attack.execution
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    Image|re: (?i)[가-힣][^\\]*\.(pdf|docx?|xlsx?|pptx?|cell|show|jpe?g|png|gif|zip|txt)\s*\.(exe|scr|com|pif)$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음
+level: high
+license: SelS 자체 작성 규칙

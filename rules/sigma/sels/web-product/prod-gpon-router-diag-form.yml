@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: GPON 공유기 진단 폼 요청 (CVE-2018-10562 대상)
+id: 2effe54c-3cc3-5e7a-a617-4a4a0c426b64
+status: experimental
+description: GPON 광 공유기의 /GponForm/diag_Form 은 CVE-2018-10561/10562 로 대량 감염(봇넷)에 쓰인
+  경로다. 일반 웹 서버에 이런 요청이 오면 봇넷 스캔이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2018-10562
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /GponForm/
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

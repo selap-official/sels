@@ -1,0 +1,611 @@
+# Sysmon 네트워크 연결(3)·DNS 질의(22) - 정상 도구의 외부 통신, 의심 포트, 의심 도메인
+area: windows-sysmon
+anchors:
+  priv: &priv {DestinationIp|cidr: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.0/8', '169.254.0.0/16', '100.64.0.0/10', '0.0.0.0/32', '224.0.0.0/4', '255.255.255.255/32', '::1/128', 'fe80::/10', 'fc00::/7', 'ff00::/8']}
+  srcpriv: &srcpriv {SourceIp|cidr: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.0/8', '169.254.0.0/16', '100.64.0.0/10', '::1/128', 'fe80::/10', 'fc00::/7']}
+  f_browser: &f_browser {Image|endswith: ['\chrome.exe', '\msedge.exe', '\firefox.exe', '\iexplore.exe', '\opera.exe', '\brave.exe', '\whale.exe', '\msedgewebview2.exe', '\vivaldi.exe']}
+defaults:
+  logsource: {product: windows, category: network_connection}
+  tags: [attack.command_and_control]
+rules:
+  # ---------------------------------------------------------------- 정상 도구(LOLBin)의 외부 통신
+  - key: sysmon-net-rundll32-public-ip
+    title: rundll32 가 인터넷(공인 IP)과 직접 통신
+    description: DLL 실행 도구 rundll32 가 외부 인터넷 주소에 연결했다. rundll32 는 보통 통신하지 않으므로 악성 DLL 이 명령 서버와 통신하는 모습일 가능성이 높다.
+    level: high
+    tags: [attack.t1218.011, attack.t1071]
+    detection:
+      sel: {Image|endswith: '\rundll32.exe', Initiated: 'true'}
+      filter_priv: *priv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\rundll32.exe', Initiated: 'true', Protocol: tcp, SourceIp: 192.168.0.10, DestinationIp: 198.51.100.10, DestinationPort: 443}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\rundll32.exe', Initiated: 'true', Protocol: tcp, SourceIp: 192.168.0.10, DestinationIp: 192.168.0.20, DestinationPort: 445}}
+
+  - key: sysmon-net-regsvr32-public-ip
+    title: regsvr32 가 인터넷(공인 IP)과 직접 통신
+    description: DLL 등록 도구 regsvr32 가 외부와 통신했다. 원격 스크립트(sct)를 받아 실행하는 우회 기법이나 악성 DLL 의 통신일 수 있다.
+    level: high
+    tags: [attack.t1218.010]
+    detection:
+      sel: {Image|endswith: '\regsvr32.exe', Initiated: 'true'}
+      filter_priv: *priv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\SysWOW64\regsvr32.exe', Initiated: 'true', Protocol: tcp, DestinationIp: 203.0.113.5, DestinationPort: 80}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\SysWOW64\regsvr32.exe', Initiated: 'true', Protocol: tcp, DestinationIp: 10.0.0.5, DestinationPort: 80}}
+
+  - key: sysmon-net-mshta-public-ip
+    title: mshta 가 인터넷(공인 IP)과 통신
+    description: HTML 응용 프로그램 실행기 mshta 가 외부와 통신했다. 피싱 메일의 HTA·원격 스크립트를 받아 실행하는 공격에서 흔히 보인다.
+    level: high
+    tags: [attack.t1218.005]
+    detection:
+      sel: {Image|endswith: '\mshta.exe', Initiated: 'true'}
+      filter_priv: *priv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\mshta.exe', Initiated: 'true', DestinationIp: 198.51.100.44, DestinationPort: 443}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\mshta.exe', Initiated: 'true', DestinationIp: 172.16.1.4, DestinationPort: 80}}
+
+  - key: sysmon-net-msbuild-dotnet-proxy-public-ip
+    title: MSBuild·InstallUtil·RegAsm 등 .NET 개발 도구가 인터넷과 통신
+    description: 빌드·설치용 .NET 도구(MSBuild, InstallUtil, RegAsm, RegSvcs)가 외부와 통신했다. 이 도구들로 악성 코드를 실행해 백신을 우회한 뒤 명령 서버에 접속하는 모습일 수 있다.
+    level: high
+    tags: [attack.t1127.001, attack.t1218.004, attack.t1218.009]
+    detection:
+      sel: {Image|endswith: ['\MSBuild.exe', '\InstallUtil.exe', '\RegAsm.exe', '\RegSvcs.exe', '\AddInProcess.exe', '\AddInProcess32.exe'], Initiated: 'true'}
+      filter_priv: *priv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\MSBuild.exe', Initiated: 'true', DestinationIp: 203.0.113.77, DestinationPort: 8443}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\MSBuild.exe', Initiated: 'true', DestinationIp: 10.10.0.8, DestinationPort: 443}}
+
+  - key: sysmon-net-certutil-public-ip
+    title: certutil 이 인터넷과 통신(파일 내려받기 의심)
+    description: 인증서 도구 certutil 이 외부 인터넷과 연결했다. certutil 은 공격자가 악성 파일을 내려받는 데 자주 악용하는 도구이다.
+    level: high
+    tags: [attack.t1105]
+    detection:
+      sel: {Image|endswith: '\certutil.exe', Initiated: 'true'}
+      filter_priv: *priv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\certutil.exe', Initiated: 'true', DestinationIp: 198.51.100.5, DestinationPort: 80}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\certutil.exe', Initiated: 'true', DestinationIp: 10.0.0.2, DestinationPort: 80}}
+
+  - key: sysmon-net-script-host-public-ip
+    title: wscript·cscript(VBS/JS 스크립트)가 인터넷과 통신
+    description: Windows 스크립트 실행기가 외부와 연결했다. 메일로 받은 .js·.vbs 악성 스크립트가 추가 악성코드를 내려받을 때 전형적으로 나타난다.
+    level: high
+    tags: [attack.t1059.005, attack.t1059.007, attack.t1105]
+    detection:
+      sel: {Image|endswith: ['\wscript.exe', '\cscript.exe'], Initiated: 'true'}
+      filter_priv: *priv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wscript.exe', Initiated: 'true', DestinationIp: 203.0.113.9, DestinationPort: 80}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cscript.exe', Initiated: 'true', DestinationIp: 192.168.10.1, DestinationPort: 389}}
+
+  - key: sysmon-net-misc-lolbin-public-ip
+    title: hh·cmstp·odbcconf·msiexec 등 설치·도움말 도구가 인터넷과 통신
+    description: 도움말(hh), 연결 관리자(cmstp), ODBC 설정(odbcconf), 설치 관리자(msiexec) 같은 도구가 외부 주소에 접속했다. 원격 악성 파일을 실행하는 우회 기법에 쓰인다.
+    level: medium
+    tags: [attack.t1218]
+    falsepositives: [인터넷 주소로 MSI 를 설치하는 배포 도구]
+    detection:
+      sel: {Image|endswith: ['\hh.exe', '\cmstp.exe', '\odbcconf.exe', '\msiexec.exe', '\control.exe', '\presentationhost.exe', '\ieexec.exe', '\msdt.exe'], Initiated: 'true'}
+      filter_priv: *priv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\hh.exe', Initiated: 'true', DestinationIp: 198.51.100.61, DestinationPort: 80}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\msiexec.exe', Initiated: 'true', DestinationIp: 10.0.0.15, DestinationPort: 445}}
+
+  - key: sysmon-net-notepad-calc-network
+    title: 메모장·계산기·그림판이 네트워크 연결
+    description: 원래 통신할 일이 없는 메모장·계산기·그림판이 외부와 연결했다. 악성코드가 정상 프로그램 안에 코드를 주입해 숨어서 통신하는 모습일 가능성이 높다.
+    level: high
+    tags: [attack.t1055, attack.defense_evasion]
+    detection:
+      sel: {Image|endswith: ['\notepad.exe', '\calc.exe', '\mspaint.exe', '\write.exe', '\charmap.exe'], Initiated: 'true'}
+      filter_priv: *priv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\notepad.exe', Initiated: 'true', DestinationIp: 203.0.113.50, DestinationPort: 443}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\notepad.exe', Initiated: 'true', DestinationIp: 192.168.1.5, DestinationPort: 445}}
+
+  - key: sysmon-net-cmd-network
+    title: 명령 프롬프트(cmd.exe)가 직접 외부와 통신
+    description: cmd.exe 자체는 네트워크 통신을 하지 않는다. cmd 가 외부에 연결했다면 셸코드 주입이나 리버스 셸 같은 공격 도구일 가능성이 높다.
+    level: high
+    tags: [attack.t1059.003, attack.t1055]
+    detection:
+      sel: {Image|endswith: '\cmd.exe', Initiated: 'true'}
+      filter_priv: *priv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', Initiated: 'true', DestinationIp: 198.51.100.99, DestinationPort: 4444}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', Initiated: 'true', DestinationIp: 10.0.0.9, DestinationPort: 445}}
+
+  - key: sysmon-net-powershell-public-nonweb-port
+    title: PowerShell 이 인터넷의 웹 이외 포트로 직접 연결
+    description: PowerShell 이 외부 공인 IP 의 80/443 이 아닌 포트로 연결했다. 리버스 셸이나 공격 도구의 명령 서버 통신에서 흔한 형태이다.
+    level: medium
+    tags: [attack.t1059.001, attack.t1571]
+    detection:
+      sel: {Image|endswith: ['\powershell.exe', '\pwsh.exe', '\powershell_ise.exe'], Initiated: 'true'}
+      filter_priv: *priv
+      filter_web: {DestinationPort: [80, 443, 53]}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', Initiated: 'true', DestinationIp: 203.0.113.12, DestinationPort: 9001}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', Initiated: 'true', DestinationIp: 203.0.113.12, DestinationPort: 443}}
+
+  - key: sysmon-net-public-folder-image-network
+    title: 공용·PerfLogs·휴지통 폴더 프로그램이 인터넷과 통신
+    description: C:\Users\Public, C:\PerfLogs, 휴지통 같은 곳에 있는 프로그램이 외부와 연결했다. 공격자가 악성 도구를 숨겨 두는 대표적 위치이다.
+    level: high
+    tags: [attack.t1071]
+    detection:
+      sel: {Image|contains: ['\Users\Public\', 'C:\PerfLogs\', '\$Recycle.Bin\', 'C:\Windows\Tasks\', '\Windows\debug\'], Initiated: 'true'}
+      filter_priv: *priv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Users\Public\svchost.exe', Initiated: 'true', DestinationIp: 198.51.100.150, DestinationPort: 443}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Program Files\Vendor\agent.exe', Initiated: 'true', DestinationIp: 198.51.100.150, DestinationPort: 443}}
+
+  - key: sysmon-net-office-raw-ip-nonweb
+    title: Office 프로그램이 인터넷 IP 의 비표준 포트로 연결
+    description: Word·Excel·PowerPoint 가 외부 공인 IP 의 웹 이외 포트로 직접 연결했다. 악성 매크로나 문서 취약점이 명령 서버로 접속하는 모습일 수 있다.
+    level: medium
+    tags: [attack.t1204.002, attack.t1571]
+    detection:
+      sel: {Image|endswith: ['\winword.exe', '\excel.exe', '\powerpnt.exe', '\mspub.exe', '\msaccess.exe', '\eqnedt32.exe'], Initiated: 'true'}
+      filter_priv: *priv
+      filter_web: {DestinationPort: [80, 443]}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE', Initiated: 'true', DestinationIp: 203.0.113.21, DestinationPort: 8080}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE', Initiated: 'true', DestinationIp: 203.0.113.21, DestinationPort: 443}}
+
+  - key: sysmon-net-lsass-public-ip
+    title: 자격 증명 프로세스(lsass)가 인터넷 주소로 연결
+    description: 로그인 정보를 관리하는 lsass 는 보통 사내 도메인 컨트롤러와만 통신한다. 인터넷 주소로 연결했다면 인증 정보 유출이나 주입된 코드를 의심해야 한다.
+    level: medium
+    tags: [attack.t1003.001, attack.exfiltration]
+    detection:
+      sel: {Image|endswith: '\lsass.exe', Initiated: 'true'}
+      filter_priv: *priv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\lsass.exe', Initiated: 'true', DestinationIp: 198.51.100.200, DestinationPort: 8080}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\lsass.exe', Initiated: 'true', DestinationIp: 10.0.0.1, DestinationPort: 88}}
+
+  # ---------------------------------------------------------------- 의심 포트
+  - key: sysmon-net-tor-default-ports
+    title: Tor 네트워크 기본 포트로 외부 연결
+    description: Tor 중계 서버가 주로 쓰는 9001/9030 이나 Tor 클라이언트 포트 9050/9150 으로 연결했다. 익명 통신망으로 명령을 받거나 데이터를 빼내는 악성코드일 수 있다.
+    level: medium
+    tags: [attack.t1090.003]
+    falsepositives: [사용자가 직접 설치한 Tor 브라우저]
+    detection:
+      sel: {DestinationPort: [9001, 9030, 9040, 9050, 9051, 9150, 9151], Initiated: 'true'}
+      filter_priv: *priv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Roaming\t\tor.exe', Initiated: 'true', DestinationIp: 203.0.113.80, DestinationPort: 9001}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Program Files\Vendor\agent.exe', Initiated: 'true', DestinationIp: 203.0.113.80, DestinationPort: 443}}
+
+  - key: sysmon-net-mining-pool-ports
+    title: 암호화폐 채굴 풀 포트로 외부 연결
+    description: 채굴 풀이 흔히 쓰는 포트(3333, 5555, 7777, 14444, 45700 등)로 외부 연결이 생겼다. 몰래 설치된 채굴 악성코드가 PC 자원을 빼돌리는 신호일 수 있다.
+    level: high
+    tags: [attack.impact, attack.t1496]
+    detection:
+      sel: {DestinationPort: [3333, 5555, 7777, 8333, 14433, 14444, 45560, 45700], Initiated: 'true'}
+      filter_priv: *priv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\Temp\svhost.exe', Initiated: 'true', DestinationIp: 198.51.100.33, DestinationPort: 3333}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\Temp\svhost.exe', Initiated: 'true', DestinationIp: 192.168.1.33, DestinationPort: 3333}}
+
+  - key: sysmon-net-port-4444-public
+    title: 공격 도구 기본 포트 4444 로 외부 연결
+    description: 4444 는 Metasploit 등 공격 도구의 리버스 셸 기본 포트이자 일부 채굴 풀 포트이다. 외부 주소의 4444 포트로 연결했다면 원격 장악을 의심한다.
+    level: high
+    tags: [attack.t1571]
+    detection:
+      sel: {DestinationPort: 4444, Initiated: 'true'}
+      filter_priv: *priv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Users\kim\Downloads\update.exe', Initiated: 'true', DestinationIp: 203.0.113.44, DestinationPort: 4444}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Program Files\Vendor\agent.exe', Initiated: 'true', DestinationIp: 10.0.0.44, DestinationPort: 4444}}
+
+  - key: sysmon-net-irc-port-public
+    title: IRC 채팅 포트(6667·6697)로 외부 연결
+    description: 오래된 봇넷이 명령을 주고받는 IRC 포트로 외부 연결이 생겼다. 업무 PC 에서 IRC 를 쓰는 경우는 드물다.
+    level: medium
+    tags: [attack.t1071]
+    detection:
+      sel: {DestinationPort: [6667, 6668, 6669, 6697], Initiated: 'true'}
+      filter_priv: *priv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Roaming\b.exe', Initiated: 'true', DestinationIp: 198.51.100.66, DestinationPort: 6667}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Roaming\b.exe', Initiated: 'true', DestinationIp: 198.51.100.66, DestinationPort: 443}}
+
+  # ---------------------------------------------------------------- 관리 프로토콜 외부 노출
+  - key: sysmon-net-rdp-outbound-public-non-mstsc
+    title: 원격 데스크톱 클라이언트가 아닌 프로그램이 인터넷의 RDP 포트로 연결
+    description: mstsc(원격 데스크톱 연결)가 아닌 프로그램이 외부 3389 포트로 연결했다. 터널링 도구나 RDP 무차별 대입 도구일 가능성이 있다.
+    level: high
+    tags: [attack.t1021.001, attack.t1572]
+    detection:
+      sel: {DestinationPort: 3389, Initiated: 'true'}
+      filter_priv: *priv
+      filter_client: {Image|endswith: ['\mstsc.exe', '\msrdc.exe', '\RDCMan.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Local\Temp\plink.exe', Initiated: 'true', DestinationIp: 203.0.113.3, DestinationPort: 3389}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\mstsc.exe', Initiated: 'true', DestinationIp: 203.0.113.3, DestinationPort: 3389}}
+
+  - key: sysmon-net-smb-outbound-public
+    title: 인터넷 주소로 SMB(445·139) 파일 공유 연결
+    description: 외부 인터넷 주소의 파일 공유 포트로 연결했다. 악성 문서·링크가 Windows 로그인 해시를 외부로 보내게 만드는 공격(NTLM 유출)에서 나타난다.
+    level: high
+    tags: [attack.credential_access, attack.t1187]
+    detection:
+      sel: {DestinationPort: [445, 139], Initiated: 'true'}
+      filter_priv: *priv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: System, Initiated: 'true', DestinationIp: 198.51.100.140, DestinationPort: 445}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: System, Initiated: 'true', DestinationIp: 192.168.0.2, DestinationPort: 445}}
+
+  - key: sysmon-net-winrm-outbound-public
+    title: 인터넷 주소로 원격 관리(WinRM 5985·5986) 연결
+    description: 외부 인터넷 주소의 WinRM 원격 관리 포트로 연결했다. 사내 관리 목적이라면 보통 사설망에서만 쓰므로 외부 서버 원격 조작이나 유출 경로를 의심한다.
+    level: medium
+    tags: [attack.t1021.006]
+    detection:
+      sel: {DestinationPort: [5985, 5986], Initiated: 'true'}
+      filter_priv: *priv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', Initiated: 'true', DestinationIp: 203.0.113.59, DestinationPort: 5985}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', Initiated: 'true', DestinationIp: 10.1.1.59, DestinationPort: 5985}}
+
+  - key: sysmon-net-rdp-inbound-from-public
+    title: 인터넷에서 이 PC 의 원격 데스크톱으로 직접 접속
+    description: 외부 공인 IP 에서 이 PC 의 3389(원격 데스크톱) 포트로 접속이 들어왔다. 원격 데스크톱이 인터넷에 그대로 노출돼 있다는 뜻으로 무차별 대입·랜섬웨어 침투의 주요 경로이다.
+    level: high
+    tags: [attack.initial_access, attack.t1133, attack.t1021.001]
+    detection:
+      sel: {DestinationPort: 3389, Initiated: 'false'}
+      filter_src: *srcpriv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\svchost.exe', Initiated: 'false', SourceIp: 203.0.113.200, DestinationIp: 192.168.0.10, DestinationPort: 3389}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: 'C:\Windows\System32\svchost.exe', Initiated: 'false', SourceIp: 192.168.0.50, DestinationIp: 192.168.0.10, DestinationPort: 3389}}
+
+  - key: sysmon-net-smb-inbound-from-public
+    title: 인터넷에서 이 PC 의 파일 공유(SMB)로 직접 접속
+    description: 외부 공인 IP 에서 445 포트(파일 공유)로 접속이 들어왔다. SMB 가 인터넷에 노출돼 있으면 웜·랜섬웨어가 바로 침투할 수 있어 즉시 차단이 필요하다.
+    level: high
+    tags: [attack.initial_access, attack.t1133, attack.t1021.002]
+    detection:
+      sel: {DestinationPort: [445, 139], Initiated: 'false'}
+      filter_src: *srcpriv
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: System, Initiated: 'false', SourceIp: 198.51.100.7, DestinationIp: 192.168.0.10, DestinationPort: 445}}
+      nomatch:
+        - win: {EventID: 3, Channel: sysmon, Data: {Image: System, Initiated: 'false', SourceIp: 10.0.0.7, DestinationIp: 192.168.0.10, DestinationPort: 445}}
+
+  # ---------------------------------------------------------------- DNS
+  - key: sysmon-dns-paste-site-non-browser
+    title: 브라우저가 아닌 프로그램이 텍스트 공유(paste) 사이트 주소 조회
+    description: pastebin 같은 텍스트 공유 사이트는 악성코드가 다음 단계 코드나 명령 서버 주소를 받아 오는 곳으로 자주 쓰인다. 브라우저가 아닌 프로그램의 조회는 의심스럽다.
+    level: high
+    tags: [attack.t1102.001, attack.t1105]
+    logsource: {product: windows, category: dns_query}
+    detection:
+      sel: {QueryName|endswith: ['pastebin.com', 'paste.ee', 'hastebin.com', 'ghostbin.com', 'rentry.co', 'rentry.org', 'pastebin.pl', 'paste.rs', 'dpaste.com', 'controlc.com', 'privatebin.net', 'justpaste.it']}
+      filter_browser: *f_browser
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', QueryName: 'pastebin.com', QueryStatus: '0', QueryResults: '198.51.100.1;'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe', QueryName: 'pastebin.com', QueryStatus: '0', QueryResults: '198.51.100.1;'}}
+
+  - key: sysmon-dns-file-sharing-non-browser
+    title: 브라우저가 아닌 프로그램이 익명 파일 공유 서비스 주소 조회
+    description: transfer.sh·file.io·gofile 같은 익명 파일 공유 서비스는 악성 파일 배포나 자료 유출에 자주 쓰인다. 브라우저가 아닌 프로그램이 접속하면 의심한다.
+    level: medium
+    tags: [attack.exfiltration, attack.t1567.002]
+    logsource: {product: windows, category: dns_query}
+    detection:
+      sel: {QueryName|endswith: ['transfer.sh', 'file.io', 'gofile.io', 'anonfiles.com', 'temp.sh', '0x0.st', 'bashupload.com', 'filebin.net', 'catbox.moe', 'litterbox.catbox.moe', 'oshi.at', 'tmpfiles.org', 'sendspace.com', 'uploadfiles.io', 'ufile.io']}
+      filter_browser: *f_browser
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Windows\System32\curl.exe', QueryName: 'transfer.sh', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe', QueryName: 'transfer.sh', QueryStatus: '0'}}
+
+  - key: sysmon-dns-mega-cloud-non-browser
+    title: 브라우저·전용 앱이 아닌 프로그램이 MEGA 클라우드 주소 조회
+    description: MEGA 클라우드는 랜섬웨어 조직이 훔친 자료를 올리는 곳으로 자주 쓰인다. 브라우저나 MEGA 전용 앱이 아닌 프로그램(rclone 등)의 접속은 자료 유출 신호일 수 있다.
+    level: medium
+    tags: [attack.exfiltration, attack.t1567.002]
+    logsource: {product: windows, category: dns_query}
+    detection:
+      sel: {QueryName|endswith: ['mega.nz', 'mega.co.nz', 'mega.io', 'userstorage.mega.co.nz']}
+      filter_browser: *f_browser
+      filter_mega: {Image|endswith: ['\MEGAsync.exe', '\MEGAupdater.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Users\Public\rclone.exe', QueryName: 'g.api.mega.co.nz', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Local\MEGAsync\MEGAsync.exe', QueryName: 'g.api.mega.co.nz', QueryStatus: '0'}}
+
+  - key: sysmon-dns-tunnel-service-non-browser
+    title: 외부 터널링 서비스(ngrok 류) 주소 조회
+    description: ngrok·trycloudflare·serveo 같은 터널링 서비스는 내부 PC 를 인터넷에 몰래 노출하거나 명령 서버를 숨기는 데 쓰인다. 브라우저가 아닌 프로그램의 조회는 의심스럽다.
+    level: high
+    tags: [attack.t1572, attack.t1090]
+    logsource: {product: windows, category: dns_query}
+    detection:
+      sel: {QueryName|endswith: ['ngrok.io', 'ngrok.app', 'ngrok-free.app', 'ngrok-free.dev', 'trycloudflare.com', 'serveo.net', 'loca.lt', 'localtunnel.me', 'portmap.io', 'pinggy.io', 'pinggy.link', 'localhost.run', 'lhr.life', 'bore.pub', 'playit.gg', 'tunnelmole.net']}
+      filter_browser: *f_browser
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Local\Temp\ngrok.exe', QueryName: 'tunnel.us.ngrok.com.ngrok.io', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Program Files\Mozilla Firefox\firefox.exe', QueryName: 'demo-1234.ngrok-free.app', QueryStatus: '0'}}
+
+  - key: sysmon-dns-ip-lookup-non-browser
+    title: 브라우저가 아닌 프로그램이 공인 IP 확인 서비스 조회
+    description: 감염된 PC 가 자신의 공인 IP 를 확인하는 것은 악성코드가 피해자 위치를 파악하거나 공격자에게 보고할 때 흔히 하는 동작이다.
+    level: medium
+    tags: [attack.discovery, attack.t1016]
+    logsource: {product: windows, category: dns_query}
+    detection:
+      sel: {QueryName|endswith: ['api.ipify.org', 'api64.ipify.org', 'ifconfig.me', 'icanhazip.com', 'ipinfo.io', 'checkip.amazonaws.com', 'myexternalip.com', 'wtfismyip.com', 'ip-api.com', 'ipecho.net', 'checkip.dyndns.org', 'ident.me', 'myip.dnsomatic.com', 'ip.seeip.org', 'freegeoip.app', 'ipwho.is', 'ifconfig.co', 'whatismyipaddress.com']}
+      filter_browser: *f_browser
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Roaming\x\x.exe', QueryName: 'api.ipify.org', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe', QueryName: 'api.ipify.org', QueryStatus: '0'}}
+
+  - key: sysmon-dns-dynamic-dns-domain
+    title: 무료 동적 DNS(DDNS) 도메인 조회
+    description: duckdns·no-ip 같은 무료 동적 DNS 는 공격자가 명령 서버 주소를 자주 바꾸기 위해 즐겨 쓴다. 업무 프로그램이 이런 도메인을 조회하는 경우는 드물다.
+    level: medium
+    tags: [attack.t1568]
+    falsepositives: [회사가 DDNS 로 운영하는 NAS·CCTV 접속]
+    logsource: {product: windows, category: dns_query}
+    detection:
+      sel: {QueryName|endswith: ['.duckdns.org', '.no-ip.org', '.no-ip.biz', '.no-ip.info', '.ddns.net', '.hopto.org', '.zapto.org', '.sytes.net', '.serveftp.com', '.servehttp.com', '.myftp.biz', '.redirectme.net', '.dynu.net', '.freedns.afraid.org', '.mooo.com', '.dynv6.net', '.ddnsfree.com', '.3utilities.com', '.bounceme.net', '.chickenkiller.com', '.linkpc.net', '.publicvm.com', '.kozow.com']}
+      filter_browser: *f_browser
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Roaming\rat\client.exe', QueryName: 'mybox123.duckdns.org', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Windows\System32\svchost.exe', QueryName: 'www.duckduckgo.com', QueryStatus: '0'}}
+
+  - key: sysmon-dns-very-long-subdomain
+    title: 비정상적으로 긴 하위 도메인 조회(DNS 터널링 의심)
+    description: 50자가 넘는 영문·숫자 덩어리로 된 하위 도메인을 조회했다. DNS 질의 안에 데이터를 숨겨 몰래 빼내거나 명령을 주고받는 DNS 터널링의 특징이다.
+    level: medium
+    tags: [attack.t1071.004, attack.exfiltration, attack.t1048]
+    falsepositives: [일부 보안 제품·CDN 의 해시형 도메인]
+    logsource: {product: windows, category: dns_query}
+    detection:
+      sel: {QueryName|re: '^[A-Za-z0-9-]{50,63}\.'}
+      filter_known: {QueryName|endswith: ['.amazonaws.com', '.cloudfront.net', '.akamaiedge.net', '.windows.net', '.azure.com', '.microsoft.com', '.office.com', '.googleapis.com', '.trafficmanager.net', '.in-addr.arpa', '.ip6.arpa']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Local\Temp\d.exe', QueryName: '4a6f686e20736d697468206c6f67696e2070617373776f72642d31323334.t.example.com', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe', QueryName: 'www.example.com', QueryStatus: '0'}}
+
+  - key: sysmon-dns-onion-gateway
+    title: Tor 히든 서비스(.onion) 또는 tor2web 게이트웨이 주소 조회
+    description: .onion 주소나 이를 일반 인터넷에서 열어 주는 tor2web 게이트웨이를 조회했다. 랜섬웨어 협상 사이트·명령 서버 접속에서 나타난다.
+    level: high
+    tags: [attack.t1090.003]
+    logsource: {product: windows, category: dns_query}
+    detection:
+      sel:
+        - QueryName|endswith: '.onion'
+        - QueryName|contains: ['.onion.', 'tor2web', '.onion.ws', '.onion.ly', '.onion.pet']
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Windows\Temp\locker.exe', QueryName: 'abcdefghijklmnop.onion.ws', QueryStatus: '9003'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe', QueryName: 'onionshop.example.com', QueryStatus: '0'}}
+
+  - key: sysmon-dns-mining-pool-domain
+    title: 암호화폐 채굴 풀 도메인 조회
+    description: 잘 알려진 채굴 풀 도메인이나 'xmr'·'monero' 가 들어간 채굴 서버 주소를 조회했다. PC 자원을 몰래 쓰는 채굴 악성코드의 강한 신호이다.
+    level: high
+    tags: [attack.impact, attack.t1496]
+    logsource: {product: windows, category: dns_query}
+    detection:
+      sel:
+        - QueryName|endswith: ['nanopool.org', 'minexmr.com', 'supportxmr.com', '2miners.com', 'f2pool.com', 'moneroocean.stream', 'hashvault.pro', 'herominers.com', 'nicehash.com', 'unmineable.com', 'c3pool.com', 'xmrpool.eu', 'monerohash.com', 'ethermine.org', 'miningpoolhub.com', 'viabtc.com', 'antpool.com', 'kryptex.network']
+        - QueryName|startswith: ['xmr.', 'xmr-', 'pool.xmr', 'stratum.', 'stratum+']
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Windows\Temp\svhost.exe', QueryName: 'gulf.moneroocean.stream', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe', QueryName: 'www.example.com', QueryStatus: '0'}}
+
+  - key: sysmon-dns-telegram-api-non-telegram
+    title: 텔레그램 앱이 아닌 프로그램이 텔레그램 봇 API 주소 조회
+    description: 정보 탈취 악성코드는 훔친 비밀번호·쿠키를 텔레그램 봇 API 로 보내는 경우가 많다. 텔레그램 앱·브라우저가 아닌 프로그램이 api.telegram.org 를 조회하면 의심한다.
+    level: high
+    tags: [attack.exfiltration, attack.t1567, attack.t1102]
+    logsource: {product: windows, category: dns_query}
+    detection:
+      sel: {QueryName: 'api.telegram.org'}
+      filter_browser: *f_browser
+      filter_tg: {Image|endswith: ['\Telegram.exe', '\Updater.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Local\Temp\stealer.exe', QueryName: 'api.telegram.org', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Roaming\Telegram Desktop\Telegram.exe', QueryName: 'api.telegram.org', QueryStatus: '0'}}
+
+  - key: sysmon-dns-discord-cdn-non-discord
+    title: 디스코드 앱이 아닌 프로그램이 디스코드 파일 저장소·웹훅 주소 조회
+    description: 디스코드 첨부 파일 저장소(cdn.discordapp.com)와 웹훅은 악성 파일 배포·자료 유출에 자주 악용된다. 디스코드 앱이나 브라우저가 아닌 프로그램의 조회는 의심스럽다.
+    level: medium
+    tags: [attack.t1102, attack.exfiltration, attack.t1567]
+    logsource: {product: windows, category: dns_query}
+    detection:
+      sel: {QueryName: ['cdn.discordapp.com', 'media.discordapp.net', 'discord.com', 'discordapp.com']}
+      filter_browser: *f_browser
+      filter_discord: {Image|endswith: ['\Discord.exe', '\Update.exe', '\DiscordPTB.exe', '\DiscordCanary.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', QueryName: 'cdn.discordapp.com', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Local\Discord\app-1.0.9000\Discord.exe', QueryName: 'cdn.discordapp.com', QueryStatus: '0'}}
+
+  - key: sysmon-dns-oob-interaction-service
+    title: 해킹 테스트용 외부 응답 수집 서비스(OAST·dnslog) 조회
+    description: interactsh·Burp Collaborator·dnslog 같은 서비스는 취약점 공격이 성공했는지 확인하는 데 쓰인다. 업무 PC·서버가 이 주소를 조회하면 공격이 실행됐다는 신호이다.
+    level: high
+    tags: [attack.t1071.004, attack.exfiltration]
+    logsource: {product: windows, category: dns_query}
+    detection:
+      sel: {QueryName|endswith: ['.oast.pro', '.oast.live', '.oast.site', '.oast.online', '.oast.fun', '.oast.me', '.interact.sh', '.burpcollaborator.net', '.oastify.com', '.dnslog.cn', '.ceye.io', '.requestbin.net', '.canarytokens.com', '.dnslog.link']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Program Files\Java\jre\bin\java.exe', QueryName: 'c1234abcd.oast.fun', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Program Files\Java\jre\bin\java.exe', QueryName: 'repo.maven.example.com', QueryStatus: '0'}}
+
+  - key: sysmon-dns-webhook-capture-non-browser
+    title: 브라우저가 아닌 프로그램이 웹훅 수집 서비스 주소 조회
+    description: webhook.site·pipedream 같은 웹훅 수집 서비스는 간단한 자료 유출 통로로 악용된다. 브라우저가 아닌 프로그램이 조회하면 정보 유출을 의심한다.
+    level: medium
+    tags: [attack.exfiltration, attack.t1567]
+    logsource: {product: windows, category: dns_query}
+    detection:
+      sel: {QueryName|endswith: ['webhook.site', 'pipedream.net', 'm.pipedream.net', 'requestcatcher.com', 'hookbin.com', 'beeceptor.com', 'requestinspector.com']}
+      filter_browser: *f_browser
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', QueryName: 'webhook.site', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe', QueryName: 'webhook.site', QueryStatus: '0'}}
+
+  - key: sysmon-dns-script-host-query
+    title: 스크립트 실행기·rundll32 가 외부 도메인을 조회
+    description: wscript·cscript·mshta·rundll32·regsvr32 가 인터넷 도메인을 조회했다. 이 도구들이 직접 통신하는 것은 악성 스크립트·DLL 의 다운로드·명령 서버 접속인 경우가 많다.
+    level: medium
+    tags: [attack.t1071.001, attack.t1218]
+    logsource: {product: windows, category: dns_query}
+    detection:
+      sel: {Image|endswith: ['\wscript.exe', '\cscript.exe', '\mshta.exe', '\rundll32.exe', '\regsvr32.exe']}
+      filter_ms: {QueryName|endswith: ['.microsoft.com', '.windowsupdate.com', '.windows.com', '.msftncsi.com', '.msftconnecttest.com', '.digicert.com', '.verisign.com', '.office.com', '.live.com', 'localhost', '.local', '.lan']}
+      filter_short: {QueryName|re: '^[^.]+$'}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Windows\System32\mshta.exe', QueryName: 'cdn-update.example.com', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Windows\System32\rundll32.exe', QueryName: 'ctldl.windowsupdate.com', QueryStatus: '0'}}
+
+  - key: sysmon-dns-raw-github-by-script-office
+    title: Office·스크립트 실행기가 깃허브 원본 파일 주소 조회
+    description: Office 프로그램이나 스크립트 실행기·PowerShell 이 raw.githubusercontent.com 등 코드 저장소 원본 주소를 조회했다. 공개 저장소에 올려 둔 악성 스크립트를 받아 오는 흔한 방식이다.
+    level: medium
+    tags: [attack.t1105, attack.t1102]
+    logsource: {product: windows, category: dns_query}
+    detection:
+      sel_q: {QueryName: ['raw.githubusercontent.com', 'gist.githubusercontent.com', 'objects.githubusercontent.com', 'bitbucket.org', 'gitlab.com']}
+      sel_img: {Image|endswith: ['\winword.exe', '\excel.exe', '\powerpnt.exe', '\outlook.exe', '\wscript.exe', '\cscript.exe', '\mshta.exe', '\rundll32.exe', '\regsvr32.exe', '\certutil.exe', '\bitsadmin.exe', '\powershell.exe']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE', QueryName: 'raw.githubusercontent.com', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Program Files\Git\mingw64\bin\git-remote-https.exe', QueryName: 'raw.githubusercontent.com', QueryStatus: '0'}}
+
+  - key: sysmon-dns-remote-access-tool-domain
+    title: 원격 지원 도구(AnyDesk·TeamViewer 등) 서버 주소를 해당 프로그램 폴더 밖에서 조회
+    description: 원격 지원 서비스 서버 도메인을 다운로드·임시·공용 폴더에서 실행된 프로그램이 조회했다. 공격자·사기범이 원격 지원 도구를 몰래 깔아 PC 를 조종할 때 흔한 모습이다.
+    level: medium
+    tags: [attack.t1219]
+    logsource: {product: windows, category: dns_query}
+    detection:
+      sel_q: {QueryName|endswith: ['.anydesk.com', '.teamviewer.com', '.rustdesk.com', '.screenconnect.com', '.splashtop.com', '.atera.com', '.supremocontrol.com', '.remoteutilities.com', '.getgo.com', '.meshcentral.com']}
+      sel_img: {Image|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', '\Downloads\', 'C:\PerfLogs\', '\ProgramData\']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Users\kim\Downloads\AnyDesk.exe', QueryName: 'relay-1.net.anydesk.com', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Program Files (x86)\AnyDesk\AnyDesk.exe', QueryName: 'relay-1.net.anydesk.com', QueryStatus: '0'}}

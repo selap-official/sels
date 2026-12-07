@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 포맷 연산자로 조각난 명령어를 재조립하는 난독화
+id: 210d6db6-3749-5d9c-af9f-d414b44c95b1
+status: experimental
+description: '"{2}{0}{3}{1}" -f 처럼 문자열 조각 순서를 섞었다가 -f 연산자로 다시 맞추는 행위. 명령어 이름을 숨기는
+  대표적인 난독화 방식이다.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1027
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: '["''](\{\d{1,2}\}){4,}["'']\s*-f\s'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

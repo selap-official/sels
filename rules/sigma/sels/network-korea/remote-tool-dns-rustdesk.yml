@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 브라우저가 아닌 프로그램이 RustDesk 공개 서버 주소를 조회함
+id: 7fe6ba03-7ec3-5ca5-835a-e6fce02ecaa1
+status: experimental
+description: RustDesk 공개 중계 서버(rustdesk.com) 주소를 브라우저가 아닌 프로그램이 조회했다. 회사에서 쓰지 않는 원격제어
+  도구라면 무단 설치를 의심해야 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.command_and_control
+- attack.t1219
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  sel:
+    QueryName|endswith: rustdesk.com
+  filter_browser:
+    Image|endswith:
+    - \chrome.exe
+    - \msedge.exe
+    - \firefox.exe
+    - \whale.exe
+    - \iexplore.exe
+    - \opera.exe
+    - \brave.exe
+  condition: sel and not filter_browser
+falsepositives:
+- 개인적으로 RustDesk 를 쓰는 직원
+level: low
+license: SelS 자체 작성 규칙

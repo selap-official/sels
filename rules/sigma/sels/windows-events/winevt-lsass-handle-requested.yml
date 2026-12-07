@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 시스템 밖 경로의 프로그램이 LSASS(로그인 암호 관리) 메모리 접근 요청
+id: 16c7edcb-27da-55d5-9c34-175e076e307c
+status: experimental
+description: 로그인 암호를 메모리에 들고 있는 lsass.exe 에 대해 메모리를 읽을 수 있는 권한을 요청했다. 미미캐츠 같은 암호 탈취
+  도구의 핵심 동작이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1003.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4656
+    ObjectName|endswith: \lsass.exe
+    AccessMask:
+    - '0x1010'
+    - '0x1410'
+    - '0x1438'
+    - '0x143a'
+    - '0x1fffff'
+    - '0x1f3fff'
+    - '0x10'
+    - '0x1418'
+  filter_trusted:
+    ProcessName|startswith:
+    - C:\Windows\System32\
+    - C:\Windows\SysWOW64\
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+    - C:\ProgramData\Microsoft\Windows Defender\
+  condition: selection and not filter_trusted
+falsepositives:
+- Program Files 밖에 설치된 보안 제품
+level: high
+license: SelS 자체 작성 규칙

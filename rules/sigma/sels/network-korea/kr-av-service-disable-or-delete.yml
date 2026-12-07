@@ -1,0 +1,44 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 국산 백신 서비스를 '사용 안 함'으로 바꾸거나 삭제하려 함
+id: c2463bda-a3d0-5d5f-8d47-b8f122b7a1f1
+status: experimental
+description: sc config start= disabled 또는 sc delete 로 V3·알약·바이로봇 서비스를 영구히 끄거나 지우려
+  했다. 재부팅 뒤에도 백신이 동작하지 않게 만드는 공격이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- sels.korea
+- attack.t1562.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \sc.exe
+  - OriginalFileName: sc.exe
+  sel_verb:
+  - CommandLine|contains|all:
+    - config
+    - disabled
+  - CommandLine|contains: ' delete '
+  sel_name:
+    CommandLine|contains:
+    - AhnLab
+    - V3Lite
+    - V3LSvc
+    - V3Svc
+    - V3 Lite
+    - ASDSvc
+    - ALYac
+    - AYAgent
+    - AYCAgent
+    - AYRTSrv
+    - ESTsoft
+    - ViRobot
+    - HAURI
+  condition: all of sel_*
+falsepositives:
+- 백신 교체 작업 중 IT 담당자의 수동 정리
+level: critical
+license: SelS 자체 작성 규칙

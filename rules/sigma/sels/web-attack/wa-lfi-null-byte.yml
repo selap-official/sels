@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 널 바이트(%00)로 파일 확장자 검사를 끊는 시도
+id: f6eeeb04-37aa-5776-bfc2-ad51bdbc16e8
+status: experimental
+description: file=../../etc/passwd%00.jpg 처럼 %00 을 넣어 뒤에 붙는 확장자를 무시하게 만드는 오래된 우회 기법.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.discovery
+- attack.t1083
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri-raw|re: (?i)%00(\.\w{1,5})?($|&|%|\?|/)|%2500
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

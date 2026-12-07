@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 자바 웹앱 설정 폴더(WEB-INF, META-INF) 접근
+id: b2d20eb4-064c-51b0-abe8-9c9c5b4b45d6
+status: experimental
+description: 원래 외부에서 볼 수 없는 WEB-INF/web.xml, classes 폴더 등을 읽어 설정·소스·비밀번호를 빼내려는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.discovery
+- attack.t1083
+- attack.collection
+- attack.t1005
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)/(web-inf|meta-inf)[/\\]+(web\.xml|classes|lib|applicationcontext\.xml|[\w-]+\.(xml|properties|jar|class)|manifest\.mf)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

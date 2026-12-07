@@ -1,0 +1,43 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 그누보드 데이터 폴더(/data/tmp·cache·member 등)의 PHP 파일이 호출됨
+id: 7c813959-11b2-526c-8b88-8c25342644ff
+status: experimental
+description: 그누보드가 임시파일·캐시·회원 이미지를 두는 /data/ 하위 폴더의 PHP 파일에 요청이 들어왔다. 이 폴더들은 웹으로 PHP
+  를 실행할 일이 없어 웹셸 업로드가 의심된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.persistence
+- attack.t1505.003
+logsource:
+  category: webserver
+detection:
+  sel_path:
+    cs-uri-stem|contains:
+    - /data/tmp/
+    - /data/cache/
+    - /data/member/
+    - /data/member_image/
+    - /data/content/
+    - /data/faq/
+    - /data/banner/
+    - /data/log/
+    - /data/qa/
+  sel_ext:
+    cs-uri-stem|endswith:
+    - .php
+    - .php3
+    - .php4
+    - .php5
+    - .php7
+    - .phtml
+    - .phar
+    - .pht
+    - .inc
+    - .phps
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음
+level: high
+license: SelS 자체 작성 규칙

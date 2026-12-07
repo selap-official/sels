@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 파라미터 안의 자바 Runtime.exec / ProcessBuilder 호출
+id: 732f5a75-58cf-51b4-9810-4b7a290ad09d
+status: experimental
+description: java.lang.Runtime.getRuntime().exec(...) 나 ProcessBuilder 문구는 표현식·역직렬화
+  주입으로 명령을 실행하려는 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)(java\.lang\.(runtime|processbuilder)|getruntime\s*\(\s*\)\s*\.\s*exec|new\s+processbuilder\s*\(|javax\.script\.scriptenginemanager)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

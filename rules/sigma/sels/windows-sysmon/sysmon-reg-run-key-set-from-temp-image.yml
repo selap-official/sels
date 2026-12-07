@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 임시 폴더에서 실행된 프로그램이 시작 프로그램(Run) 키를 등록함
+id: 37861d34-913a-55a1-b476-675cac581499
+status: experimental
+description: Temp·다운로드·공용 폴더에서 실행 중인 프로그램이 Run 키를 썼다. 방금 내려받거나 풀린 악성 파일이 스스로 자동 실행을
+  등록하는 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_key:
+    TargetObject|contains: \Microsoft\Windows\CurrentVersion\Run\
+  sel_img:
+    Image|contains:
+    - \AppData\Local\Temp\
+    - \Windows\Temp\
+    - \Users\Public\
+    - \Downloads\
+    - C:\PerfLogs\
+  filter_setup:
+    Image|endswith:
+    - \setup.exe
+    - \install.exe
+    - \installer.exe
+  condition: all of sel_* and not 1 of filter_*
+falsepositives:
+- 임시 폴더에서 실행되는 일부 설치 프로그램
+level: medium
+license: SelS 자체 작성 규칙

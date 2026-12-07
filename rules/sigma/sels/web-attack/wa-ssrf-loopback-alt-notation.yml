@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 다른 숫자 표기로 바꾼 루프백 주소(SSRF 우회)
+id: b4e3f651-40de-52dd-9750-e0adc1340eb7
+status: experimental
+description: 127.0.0.1 을 2130706433, 0x7f000001, 0177.0.0.1, 127.1 처럼 다른 표기로 써서 'localhost
+  금지' 검사를 피하는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.t1090
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)(https?|gopher|dict|ftp)://(2130706433|0x7f[0-9a-f]{6}|0x7f\.\w+\.\w+\.\w+|0177\.\d+\.\d+\.\d+|017700000001|127\.1(:\d+)?/|127\.0\.1(:\d+)?/)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

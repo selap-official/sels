@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 메일 포트에 메일이 아닌 데이터를 보내는 접속 급증
+id: 3e72b9c8-5c5f-5881-b0c9-5e985eaca5bc
+status: experimental
+description: 메일 서버(25번 포트)에 웹 요청 등 메일 명령이 아닌 데이터가 반복해서 들어왔다. 포트를 훑어보는 스캐너나 공격 도구의
+  흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program|startswith: postfix/
+    message|contains: non-SMTP command from
+  timeframe: 10m
+  condition: sel | count() by hostname > 10
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

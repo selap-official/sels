@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 메모리 부족으로 종료된 채굴 프로그램
+id: 940e28d8-01e6-5721-8668-2239dad4de7c
+status: experimental
+description: 메모리 부족 처리기가 xmrig 등 암호화폐 채굴 프로그램을 종료했다. 서버 자원을 몰래 쓰는 채굴기가 돌고 있었다는 증거다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1496
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel:
+    program: kernel
+    message|contains: Killed process
+  sel_m:
+    message|contains:
+    - (xmrig)
+    - (kdevtmpfsi)
+    - (kinsing)
+    - (minerd)
+    - (cpuminer)
+    - (xmr-stak)
+    - (nbminer)
+    - (t-rex)
+    - (lolminer)
+  condition: sel and sel_m
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

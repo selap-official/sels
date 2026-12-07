@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 크롬 원격 데스크톱 호스트가 조용히 설치·등록됨
+id: 3d4957b8-1564-5fdb-96b8-3004d55cabc8
+status: experimental
+description: msiexec 무음 설치로 크롬 원격 데스크톱 호스트를 깔거나 명령줄로 호스트를 등록했다. 구글 계정만 있으면 어디서든 PC
+  를 원격 조종할 수 있게 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.command_and_control
+- attack.t1219
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_msi:
+    Image|endswith: \msiexec.exe
+    CommandLine|contains: chromeremotedesktophost
+    CommandLine|contains|cased:
+    - /qn
+    - /quiet
+    - /QN
+    - '/q '
+  sel_start:
+    Image|endswith: \remoting_start_host.exe
+    CommandLine|contains: --code=
+  condition: 1 of sel_*
+falsepositives:
+- 재택근무용으로 IT 담당자가 설치하는 경우
+level: medium
+license: SelS 자체 작성 규칙

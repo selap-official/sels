@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 다른 명령의 출력을 crontab 으로 바로 등록
+id: 4f55bb8c-e5c1-52f3-a0e5-3e2897018d73
+status: experimental
+description: echo·curl 등의 출력을 파이프로 crontab - 에 넘겨 예약 작업을 통째로 바꿨다. 편집기 없이 한 줄로 지속 실행을
+  심을 때 쓰는 방식이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - '| crontab -'
+    - '|crontab -'
+    - '| crontab /dev/stdin'
+    - '|crontab /dev/stdin'
+  condition: sel
+falsepositives:
+- 설치 스크립트가 crontab 을 한 줄로 등록하는 경우
+level: high
+license: SelS 자체 작성 규칙

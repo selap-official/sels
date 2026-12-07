@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: GoAnywhere MFT 초기 관리자 설정 화면 요청 (CVE-2024-0204 대상)
+id: 83111f21-d8a0-5de4-9607-75aeabf27812
+status: experimental
+description: InitialAccountSetup.xhtml 은 설치 직후 관리자를 만드는 화면이다. 설치 뒤 요청되면 관리자 계정을 몰래
+  만드는 CVE-2024-0204 공격이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2024-0204
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|endswith: /InitialAccountSetup.xhtml
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

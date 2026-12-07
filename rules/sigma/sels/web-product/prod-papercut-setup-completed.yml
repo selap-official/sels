@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PaperCut 설치 완료 페이지 직접 요청 (CVE-2023-27350 대상)
+id: a88ccf44-517f-5ee1-be11-69b947d3eb06
+status: experimental
+description: PaperCut MF/NG 의 service=page/SetupCompleted 페이지를 직접 부르면 로그인 없이 관리자 권한을
+  얻을 수 있었다(CVE-2023-27350).
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2023-27350
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem: /app
+    cs-uri-query|contains: service=page/SetupCompleted
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

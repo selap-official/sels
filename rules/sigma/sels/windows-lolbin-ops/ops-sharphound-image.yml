@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SharpHound 실행 파일 실행
+id: 1d65b3ff-6289-5c84-9581-e85a7a2328e2
+status: experimental
+description: BloodHound 용 AD 정보 수집기 SharpHound 가 실행됐다. 일반 업무에서는 쓰지 않는 공격용 도구다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1087.002
+- attack.t1069.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+  - Image|endswith:
+    - \SharpHound.exe
+  - OriginalFileName:
+    - SharpHound.exe
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

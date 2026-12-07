@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: netcat 으로 셸을 연결 (-e/-c 옵션)
+id: 1d3b30cc-e105-5270-ac8b-7ff27ca6e0ed
+status: experimental
+description: nc/ncat 의 -e 또는 -c 옵션으로 셸을 네트워크 연결에 붙였다. 원격에서 서버를 조종하는 백도어·리버스 셸이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /nc
+    - /ncat
+    - /netcat
+    - /nc.openbsd
+    - /nc.traditional
+    - /busybox
+  sel_e:
+    CommandLine|contains:
+    - ' -e /bin/'
+    - ' -e sh'
+    - ' -e bash'
+    - ' -c /bin/'
+    - ' -c sh'
+    - ' -c bash'
+    - --exec
+    - --sh-exec
+  condition: sel and sel_e
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

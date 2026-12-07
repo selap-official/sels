@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 시스템 로그 서비스(rsyslog/journald) 중지
+id: 6474d35d-0303-5740-80b1-ad5553949c2d
+status: experimental
+description: 로그를 모으는 rsyslog·syslog-ng 서비스가 멈췄다. 공격 흔적이 남지 않도록 로그 기록을 끊는 행위일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel:
+    program: systemd
+    message|contains:
+    - Stopped System Logging Service
+    - Stopped System Logger Daemon
+    - 'rsyslog.service: Deactivated'
+    - 'syslog-ng.service: Deactivated'
+    - Stopped Journal Service
+  condition: sel
+falsepositives:
+- 패키지 업그레이드·재부팅
+level: medium
+license: SelS 자체 작성 규칙

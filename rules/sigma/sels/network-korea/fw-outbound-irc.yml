@@ -1,0 +1,45 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 내부 장비가 인터넷 IRC 채팅 서버(6660~6669/6697)로 연결함
+id: fcc60d3a-fa15-5afe-912c-407a7c3b832c
+status: experimental
+description: 사내 장비가 외부 IRC 포트로 연결했다. 오래된 봇넷과 리눅스 채굴 악성코드가 IRC 로 명령을 받는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1071
+- attack.t1571
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port:
+    - 6660
+    - 6661
+    - 6662
+    - 6663
+    - 6664
+    - 6665
+    - 6666
+    - 6667
+    - 6668
+    - 6669
+    - 6697
+  src_internal:
+    src_ip|cidr: &id001
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  dst_internal:
+    dst_ip|cidr: *id001
+  condition: sel and src_internal and not dst_internal
+falsepositives:
+- 개발자가 IRC 채팅을 쓰는 경우
+level: medium
+license: SelS 자체 작성 규칙

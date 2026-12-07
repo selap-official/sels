@@ -1,0 +1,44 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 문서/스크립트가 winget 으로 프로그램 설치
+id: 23192065-5a14-5144-b155-2d0e6677b81f
+status: experimental
+description: 패키지 관리자 winget 이 문서 프로그램이나 VBS/JS·mshta 스크립트에서 실행되었다. 사용자가 직접 실행하는 정상
+  사용과 달리, 악성 스크립트가 원격 도구를 몰래 설치하는 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+- attack.execution
+- attack.t1072
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith: \winget.exe
+  sel_parent:
+  - ParentImage|endswith:
+    - \WINWORD.EXE
+    - \EXCEL.EXE
+    - \POWERPNT.EXE
+    - \MSACCESS.EXE
+    - \MSPUB.EXE
+    - \ONENOTE.EXE
+    - \OUTLOOK.EXE
+    - \Hwp.exe
+    - \HCell.exe
+    - \HShow.exe
+  - ParentImage|endswith:
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+  - ParentImage|endswith:
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \wmiprvse.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

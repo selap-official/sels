@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: '커널 기록: SELinux 강제 모드 꺼짐'
+id: 3d26a95b-e3d5-5d7b-8143-418641039d6e
+status: experimental
+description: 커널이 SELinux 가 '강제(enforcing)'에서 '경고만(permissive)' 모드로 바뀐 것을 기록했다. 보호
+  장치를 끄는 공격자 행동일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: kernel
+    message|contains: enforcing=0 old_enforcing=1
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

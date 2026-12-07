@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자 폴더 파일에 숨김+시스템 속성 부여
+id: 061175a6-f4e6-52a5-aecf-6b9771e795d7
+status: experimental
+description: AppData·Temp 등에 둔 파일에 숨김(Hidden)과 시스템(System) 속성을 함께 주는 행위. 악성 파일을 사용자
+  눈에서 감추려는 것이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1564.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_attr:
+    ScriptBlockText|re: (?i)\.attributes\s*=|set-itemproperty[^\r\n]*-name\s+attributes
+  sel_val:
+    ScriptBlockText|contains|all:
+    - Hidden
+    - System
+  sel_dir:
+    ScriptBlockText|contains:
+    - \AppData\
+    - \ProgramData\
+    - \Users\Public
+    - $env:APPDATA
+    - $env:TEMP
+    - $env:LOCALAPPDATA
+    - $env:ProgramData
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

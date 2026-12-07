@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Pure-FTPd 에 root 계정 로그인 시도
+id: 32d0edee-73db-5007-8a58-0a465272a4cb
+status: experimental
+description: Pure-FTPd 에서 root 계정으로 로그인하려다 실패했다. 관리자 계정을 노린 비밀번호 대입 공격의 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110.001
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: pure-ftpd
+    message|contains: Authentication failed for user [root]
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

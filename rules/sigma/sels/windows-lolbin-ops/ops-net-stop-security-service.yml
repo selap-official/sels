@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: net stop 으로 보안 서비스 중지
+id: c0e038f9-c655-5da2-9c73-901f8613ec32
+status: experimental
+description: net stop 으로 Defender·방화벽·이벤트 로그 등 보안 서비스를 멈췄다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \net.exe
+    - \net1.exe
+  - OriginalFileName:
+    - net.exe
+    - net1.exe
+  sel_op:
+    CommandLine|contains: ' stop '
+  sel_svc:
+    CommandLine|contains:
+    - windefend
+    - wdnissvc
+    - sense
+    - mpssvc
+    - wscsvc
+    - securityhealthservice
+    - eventlog
+    - sysmon
+    - wdboot
+    - wdfilter
+    - windows defender
+    - windows firewall
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

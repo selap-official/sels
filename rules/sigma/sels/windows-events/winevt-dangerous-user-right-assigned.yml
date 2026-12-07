@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 위험한 사용자 권한(디버그·백업·드라이버 로드 등) 할당
+id: 1c925e07-cb5d-521b-bdc0-5b18b2a9716c
+status: experimental
+description: 디버그, 백업/복원, 드라이버 로드, 소유권 가져오기 같은 강력한 권한이 계정에 새로 할당됐다. 암호 탈취나 보안 우회의 준비
+  단계일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1134
+- attack.t1098
+- attack.privilege_escalation
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4704
+    PrivilegeList|contains:
+    - SeDebugPrivilege
+    - SeTcbPrivilege
+    - SeBackupPrivilege
+    - SeRestorePrivilege
+    - SeLoadDriverPrivilege
+    - SeTakeOwnershipPrivilege
+    - SeCreateTokenPrivilege
+    - SeEnableDelegationPrivilege
+  condition: selection
+falsepositives:
+- 백업 소프트웨어 설치 시 서비스 계정에 백업 권한 부여
+level: medium
+license: SelS 자체 작성 규칙

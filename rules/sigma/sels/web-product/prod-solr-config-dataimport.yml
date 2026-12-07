@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Apache Solr 설정 변경·데이터 가져오기 경로 요청
+id: 446a3276-472a-5cf1-9ef1-546387399ebc
+status: experimental
+description: Solr 코어의 /config 변경(POST)이나 /dataimport 요청은 과거 원격 코드 실행 취약점들이 쓰던 관리 경로다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: ^/solr/[^/]+/(config|dataimport|debug/dump)/?$
+  sel_not_get:
+    cs-method:
+    - POST
+    - PUT
+  condition: sel and sel_not_get
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

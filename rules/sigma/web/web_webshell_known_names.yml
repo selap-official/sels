@@ -1,0 +1,24 @@
+title: 알려진 웹셸 파일 접근
+id: fe7a73c8-cc7e-4164-986c-0bb459afe395
+status: experimental
+description: c99/r57/wso/b374k 등 잘 알려진 웹셸 파일명이나, 스크립트에 운영체제 명령을 파라미터로 넘기는 요청.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.persistence
+- attack.t1505.003
+logsource:
+  category: webserver
+detection:
+  selection_name:
+    # 이름이 정확히 맞을 때만 (뒤에 숫자·구분자 몇 글자까지). 'upload.php', 'update.php', 'adminer.php',
+    # 'shell_exec_test.php' 같은 정상 파일이 걸리지 않게 앞부분 일치는 쓰지 않는다.
+    cs-uri-stem|re|i: /(c99|r57|wso|b374k|alfa|shell|cmd|webshell|backdoor|indoxploit|leafmailer)(shell)?[\d_-]{0,8}\.(php\d?|phtml|jsp|jspx|aspx?|ashx|cfm)$
+  selection_param:
+    # 파라미터 값이 운영체제 명령일 때만. 'cmd=list', 'c=3' 처럼 흔한 정상 파라미터는 제외한다.
+    cs-uri-stem|re|i: \.(php\d?|phtml|jsp|jspx|aspx?|ashx)$
+    cs-uri-query|re|i: (^|&)(cmd|exec|command|execute|c|shell)=(/(usr/)?s?bin/)?(whoami|id|ls|dir|cat|uname|pwd|ipconfig|ifconfig|netstat|net|ping|wget|curl|powershell|cmd|bash|sh|nc|echo)(?![\w.=-])
+  condition: 1 of selection_*
+falsepositives:
+- 같은 이름의 정상 스크립트 (shell.php, cmd.jsp 등)
+level: high

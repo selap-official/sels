@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 로 Windows 방화벽 끄기
+id: a3cd4abf-084b-570d-9cb8-7e5f5be9e93d
+status: experimental
+description: Set-NetFirewallProfile -Enabled False 로 방화벽을 끄는 행위. 외부 접속이나 내부 확산을 쉽게
+  하려는 사전 작업일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.004
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)set-netfirewallprofile[^\r\n]*-enabled\s+(\$?false|0)\b
+  condition: sel
+falsepositives:
+- 장애 대응 중 임시로 방화벽을 끄는 관리자
+level: medium
+license: SelS 자체 작성 규칙

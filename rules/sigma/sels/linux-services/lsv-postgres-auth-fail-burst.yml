@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: DB(PostgreSQL) 비밀번호 인증 실패 급증
+id: 604e59fb-7fdf-5235-a9ab-35aa9c4c6a26
+status: experimental
+description: PostgreSQL 비밀번호 인증 실패가 짧은 시간에 많이 쌓였다. DB 계정 비밀번호를 맞히려는 무차별 대입 공격일 가능성이
+  크다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110.001
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - postgres
+    - postgresql
+    message|contains: password authentication failed for user
+  timeframe: 5m
+  condition: sel | count() by hostname > 15
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

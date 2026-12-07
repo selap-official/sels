@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 환경 변수에 넣어 둔 코드를 실행하는 PowerShell
+id: 0515250c-bb23-5e4c-8522-406f6c9fd302
+status: experimental
+description: 부모 프로세스가 환경 변수에 넣어 둔 코드를 powershell 이 꺼내 IEX 로 실행하는 행위. 명령줄에 실제 악성 코드가
+  드러나지 않게 하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1027
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel:
+    CommandLine|re: (?i)(\biex\b|invoke-expression)\s*\(?\s*(\$env:|\[environment\]::getenvironmentvariable|\(gci\s+env:|\(get-item\s+env:)
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: cmd echo 로 몸값 요구 문구 파일 생성
+id: 76abe0a5-aebe-53bc-b6d7-34aeda5e372a
+status: experimental
+description: cmd 의 echo 로 "파일이 암호화됐다", "복호화", "비트코인" 같은 문구를 텍스트 파일에 썼다. 랜섬웨어가 몸값 안내문을
+  남기는 행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1486
+- attack.t1491.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \cmd.exe
+  - OriginalFileName:
+    - Cmd.Exe
+  sel_echo:
+    CommandLine|contains: 'echo '
+  sel_out:
+    CommandLine|contains: '>'
+  sel_word:
+    CommandLine|contains:
+    - encrypted
+    - decrypt
+    - bitcoin
+    - ' btc'
+    - ransom
+    - .onion
+    - 암호화
+    - 복호화
+    - 비트코인
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

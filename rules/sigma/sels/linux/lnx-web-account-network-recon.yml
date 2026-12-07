@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 계정이 네트워크 정보 조회 (netstat/ss/ifconfig)
+id: db5c23ed-00fa-55eb-90e4-95ad5c12795d
+status: experimental
+description: 웹 서버 계정이 netstat, ss, ifconfig, ip, arp, route 로 네트워크 구성과 연결 상태를 조회했다.
+  내부망으로 퍼지기 위한 정찰이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1016
+- attack.t1049
+- attack.t1505.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /netstat
+    - /ss
+    - /ifconfig
+    - /ip
+    - /arp
+    - /route
+    - /nmcli
+    User:
+    - '33'
+    - '48'
+    - www-data
+    - apache
+    - nginx
+    - httpd
+    - lighttpd
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

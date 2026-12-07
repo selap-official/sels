@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ConfigSecurityPolicy 로 웹 주소 접근
+id: e9bae19d-90f8-5bb4-abcb-c4844247f083
+status: experimental
+description: Defender 설정 도구 ConfigSecurityPolicy 에 웹 주소를 넣어 파일을 받거나 올린다. 정상 설정 작업에서는
+  URL 을 넣지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith: \ConfigSecurityPolicy.exe
+  sel_url:
+    CommandLine|contains:
+    - http://
+    - https://
+    - ftp://
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

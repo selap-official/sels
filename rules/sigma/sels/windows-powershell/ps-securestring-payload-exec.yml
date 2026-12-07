@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SecureString 으로 암호화한 스크립트를 풀어서 실행
+id: 2aeac76e-1364-590e-84aa-d66d93726d65
+status: experimental
+description: ConvertTo-SecureString 의 키 암호화를 악용해 숨긴 코드를 평문으로 바꾼 뒤 실행하는 행위. 정상 용도는
+  비밀번호 저장이지 코드 실행이 아니다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1027
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_ss:
+    ScriptBlockText|contains: ConvertTo-SecureString
+  sel_key:
+    ScriptBlockText|re: (?i)-key\s
+  sel_plain:
+    ScriptBlockText|contains:
+    - PtrToStringAuto
+    - PtrToStringBSTR
+    - PtrToStringUni
+    - GetNetworkCredential().Password
+  sel_iex:
+    ScriptBlockText|re: (?i)\biex\b|invoke-expression|scriptblock\]::create
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

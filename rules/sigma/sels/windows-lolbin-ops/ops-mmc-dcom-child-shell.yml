@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: DCOM 으로 원격 호출된 MMC 가 cmd·powershell 실행
+id: 065284dd-9dbf-58e7-a46b-e374459e0e2d
+status: experimental
+description: -Embedding 으로 원격 호출된 mmc.exe 가 명령창을 띄웠다. DCOM(MMC20.Application)을 이용한
+  원격 실행 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1021.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith: \mmc.exe
+    ParentCommandLine|contains: -embedding
+  sel_img:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \mshta.exe
+    - \rundll32.exe
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

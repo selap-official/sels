@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 에서 ntdsutil 로 AD 데이터베이스 사본 생성
+id: 967f5346-1446-5e5a-bdf6-a532842eedd5
+status: experimental
+description: ntdsutil 의 IFM 생성 기능으로 도메인 컨트롤러의 NTDS.dit 와 레지스트리 사본을 만드는 행위. 도메인 전체
+  계정 해시 탈취에 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1003.003
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)ntdsutil[^\r\n]*\bifm\b[^\r\n]*create\s+full
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

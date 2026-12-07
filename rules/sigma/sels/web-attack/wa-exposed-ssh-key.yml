@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SSH 개인키·인증 파일 요청
+id: b34f7521-ad5c-5abd-a842-4ddcffbc6284
+status: experimental
+description: id_rsa, authorized_keys, .ssh/ 같은 SSH 키 파일을 웹으로 찾는 요청. 키가 새면 서버에 비밀번호
+  없이 접속당한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.credential_access
+- attack.t1552.001
+- attack.t1552.004
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)/(\.ssh/|id_(rsa|dsa|ecdsa|ed25519)(\.pub|\.key)?($|&|\?)|authorized_keys|known_hosts\b)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

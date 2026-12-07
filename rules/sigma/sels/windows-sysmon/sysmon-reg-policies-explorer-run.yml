@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 정책 경로의 시작 프로그램(Policies\Explorer\Run) 등록
+id: 4fe9a039-9087-5f1a-8b4b-87c9d4034949
+status: experimental
+description: 그룹 정책 전용 위치인 Policies\Explorer\Run 에 자동 실행 항목이 생겼다. 일반 Run 키보다 눈에 덜 띄어
+  악성코드가 숨어드는 곳이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Microsoft\Windows\CurrentVersion\Policies\Explorer\Run\
+  filter_gp:
+    Image|endswith:
+    - \svchost.exe
+    - \gpupdate.exe
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

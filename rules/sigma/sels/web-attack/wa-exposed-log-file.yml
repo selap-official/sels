@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹에서 로그 파일(*.log) 직접 요청
+id: 99a45cdf-5c47-54f1-b502-a7922e1678d7
+status: experimental
+description: error.log, debug.log, laravel.log 같은 로그 파일을 웹으로 받으려는 요청. 로그에는 내부 경로·SQL·때로는
+  비밀번호가 남는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)/([\w-]+[_.-])?(error|access|debug|laravel|application|app|php_errors?|catalina|install|server|sql|wp-debug)(\.\d+)?\.log$|/storage/logs/|/logs?/[\w.-]+\.log$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

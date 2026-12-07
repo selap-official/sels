@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: curl 로 압축·DB 덤프 파일을 외부로 업로드
+id: e3e84eb6-1551-58dd-92bb-bb47e53bce4e
+status: experimental
+description: curl -T / --upload-file / -F file=@ / --data-binary @ 로 .sql·.tar·.zip
+  같은 압축·덤프 파일을 전송했다. 데이터 유출 단계일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.exfiltration
+- attack.t1048
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /curl
+    CommandLine|contains:
+    - ' -T '
+    - --upload-file
+    - =@
+    - ' -F '
+    - --data-binary @
+    - -d @
+  sel_x:
+    CommandLine|contains:
+    - .sql
+    - .tar
+    - .tgz
+    - .zip
+    - .7z
+    - .dump
+    - .gz
+    - .rar
+    - .bz2
+    - .xz
+    - .bak
+  condition: sel and sel_x
+falsepositives:
+- FTP/WebDAV 로 백업을 올리는 스크립트
+level: medium
+license: SelS 자체 작성 규칙

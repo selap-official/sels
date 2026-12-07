@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: plink 로 SSH 역방향 터널 생성
+id: 24a22850-6df1-58b9-9ab0-7d4a7fe74c29
+status: experimental
+description: PuTTY 의 plink 를 -R 옵션으로 실행해 외부 서버에서 이 PC(또는 내부망)로 들어오는 터널을 열었다. 공격자가
+  방화벽을 우회해 RDP 등에 접속하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.command_and_control
+- attack.t1572
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \plink.exe
+  - OriginalFileName: Plink
+  sel_cmd:
+    CommandLine|windash|contains: ' -R '
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,47 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 암호화폐 채굴 풀 도메인 조회
+id: 29026f94-b07c-526c-9698-06d246e35a5e
+status: experimental
+description: 잘 알려진 채굴 풀 도메인이나 'xmr'·'monero' 가 들어간 채굴 서버 주소를 조회했다. PC 자원을 몰래 쓰는 채굴
+  악성코드의 강한 신호이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.impact
+- attack.t1496
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  sel:
+  - QueryName|endswith:
+    - nanopool.org
+    - minexmr.com
+    - supportxmr.com
+    - 2miners.com
+    - f2pool.com
+    - moneroocean.stream
+    - hashvault.pro
+    - herominers.com
+    - nicehash.com
+    - unmineable.com
+    - c3pool.com
+    - xmrpool.eu
+    - monerohash.com
+    - ethermine.org
+    - miningpoolhub.com
+    - viabtc.com
+    - antpool.com
+    - kryptex.network
+  - QueryName|startswith:
+    - xmr.
+    - xmr-
+    - pool.xmr
+    - stratum.
+    - stratum+
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

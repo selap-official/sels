@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SSI 지시문(<!--#exec) 주입
+id: 696c3c72-fcd9-50aa-ab9e-a76f75638d3f
+status: experimental
+description: 서버 측 포함(SSI) 기능의 <!--#exec cmd=...--> 를 입력값에 넣어 서버 명령을 실행하거나 파일을 읽으려는
+  시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1189
+- attack.execution
+- attack.t1059
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)<!--\s*#\s*(exec|include|echo|config|printenv|fsize)\s+\w+\s*=
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

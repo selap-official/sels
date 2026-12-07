@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 그누보드 회원 테이블(g5_member)만 골라 덤프함
+id: bd4a1065-6511-54da-9c52-901edef57d6f
+status: experimental
+description: mysqldump 로 그누보드·영카트의 회원·주문 테이블만 따로 덤프했다. 정기 백업은 보통 DB 전체를 받으므로, 회원정보만
+  노린 유출 정황일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.collection
+- attack.t1005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \mysqldump.exe
+  - CommandLine|contains: mysqldump
+  sel_tbl:
+    CommandLine|contains:
+    - g5_member
+    - g4_member
+    - g5_shop_order
+    - g5_shop_cart
+  condition: all of sel_*
+falsepositives:
+- 회원 테이블만 따로 백업하는 운영 스크립트
+level: medium
+license: SelS 자체 작성 규칙

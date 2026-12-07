@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: reg 명령으로 로컬 계정 원격 관리 제한 해제
+id: f8aa1188-55cb-5c9d-b87d-99fa76b0c2c3
+status: experimental
+description: LocalAccountTokenFilterPolicy 를 1 로 바꿔 로컬 관리자 계정으로 원격 관리 공유·WMI 접근이 가능하게
+  했다. 내부 확산을 쉽게 만든다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1112
+- attack.t1021.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \reg.exe
+  - OriginalFileName:
+    - reg.exe
+  sel_op:
+    CommandLine|contains: ' add '
+  sel_v:
+    CommandLine|contains: localaccounttokenfilterpolicy
+  sel_d:
+    CommandLine|re|i: /d\s+"?1\b
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

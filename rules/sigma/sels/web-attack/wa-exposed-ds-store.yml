@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: macOS 폴더 정보 파일(.DS_Store) 요청
+id: 60c80798-4875-58f6-84ae-e550517d4d64
+status: experimental
+description: .DS_Store 에는 폴더 안 파일 이름 목록이 들어 있어, 숨겨진 백업·관리 파일 이름을 알아내는 데 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)/\.ds_store$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

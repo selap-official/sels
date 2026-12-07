@@ -1,0 +1,23 @@
+title: sudo 로 사용자 계정 생성
+id: e9ba9de9-66eb-4805-8909-b57b4a70385d
+status: experimental
+description: useradd/adduser 명령으로 새 계정을 만듦. 예상하지 못한 계정은 백도어일 수 있다.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.persistence
+- attack.t1136.001
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection:
+    Image|endswith:
+    - /useradd
+    - /adduser
+    - useradd
+    - adduser
+  condition: selection
+falsepositives:
+- 정상적인 계정 관리
+level: low

@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: GLIBC_TUNABLES 환경변수 조작 (Looney Tunables)
+id: 6f647d4e-a931-5be5-8aab-b37833964c22
+status: experimental
+description: 명령줄에서 GLIBC_TUNABLES 환경변수를 길게 조작해 프로그램을 실행했다. CVE-2023-4911 권한 상승 공격의
+  특징이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1068
+- cve.2023-4911
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: GLIBC_TUNABLES=glibc.
+  sel_x:
+    CommandLine|contains:
+    - =glibc.
+    - malloc.mxfast=glibc
+  filter:
+    CommandLine|contains:
+    - glibc.pthread.rseq=0
+    - glibc.malloc.arena_max=
+    - glibc.cpu.hwcaps=
+  condition: sel and sel_x and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

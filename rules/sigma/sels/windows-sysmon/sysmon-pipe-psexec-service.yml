@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 원격 명령 실행 도구(PsExec) 서비스 파이프 생성
+id: 3a362ca1-490d-530b-92e3-2dc37a2551d2
+status: experimental
+description: PsExec 의 원격 서비스(PSEXESVC)가 쓰는 파이프가 생성됐다. 관리자가 쓰기도 하지만 공격자가 다른 PC 로 퍼질
+  때 가장 흔히 쓰는 도구이므로 확인이 필요하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.lateral_movement
+- attack.t1569.002
+- attack.t1021.002
+logsource:
+  product: windows
+  category: pipe_created
+detection:
+  sel:
+    PipeName|startswith: \PSEXESVC
+  condition: sel
+falsepositives:
+- 관리자의 PsExec 사용
+level: medium
+license: SelS 자체 작성 규칙

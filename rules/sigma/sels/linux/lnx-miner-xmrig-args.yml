@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 채굴 프로그램 특유의 실행 옵션
+id: e127a16d-aed5-5373-9d4e-316b87dbeb4e
+status: experimental
+description: --cpu-max-threads-hint, --randomx-, -a rx/0, --coin monero 같은 채굴 프로그램
+  고유 옵션이 쓰였다. 서버 CPU 를 채굴에 쓰고 있다는 뜻이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1496
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - --cpu-max-threads-hint
+    - --randomx-
+    - --algo=rx/
+    - --algo rx/
+    - -a rx/
+    - --coin=monero
+    - --coin monero
+    - cryptonight
+    - --nicehash
+    - --max-cpu-usage
+    - --cpu-priority
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 계정이 임시 폴더의 프로그램 실행
+id: 0ceceef7-ddf2-5476-b691-60365e1f962e
+status: experimental
+description: 웹 서버 계정으로 /tmp, /var/tmp, /dev/shm 에 있는 프로그램이 실행됐다. 웹셸로 내려받은 백도어·채굴기가
+  돌고 있을 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1505.003
+- attack.t1059
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|startswith:
+    - /tmp/
+    - /dev/shm/
+    - /var/tmp/
+    User:
+    - '33'
+    - '48'
+    - www-data
+    - apache
+    - nginx
+    - httpd
+    - lighttpd
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

@@ -1,0 +1,43 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: base64 로 숨긴 명령을 풀어서 셸로 실행
+id: 36206463-ef05-5cb2-b5ce-9dd59f057005
+status: experimental
+description: base64 -d 로 해독한 내용을 곧바로 sh/bash 에 넘겼다. 명령 내용을 감추려는 난독화로, 정상 관리 작업에서는
+  드물다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1140
+- attack.t1059.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel_b:
+    CommandLine|contains:
+    - base64 -d
+    - base64 --decode
+    - base64 -D
+    - openssl base64 -d
+    - openssl enc -base64 -d
+  sel_sh:
+    CommandLine|contains:
+    - '|sh'
+    - '| sh'
+    - '|bash'
+    - '| bash'
+    - '|/bin/sh'
+    - '| /bin/sh'
+    - '|/bin/bash'
+    - '| /bin/bash'
+    - '| sudo sh'
+    - '| sudo bash'
+    - '|dash'
+    - '| dash'
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

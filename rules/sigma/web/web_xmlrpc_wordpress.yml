@@ -1,0 +1,19 @@
+title: WordPress xmlrpc.php 호출
+id: 1d54c8d7-d909-459a-8f70-ee896844c035
+status: experimental
+description: xmlrpc.php 로의 POST. 비밀번호 대입(system.multicall)이나 pingback 악용에 자주 쓰인다.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.credential-access
+- attack.t1110
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-method: POST
+    cs-uri-stem|endswith: /xmlrpc.php
+  condition: selection
+falsepositives:
+- Jetpack 등 정상 xmlrpc 클라이언트
+level: low

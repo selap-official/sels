@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: python 한 줄 명령으로 네트워크 셸 연결
+id: 77473f55-8906-5567-b3d4-1a30a26009e6
+status: experimental
+description: python -c 안에서 socket 으로 외부에 연결하고 dup2·pty·subprocess 로 셸을 붙였다. 리버스 셸을
+  만드는 대표적인 한 줄 명령이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.006
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|contains: /python
+    CommandLine|contains: ' -c '
+  sel_s:
+    CommandLine|contains: socket
+  sel_x:
+    CommandLine|contains:
+    - dup2(
+    - pty.spawn
+    - subprocess
+    - os.system(
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

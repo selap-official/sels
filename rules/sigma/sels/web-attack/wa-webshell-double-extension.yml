@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 이미지로 위장한 이중 확장자 스크립트 접근(.jpg.php 등)
+id: 4152f46f-c3b5-515c-9ba8-5f7c0e106264
+status: experimental
+description: photo.jpg.php, a.png.jsp 처럼 이미지인 척하는 이중 확장자 파일은 업로드 검사를 피해 올린 웹셸일 가능성이
+  높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.persistence
+- attack.t1505.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)\.(jpe?g|png|gif|bmp|ico|webp|txt|pdf|docx?|xlsx?)\.(php\d?|phtml|phar|jsp|jspx|aspx?|ashx|cer|asa)$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

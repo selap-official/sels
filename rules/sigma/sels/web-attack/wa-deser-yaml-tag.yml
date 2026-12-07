@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: YAML 위험 태그(!!python/object 등)를 담은 요청
+id: 2b6d7ed7-4ac2-5edd-9630-1028ae5a8481
+status: experimental
+description: '!!python/object/apply, !!javax.script.ScriptEngineManager 같은 YAML 태그를
+  넣어 YAML 을 읽는 프로그램이 임의 객체를 만들고 코드를 실행하게 하려는 시도.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)!!(python/(object|name|module)|javax\.script\.|java\.net\.url|java\.lang\.|com\.sun\.|ruby/(object|hash))
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

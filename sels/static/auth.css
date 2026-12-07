@@ -1,0 +1,114 @@
+/* ==========================================================================
+   SelS Command OS — Cyber-HUD Auth & Account Styles
+   ========================================================================== */
+
+body.auth-bg {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(640px 360px at 50% 18%, rgba(56, 108, 178, 0.13), transparent 64%),
+    radial-gradient(480px 300px at 82% 82%, rgba(36, 70, 125, 0.11), transparent 60%),
+    linear-gradient(rgba(110, 145, 190, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(110, 145, 190, 0.03) 1px, transparent 1px);
+  background-size: auto, auto, 38px 38px, 38px 38px;
+}
+
+.login-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.card {
+  position: relative;
+  background:
+    linear-gradient(to right, var(--hud) 2px, transparent 2px) 0 0 / 14px 14px no-repeat,
+    linear-gradient(to bottom, var(--hud) 2px, transparent 2px) 0 0 / 14px 14px no-repeat,
+    linear-gradient(to left, var(--hud) 2px, transparent 2px) 100% 0 / 14px 14px no-repeat,
+    linear-gradient(to bottom, var(--hud) 2px, transparent 2px) 100% 0 / 14px 14px no-repeat,
+    linear-gradient(to right, var(--hud) 2px, transparent 2px) 0 100% / 14px 14px no-repeat,
+    linear-gradient(to top, var(--hud) 2px, transparent 2px) 0 100% / 14px 14px no-repeat,
+    linear-gradient(to left, var(--hud) 2px, transparent 2px) 100% 100% / 14px 14px no-repeat,
+    linear-gradient(to top, var(--hud) 2px, transparent 2px) 100% 100% / 14px 14px no-repeat,
+    rgba(10, 14, 22, 0.94);
+  border: 1px solid rgba(110, 145, 190, 0.22);
+  border-radius: 6px;
+  padding: 26px 28px;
+  backdrop-filter: blur(18px) saturate(1.1);
+  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+}
+
+.login-card { width: 100%; max-width: 420px; }
+
+.login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.login-brand .brand-mark { width: 42px; height: 42px; border-radius: 10px; }
+.login-card h1 { font-size: 22px; font-weight: 800; letter-spacing: 0.02em; color: #fff; margin: 0; text-shadow: 0 0 18px rgba(0, 229, 195, 0.35); }
+.login-sub { color: #7dd3fc; font-size: 12px; margin-top: 2px; }
+.login-foot {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--dim);
+}
+
+.form { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+.form label { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.form input, .form select { width: 100%; padding: 10px 12px; border-radius: 6px; }
+.form button { padding: 10px 14px; border-radius: 6px; font-size: 13.5px; margin-top: 4px; }
+
+.err { color: #ff6b79; min-height: 1.5em; font-size: 12.5px; }
+.note { color: var(--muted); font-size: 12px; line-height: 1.55; }
+
+.notice-banner {
+  margin-bottom: 14px;
+  border-color: var(--s3-bd);
+  background: var(--s3-bg);
+  color: #fdba74;
+  padding: 12px 16px;
+  font-weight: 600;
+}
+
+.acct { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.acct .form { max-width: 440px; }
+
+.secret {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  letter-spacing: 1px;
+  background: var(--well);
+  border: 1px solid rgba(0, 229, 195, 0.32);
+  color: #a5f3fc;
+  border-radius: 6px;
+  padding: 10px 12px;
+  word-break: break-all;
+  user-select: all;
+}
+.codes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(120px, max-content));
+  gap: 6px 20px;
+  font-family: var(--font-mono);
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px 16px;
+  margin: 10px 0;
+  color: #6ee7b7;
+}
+
+.row-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.row-form input { width: 170px; }
+.pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 12px; }
+.okc { color: #6ee7b7; font-weight: 600; }
+.badc { color: #ff6b79; font-weight: 700; }
+td .actions { margin: 0; }
+a { color: var(--teal); }
+
+@media (max-width: 1000px) { .acct { grid-template-columns: 1fr; } }

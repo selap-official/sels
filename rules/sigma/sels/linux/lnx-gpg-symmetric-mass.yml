@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: gpg 로 짧은 시간에 파일을 대량 암호화
+id: e45cff7c-67e8-596e-84f4-162f8c58e7a2
+status: experimental
+description: 같은 계정이 1분 안에 gpg -c(대칭 암호화)로 10개 넘는 파일을 암호화했다. 스크립트형 랜섬웨어의 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1486
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /gpg
+    CommandLine|re: \s(?:-c|--symmetric)(?:\s|$)
+  timeframe: 1m
+  condition: sel | count() by User > 10
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

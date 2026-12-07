@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PostgreSQL 로 서버에 파일 쓰기 (lo_export)
+id: b69fc2f0-acba-58fd-83c3-82a567a2ff62
+status: experimental
+description: DB 의 대용량 객체 기능(lo_export)으로 서버에 파일을 썼다. 웹셸이나 악성 라이브러리를 서버에 내려놓는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1505.003
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - postgres
+    - postgresql
+    message|contains:
+    - lo_export(
+    - lo_export (
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

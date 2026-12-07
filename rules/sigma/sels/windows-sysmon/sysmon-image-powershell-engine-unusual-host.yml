@@ -1,0 +1,45 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 이 아닌 프로그램이 PowerShell 엔진 DLL 로드(숨은 PowerShell)
+id: 18ac20de-c62f-505f-88ea-4393910a3519
+status: experimental
+description: powershell.exe 없이 PowerShell 엔진(System.Management.Automation)을 직접 불러
+  쓰는 프로그램이 나타났다. 'PowerShell 실행 차단'을 우회하는 공격 도구의 특징이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.execution
+- attack.t1059.001
+logsource:
+  product: windows
+  category: image_load
+detection:
+  sel:
+    ImageLoaded|contains:
+    - \System.Management.Automation.dll
+    - \System.Management.Automation.ni.dll
+  filter_ps:
+    Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+    - \powershell_ise.exe
+    - \wsmprovhost.exe
+    - \sdiagnhost.exe
+    - \ServerManager.exe
+    - \mmc.exe
+    - \WmiPrvSE.exe
+    - \svchost.exe
+    - \devenv.exe
+    - \Code.exe
+    - \msiexec.exe
+    - \SecurityHealthService.exe
+    - \MsMpEng.exe
+  filter_pf:
+    Image|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  condition: sel and not 1 of filter_*
+falsepositives:
+- PowerShell 을 내장한 관리 도구
+level: medium
+license: SelS 자체 작성 규칙

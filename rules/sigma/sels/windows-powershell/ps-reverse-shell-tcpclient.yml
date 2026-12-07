@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell TCP 리버스 셸 (원격 제어 연결)
+id: 59a47c8a-30e9-5c98-be66-e46fda6c2174
+status: experimental
+description: TCPClient 로 외부에 접속해 받은 명령을 실행하고 결과를 돌려보내는 행위. 공격자가 PC 를 원격 조종하는 리버스 셸이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.command_and_control
+- attack.t1095
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_cli:
+    ScriptBlockText|contains:
+    - Sockets.TCPClient
+    - Sockets.TcpClient
+  sel_strm:
+    ScriptBlockText|contains: GetStream
+  sel_exec:
+    ScriptBlockText|re: (?i)\biex\b|invoke-expression|scriptblock\]::create|start-process\s+cmd|cmd\.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

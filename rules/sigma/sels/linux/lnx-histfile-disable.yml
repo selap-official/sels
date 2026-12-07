@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령 기록 기능 끄기 (HISTFILE/HISTSIZE)
+id: 88233c5d-9a22-59bf-ad15-6d1d0fd38717
+status: experimental
+description: unset HISTFILE, HISTSIZE=0, set +o history 등으로 셸 명령이 기록되지 않게 했다. 침입자가
+  작업 전에 흔적을 남기지 않으려 할 때 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - unset HISTFILE
+    - HISTFILE=/dev/null
+    - HISTSIZE=0
+    - HISTFILESIZE=0
+    - set +o history
+    - HISTCONTROL=ignorespace
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

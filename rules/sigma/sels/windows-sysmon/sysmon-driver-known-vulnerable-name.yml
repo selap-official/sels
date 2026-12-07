@@ -1,0 +1,49 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 공격에 자주 악용되는 취약 드라이버 이름의 드라이버 로드
+id: 1bdcfac0-d95c-558c-976e-4fddbddfcd9d
+status: experimental
+description: 보안 제품을 끄거나 커널 권한을 얻는 데 자주 악용된 것으로 공개된 취약 드라이버 이름(RTCore64, gdrv, dbutil
+  등)이 로드됐다. 정상 하드웨어 도구일 수도 있지만 반드시 확인해야 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.privilege_escalation
+- attack.t1068
+logsource:
+  product: windows
+  category: driver_load
+detection:
+  sel:
+    ImageLoaded|endswith:
+    - \RTCore64.sys
+    - \RTCore32.sys
+    - \gdrv.sys
+    - \dbutil_2_3.sys
+    - \dbutildrv2.sys
+    - \AsIO.sys
+    - \AsIO2.sys
+    - \AsIO3.sys
+    - \iqvw64e.sys
+    - \kprocesshacker.sys
+    - \mhyprot2.sys
+    - \mhyprot3.sys
+    - \capcom.sys
+    - \GLCKIO2.sys
+    - \EneIo64.sys
+    - \atillk64.sys
+    - \ene.sys
+    - \zamguard64.sys
+    - \zam64.sys
+    - \aswArPot.sys
+    - \TrueSight.sys
+    - \viragt64.sys
+    - \PROCEXP152.sys
+    - \gmer64.sys
+    - \HW.sys
+    - \ProcObsrvesx.sys
+  condition: sel
+falsepositives:
+- 그래픽카드 오버클럭·메인보드 관리 도구
+level: high
+license: SelS 자체 작성 규칙

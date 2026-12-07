@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SelS 처음 설정</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="hud-top">
+    <div class="hud-left">
+      <span class="brand-badge"><span class="pulse-dot"></span>SETUP WIZARD</span>
+    </div>
+
+    <a href="/" class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+      </span>
+      <span>SelS</span>
+      <span class="sub">처음 설정</span>
+    </a>
+
+    <div class="status">
+      <a href="/account" class="user-chip">
+        <span class="user-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </span>
+        <span>계정</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main class="setup">
+  <section class="panel">
+    <div class="panel-head">
+      <h2><span class="step-num">1</span> 경보를 받을 메일 주소</h2>
+    </div>
+    <p class="muted small">공격이 탐지되거나 감시가 끊기면 이 주소로 바로 메일이 갑니다. 여러 명이면 쉼표로 구분하세요.</p>
+    <form id="mail-form" class="form-grid" autocomplete="off">
+      <label for="to">받는 메일 주소</label>
+      <input id="to" placeholder="it-manager@company.co.kr, ceo@company.co.kr" required>
+
+      <label for="sender">보내는 메일 계정</label>
+      <div><input id="sender" placeholder="비우면 첫 번째 받는 주소로 보냅니다">
+        <div id="hint" class="note small"></div></div>
+
+      <label for="password">보내는 계정의 앱 비밀번호</label>
+      <div><input id="password" type="password" autocomplete="new-password" placeholder="메일 서비스에서 만든 '앱 비밀번호'">
+        <div class="muted small" id="pw-note">일반 로그인 비밀번호 대신 '앱 비밀번호'를 쓰세요. 이 PC 의 데이터 폴더에만 저장됩니다.</div></div>
+
+      <label for="min-sev">메일로 받을 위험도</label>
+      <select id="min-sev">
+        <option value="critical">심각만</option>
+        <option value="high" selected>높음 이상 (권장)</option>
+        <option value="medium">보통 이상 (메일이 많아질 수 있음)</option>
+      </select>
+
+      <details id="adv" class="span2">
+        <summary class="muted small">메일 서버 직접 입력 (회사 메일 등 자동 설정이 안 될 때)</summary>
+        <div class="form-grid">
+          <label for="host">SMTP 서버</label><input id="host" placeholder="smtp.company.co.kr">
+          <label for="port">포트</label><input id="port" type="number" min="1" max="65535" placeholder="587">
+          <label for="sec">암호화</label>
+          <select id="sec"><option value="">자동</option><option value="starttls">STARTTLS (587)</option><option value="ssl">SSL (465)</option></select>
+        </div>
+      </details>
+
+      <div class="span2 actions">
+        <button type="submit" id="mail-save">시험 메일 보내고 저장</button>
+        <span id="mail-result" class="small"></span>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2><span class="step-num">2</span> 자동으로 설정된 것</h2>
+    </div>
+    <p class="muted small">따로 손댈 필요 없습니다. 바꾸려면 운영 관리 화면이나 config.yaml 에서 바꿀 수 있습니다.</p>
+    <ul id="auto" class="checklist"></ul>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2><span class="step-num">3</span> 관제 시작</h2>
+    </div>
+    <p class="small">메일 설정을 나중에 하려면 '나중에 하기'를 누르세요. 그 동안은 화면에서만 경보를 볼 수 있습니다.</p>
+    <div class="actions">
+      <button id="finish">설정 끝내고 관제 시작</button>
+      <button id="later" class="ghost">나중에 하기</button>
+    </div>
+  </section>
+</main>
+<div id="toast" class="toast hidden"></div>
+<script src="/static/setup.js"></script>
+</body>
+</html>

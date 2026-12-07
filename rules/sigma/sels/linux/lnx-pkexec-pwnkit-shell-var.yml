@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: pkexec 취약점(PwnKit) 악용 흔적
+id: 5af70c50-499a-54d8-8b36-4e3ab75bb790
+status: experimental
+description: pkexec 이 'SHELL 변수가 /etc/shells 에 없다'는 메시지를 남겼다. CVE-2021-4034(PwnKit)
+  공개 공격 코드가 실행될 때 남는 특징적인 기록이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1068
+- cve.2021-4034
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel:
+    program: pkexec
+    message|contains:
+    - The value for the SHELL variable was not found the /etc/shells file
+    - The value for environment variable XAUTHORITY contains suscipious content
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

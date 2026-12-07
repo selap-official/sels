@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 이 PC 의 파일 공유(SMB)로 직접 접속
+id: 29b8d9ac-c872-5aa9-98ae-4eb3bbec178b
+status: experimental
+description: 외부 공인 IP 에서 445 포트(파일 공유)로 접속이 들어왔다. SMB 가 인터넷에 노출돼 있으면 웜·랜섬웨어가 바로 침투할
+  수 있어 즉시 차단이 필요하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.initial_access
+- attack.t1133
+- attack.t1021.002
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  sel:
+    DestinationPort:
+    - 445
+    - 139
+    Initiated: 'false'
+  filter_src:
+    SourceIp|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - ::1/128
+    - fe80::/10
+    - fc00::/7
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

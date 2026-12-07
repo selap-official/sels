@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷·메일에서 바로가기(.lnk) 파일을 받음
+id: 9ccb2628-cdbc-587a-8198-d21fe495d994
+status: experimental
+description: 다운로드 폴더나 메일 첨부 캐시에 .lnk 바로가기 파일이 저장됐다. 정상 업무에서 바로가기를 내려받는 일은 드물고, 문서로
+  위장한 .lnk 로 PowerShell 을 실행하는 피싱이 많다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.initial_access
+- attack.t1566.001
+- attack.t1204.002
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel_dir:
+    TargetFilename|contains:
+    - \Downloads\
+    - \Content.Outlook\
+    - \INetCache\IE\
+  sel_ext:
+    TargetFilename|endswith: .lnk
+  filter_explorer:
+    Image|endswith: \explorer.exe
+  condition: all of sel_* and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

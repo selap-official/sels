@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: BITS 로 IP 주소에서 직접 파일 내려받기
+id: 012e08fb-5a29-5007-8587-c59ff6d62156
+status: experimental
+description: Start-BitsTransfer 로 도메인 없이 IP 주소에서 파일을 받는 행위. 정상 업데이트는 보통 도메인을 쓰므로 공격
+  서버에서 악성 파일을 받는 정황일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.command_and_control
+- attack.t1105
+- attack.t1197
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)start-bitstransfer[^\r\n]*https?://\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

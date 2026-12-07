@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 압축 프로그램 안에서 스크립트·바로가기 바로 실행
+id: 3b772e33-958f-5afa-b9cc-8cbb85ef2535
+status: experimental
+description: 반디집·알집·7-Zip·WinRAR 창에서 파일을 더블클릭해 wscript·cscript·mshta·cmd 가 실행됐다. 압축
+  파일 속 악성 스크립트를 여는 피싱 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \7zFM.exe
+    - \WinRAR.exe
+    - \Bandizip.exe
+    - \ALZip.exe
+    - \PeaZip.exe
+    - \7zG.exe
+  sel_child:
+    Image|endswith:
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \cmd.exe
+    - \powershell.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

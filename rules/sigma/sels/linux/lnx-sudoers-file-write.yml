@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: sudo 권한 설정 파일(sudoers) 수정
+id: 571840b7-ad96-56b9-bce8-a6fa31add2c9
+status: experimental
+description: /etc/sudoers 나 /etc/sudoers.d 가 visudo·패키지 관리자 밖에서 바뀌었다. 계정에 비밀번호 없는
+  root 권한을 몰래 주는 데 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1548.003
+- attack.persistence
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+    TargetFilename|startswith:
+    - /etc/sudoers
+  filter:
+    Image|endswith:
+    - /visudo
+    - /sudo
+    - /sudoedit
+    - /dpkg
+    - /rpm
+    - /apt
+    - /apt-get
+    - /yum
+    - /dnf
+    - /zypper
+    - /pacman
+    - /snapd
+    - /microdnf
+    - /packagekitd
+    - /unattended-upgrade
+  condition: sel and not filter
+falsepositives:
+- 구성 관리 도구(Ansible 등)의 sudo 설정 배포
+level: medium
+license: SelS 자체 작성 규칙

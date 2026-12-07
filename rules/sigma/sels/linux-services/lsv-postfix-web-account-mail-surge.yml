@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 계정이 보내는 메일 급증
+id: 9d9a1061-99f3-520b-b7d9-e0661f9693d5
+status: experimental
+description: 웹 프로그램 계정(www-data 등)이 메일을 짧은 시간에 대량으로 보냈다. 홈페이지·쇼핑몰이 해킹되어 스팸 발송기로 쓰일
+  때 흔히 보인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1496
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: postfix/pickup
+    message|contains:
+    - 'uid=33 '
+    - from=<www-data
+    - from=<apache
+    - from=<nginx
+    - 'uid=48 '
+  timeframe: 10m
+  condition: sel | count() by hostname > 50
+falsepositives:
+- 회원 대상 대량 안내 메일을 웹에서 직접 보내는 쇼핑몰
+level: medium
+license: SelS 자체 작성 규칙

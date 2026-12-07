@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 백업 도구(borgmatic) 실행 오류
+id: 9a5e3bf2-1f79-56cf-8840-2850def6aaab
+status: experimental
+description: borg 백업 자동화 도구가 백업 중 오류로 끝났다. 백업 저장소가 지워졌거나 접근이 막혔을 수 있어 확인이 필요하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1490
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: borgmatic
+    message|contains:
+    - Error running configuration file
+    - Repository does not exist
+    - Failed to create/acquire the lock
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

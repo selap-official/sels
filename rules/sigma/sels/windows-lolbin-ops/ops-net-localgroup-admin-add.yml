@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: net 명령으로 로컬 관리자 그룹에 계정 추가
+id: f61b4816-ebad-59dd-b10a-820e832b2ef9
+status: experimental
+description: net localgroup administrators ... /add 로 계정을 관리자 그룹에 넣었다. 공격자가 만든 계정에
+  관리자 권한을 주는 단계일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1098
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \net.exe
+    - \net1.exe
+  - OriginalFileName:
+    - net.exe
+    - net1.exe
+  sel_cmd:
+    CommandLine|contains:
+    - localgroup administrators
+    - localgroup "administrators"
+    - localgroup 관리자
+  sel_add:
+    CommandLine|windash|contains: ' -add'
+  condition: all of sel*
+falsepositives:
+- IT 담당자의 정상 권한 부여
+level: medium
+license: SelS 자체 작성 규칙

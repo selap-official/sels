@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SQL Server 가 명령창·PowerShell 실행 (xp_cmdshell 등)
+id: 4734d396-76eb-5a64-bc6a-46d4b80d71f2
+status: experimental
+description: SQL Server 프로세스가 cmd·powershell 을 실행했다. xp_cmdshell 로 데이터베이스를 거쳐 운영체제
+  명령을 실행하는 공격 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059
+- attack.t1505.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith: \sqlservr.exe
+  sel_child:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \certutil.exe
+    - \bitsadmin.exe
+    - \whoami.exe
+  filter_maint:
+    CommandLine|contains:
+    - \MSSQL\Binn\
+    - sqlcmd
+    - SQLAGENT
+  condition: all of sel_* and not filter_maint
+falsepositives:
+- xp_cmdshell 을 쓰는 오래된 백업 작업
+level: high
+license: SelS 자체 작성 규칙

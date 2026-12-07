@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령줄에서 UAC 우회용 레지스트리(ms-settings 등) 조작
+id: b2aeb3c0-bf36-5330-bd75-a078df6a1fd1
+status: experimental
+description: powershell 명령줄로 HKCU 의 ms-settings·mscfile·Folder 셸 명령 키를 만드는 행위. 확인
+  창 없이 관리자 권한을 얻는 UAC 우회 준비다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.privilege_escalation
+- attack.t1548.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel:
+    CommandLine|re: (?i)classes\\(ms-settings|mscfile|folder|exefile)\\shell\\(open|runas)\\command
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

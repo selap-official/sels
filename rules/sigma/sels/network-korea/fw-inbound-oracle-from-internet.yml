@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 Oracle DB 리스너(1521) 접속이 허용됨
+id: 7b81e15d-0318-5e5b-aaf0-0a7b8b33075f
+status: experimental
+description: 외부 주소가 Oracle 데이터베이스 리스너에 접속했다. ERP·업무 DB 를 인터넷에 노출하면 계정 대입과 데이터 유출 위험이
+  크다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.credential_access
+- attack.t1110
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port: 1521
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and not src_internal and not blocked
+falsepositives:
+- 외부 지점 업무 프로그램이 DB 에 직접 접속하는 구성
+level: medium
+license: SelS 자체 작성 규칙

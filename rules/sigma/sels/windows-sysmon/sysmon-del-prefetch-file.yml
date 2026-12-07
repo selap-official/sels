@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 프로그램 실행 기록(Prefetch) 파일 삭제
+id: 00f071fa-5d43-5415-b931-ff15da2e3a54
+status: experimental
+description: 어떤 프로그램이 실행됐는지 남는 Prefetch(.pf) 파일이 Windows 가 아닌 프로세스에 의해 지워졌다. 공격 도구
+  실행 흔적을 지우는 행위일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1070.004
+logsource:
+  product: windows
+  category: file_delete
+detection:
+  sel:
+    TargetFilename|startswith: C:\Windows\Prefetch\
+    TargetFilename|endswith: .pf
+  filter_sys:
+    Image|endswith:
+    - \svchost.exe
+    - \System
+    - \cleanmgr.exe
+    - \TiWorker.exe
+  filter_system:
+    Image: System
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: XInclude 로 서버 파일을 끌어오는 XML 주입
+id: 386ab22c-81bc-58d6-8371-c2217b6327e0
+status: experimental
+description: DOCTYPE 을 막는 곳에서도 xi:include href="file:///..." 로 서버 파일을 XML 문서에 끼워 넣으려는
+  시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.collection
+- attack.t1005
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)<\s*xi:include\b|xmlns:xi\s*=\s*['\"]?http://www\.w3\.org/2001/xinclude
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

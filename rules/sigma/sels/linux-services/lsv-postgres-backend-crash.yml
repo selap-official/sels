@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PostgreSQL 작업 프로세스 비정상 종료 (signal)
+id: f906bebd-11c0-5bfb-b494-11a920f66f38
+status: experimental
+description: PostgreSQL 의 작업 프로세스가 신호(signal)로 죽었다. 조작된 쿼리나 악성 확장 기능을 이용한 공격 중일 수
+  있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - postgres
+    - postgresql
+    message|contains: was terminated by signal
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

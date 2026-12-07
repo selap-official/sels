@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: rundll32 syssetup.dll 로 INF 실행
+id: 242ab621-f05c-50c5-ae40-2570527e74d8
+status: experimental
+description: syssetup.dll 의 SetupInfObjectInstallAction 으로 INF 파일을 실행한다. 일반적인 설치에서는
+  거의 쓰지 않아 악용 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.011
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \rundll32.exe
+  - OriginalFileName: RUNDLL32.EXE
+  sel_cmd:
+    CommandLine|contains|all:
+    - syssetup
+    - SetupInfObjectInstallAction
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

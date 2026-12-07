@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 원격 데스크톱 사용자 그룹에 구성원 추가
+id: dcfb6bfb-0b04-534f-8e67-30fe1f29c447
+status: experimental
+description: 원격 데스크톱(RDP)으로 접속할 수 있는 그룹에 계정이 추가됐다. 공격자가 원격 접속 통로를 만들 때 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1098
+- attack.t1021.001
+- attack.lateral_movement
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4732
+    TargetSid: S-1-5-32-555
+  condition: selection
+falsepositives:
+- 재택근무용 원격 접속 허용
+level: medium
+license: SelS 자체 작성 규칙

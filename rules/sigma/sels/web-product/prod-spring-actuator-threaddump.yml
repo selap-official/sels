@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Spring Boot actuator 스레드 덤프 요청
+id: c92d0801-6472-50f7-bf93-5303673f1aa7
+status: experimental
+description: /actuator/threaddump(옛 버전 /dump)는 서버 내부 동작 상태를 보여 주는 진단 경로다. 외부 요청은 정찰
+  활동이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.002
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|endswith:
+    - /actuator/threaddump
+    - /actuator/dump
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

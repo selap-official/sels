@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: CPU 특수 레지스터(MSR) 모듈 적재·변경
+id: e8b1588a-5203-5984-9bd4-36320bd0f0ef
+status: experimental
+description: modprobe msr 또는 wrmsr 로 CPU 특수 레지스터를 바꿨다. XMRig 같은 채굴기가 채굴 속도를 높일 때 하는
+  작업으로 일반 서버 운영에서는 거의 없다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1496
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+  - CommandLine|re: ^(?:\S*/)?(?:modprobe)(?=\s|$)(?:\s+-\w+)*\s+msr(?:\s|$)
+  - CommandLine|re: ^(?:\S*/)?(?:wrmsr)(?=\s|$)
+  condition: sel
+falsepositives:
+- CPU 성능 조정 도구
+level: medium
+license: SelS 자체 작성 규칙

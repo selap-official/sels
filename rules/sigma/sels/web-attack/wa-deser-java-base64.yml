@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 자바 직렬화 객체(base64 rO0AB)를 담은 요청
+id: 9dc7f6ae-5d4b-57cc-b96e-cf438623fbd7
+status: experimental
+description: rO0AB 로 시작하는 문자열은 base64 로 인코딩한 자바 직렬화 객체다. 파라미터·쿠키로 넘겨 역직렬화 취약점으로 원격
+  명령을 실행하려는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri-raw|contains|cased: rO0AB
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

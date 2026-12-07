@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 볼륨 섀도 복사본·백업 서비스 사용 안 함으로 변경
+id: 875eb147-0449-5210-a2b9-b67574266a8f
+status: experimental
+description: VSS(섀도 복사본), Windows 백업 엔진 등 복구에 필요한 서비스가 '사용 안 함'으로 바뀌었다. 랜섬웨어가 복구 수단을
+  없애기 위해 하는 대표적인 준비 작업이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.impact
+- attack.t1490
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith:
+    - \Services\VSS\Start
+    - \Services\wbengine\Start
+    - \Services\SDRSVC\Start
+    - \Services\swprv\Start
+    - \Services\vds\Start
+    Details: DWORD (0x00000004)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

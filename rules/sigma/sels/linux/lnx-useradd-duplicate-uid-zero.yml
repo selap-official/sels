@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: useradd 로 UID 0 중복 계정 생성
+id: eadac1be-6be2-5935-9bfa-a8d4332eb14e
+status: experimental
+description: useradd 에 -o -u 0 을 주어 root 와 번호가 같은 계정을 만들었다. 이름만 다른 root 백도어 계정이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1136.001
+- attack.persistence
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /useradd
+    - /usermod
+    CommandLine|re: (-u\s*0\b|--uid\s*0\b|--uid=0\b)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

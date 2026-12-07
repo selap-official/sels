@@ -1,0 +1,21 @@
+title: 시스템 로그 삭제/비우기
+id: 9f2cbd4e-b787-4460-b65f-ba7876084dd9
+status: experimental
+description: /var/log 아래 로그를 지우거나 0 바이트로 비우는 흔적 제거 행위.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.defense-evasion
+- attack.t1070.002
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_path:
+    CommandLine|contains: /var/log
+  selection_op:
+    CommandLine|re: \b(rm\s+-\w*[rf]|shred|truncate\s+-s\s*0|journalctl\s+--vacuum)|(^|[;&|]\s*)(>|cat\s+/dev/null\s*>)\s*/var/log
+  condition: all of selection_*
+falsepositives:
+- 로그 정리 스크립트
+level: high

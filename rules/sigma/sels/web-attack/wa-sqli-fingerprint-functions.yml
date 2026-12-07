@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: DB 버전·계정 정보를 묻는 SQL 함수 주입
+id: f8cfcb5f-d4a3-54bc-a52f-18e5555af2d1
+status: experimental
+description: '@@version, version(), user(), database() 등을 SQL 문 안에서 호출해 DB 종류와 계정을
+  확인하려는 시도.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)(@@(version|datadir|hostname|basedir|servername)\b|\b(select|concat|union|and|or)\b[^&]{0,40}\b(version|database|user|current_user|session_user|schema|system_user)\s*\(\s*\))
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

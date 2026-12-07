@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: VBS/JS 스크립트가 PowerShell 실행
+id: 7051cc1d-7851-5d08-8eb5-6fc031b0aa48
+status: experimental
+description: wscript·cscript 가 PowerShell 을 실행했다. 악성 첨부 스크립트가 PowerShell 로 다음 단계를
+  실행하는 흔한 흐름이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.005
+- attack.t1059.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \wscript.exe
+    - \cscript.exe
+  sel_child:
+    Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  filter_logon:
+    ParentCommandLine|contains:
+    - \NETLOGON\
+    - \SYSVOL\
+  condition: all of sel_* and not filter_logon
+falsepositives:
+- PowerShell 을 호출하는 사내 로그온·관리 스크립트
+level: medium
+license: SelS 자체 작성 규칙

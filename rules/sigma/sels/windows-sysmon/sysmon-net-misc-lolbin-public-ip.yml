@@ -1,0 +1,46 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: hh·cmstp·odbcconf·msiexec 등 설치·도움말 도구가 인터넷과 통신
+id: 1cdf466c-b4df-50d5-b0b0-d12c9035726b
+status: experimental
+description: 도움말(hh), 연결 관리자(cmstp), ODBC 설정(odbcconf), 설치 관리자(msiexec) 같은 도구가 외부
+  주소에 접속했다. 원격 악성 파일을 실행하는 우회 기법에 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1218
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  sel:
+    Image|endswith:
+    - \hh.exe
+    - \cmstp.exe
+    - \odbcconf.exe
+    - \msiexec.exe
+    - \control.exe
+    - \presentationhost.exe
+    - \ieexec.exe
+    - \msdt.exe
+    Initiated: 'true'
+  filter_priv:
+    DestinationIp|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - 0.0.0.0/32
+    - 224.0.0.0/4
+    - 255.255.255.255/32
+    - ::1/128
+    - fe80::/10
+    - fc00::/7
+    - ff00::/8
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 인터넷 주소로 MSI 를 설치하는 배포 도구
+level: medium
+license: SelS 자체 작성 규칙

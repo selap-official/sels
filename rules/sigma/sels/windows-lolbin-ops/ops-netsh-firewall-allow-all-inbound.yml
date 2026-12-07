@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: netsh 로 들어오는 연결을 모두 허용하도록 방화벽 정책 변경
+id: 54f37ce1-a97c-5aba-9ef0-ff4dfcb1ef04
+status: experimental
+description: firewallpolicy 를 allowinbound 로 바꿔 방화벽이 켜져 있어도 들어오는 연결을 막지 않게 했다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.004
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \netsh.exe
+  - OriginalFileName:
+    - netsh.exe
+  sel_cmd:
+    CommandLine|contains|all:
+    - firewallpolicy
+    - allowinbound
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

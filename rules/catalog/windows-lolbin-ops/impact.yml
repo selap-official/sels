@@ -1,0 +1,217 @@
+# 영향(Impact): 백업 무력화 이후 데이터 파괴·대량 이름 변경·몸값 안내·서비스 중지
+# SelS 자체 작성 규칙 (MITRE ATT&CK 기법 설명과 Microsoft 문서 기반)
+area: windows-lolbin-ops
+defaults:
+  logsource: {product: windows, category: process_creation}
+  tags: [attack.impact]
+rules:
+- key: ops-cipher-wipe-free-space
+  title: cipher /w 로 디스크 빈 공간 덮어쓰기
+  description: cipher /w 는 디스크의 빈 공간을 덮어써서 지운 파일을 복구하지 못하게 한다. 랜섬웨어가 원본 파일 복구를 막거나 흔적을 지울 때 쓴다.
+  level: medium
+  tags: [attack.t1485, attack.t1070.004]
+  falsepositives: [폐기 전 디스크 정리 작업]
+  detection:
+    sel_img:
+    - Image|endswith: [\cipher.exe]
+    - OriginalFileName: [CIPHER.EXE]
+    sel_cmd: {CommandLine|re|i: '\s/w(:|\s|$)'}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cipher.exe', CommandLine: 'cipher.exe /w:C:\', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\cipher.exe', CommandLine: 'cipher /e D:\Private', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cipher.exe', CommandLine: cipher /c report.docx, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-format-quiet-no-prompt
+  title: format 으로 확인 없이 드라이브 빠르게 포맷
+  description: format 을 /q /y 로 실행해 확인 질문 없이 드라이브를 지웠다. 데이터 파괴 목적의 악성 행위일 수 있다.
+  level: medium
+  tags: [attack.t1561.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\format.com]
+    - OriginalFileName: [format.com]
+    sel_cmd:
+      CommandLine|contains|all: [/q, /y]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\format.com', CommandLine: 'format D: /fs:ntfs /q /y', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\format.com', CommandLine: 'format E: /FS:exFAT /V:USB', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-cmd-mass-rename-extension
+  title: cmd 로 여러 파일의 확장자를 한꺼번에 바꿈
+  description: ren 이나 for 반복문으로 폴더 안 모든 파일의 확장자를 바꿨다. 랜섬웨어가 암호화한 파일에 .locked 같은 확장자를 붙이는 모습과 같다.
+  level: high
+  tags: [attack.t1486]
+  detection:
+    sel_img:
+    - Image|endswith: [\cmd.exe]
+    - OriginalFileName: [Cmd.Exe]
+    sel_ren:
+      CommandLine|re|i: ['\b(ren|rename|move)\s+"?[^"\s]*\*\.\*"?\s+"?\*\.[a-z0-9]{3,12}', '\bfor\s+/r\b.*\bdo\s+(ren|rename)\s.*\*\.\*\.[a-z0-9]{3,12}']
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\cmd.exe', CommandLine: cmd.exe /c ren *.* *.locked, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', CommandLine: 'cmd /c for /r D:\ %f in (*) do ren "%f" *.*.encrypted', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\cmd.exe', CommandLine: cmd /c ren report.txt report_old.txt, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', CommandLine: cmd /c ren *.txt *.log, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-cmd-echo-ransom-note
+  title: cmd echo 로 몸값 요구 문구 파일 생성
+  description: cmd 의 echo 로 "파일이 암호화됐다", "복호화", "비트코인" 같은 문구를 텍스트 파일에 썼다. 랜섬웨어가 몸값 안내문을 남기는 행위다.
+  level: high
+  tags: [attack.t1486, attack.t1491.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\cmd.exe]
+    - OriginalFileName: [Cmd.Exe]
+    sel_echo: {CommandLine|contains: 'echo '}
+    sel_out: {CommandLine|contains: '>'}
+    sel_word:
+      CommandLine|contains: [encrypted, decrypt, bitcoin, ' btc', ransom, .onion, 암호화, 복호화, 비트코인]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\cmd.exe', CommandLine: 'cmd /c echo All your files are encrypted. Contact us at decrypt@example.com > C:\Users\Public\Desktop\README.txt',
+          ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', CommandLine: 'cmd /c echo backup done > C:\logs\backup.log', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-cmd-delete-user-documents
+  title: cmd 로 문서 파일을 폴더째 대량 삭제
+  description: del /s /q 로 docx·xlsx·pdf·hwp 같은 업무 문서를 하위 폴더까지 한꺼번에 지웠다. 데이터 파괴나 암호화 후 원본 삭제일 수 있다.
+  level: high
+  tags: [attack.t1485]
+  detection:
+    sel_img:
+    - Image|endswith: [\cmd.exe]
+    - OriginalFileName: [Cmd.Exe]
+    sel_del:
+      CommandLine|contains|all: ['del ', /s]
+    sel_ext:
+      CommandLine|contains: ['*.doc', '*.xls', '*.ppt', '*.pdf', '*.hwp', '*.jpg', '*.bak']
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\cmd.exe', CommandLine: 'cmd /c del /s /f /q D:\*.docx D:\*.xlsx D:\*.pdf', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', CommandLine: cmd /c del /s /q %TEMP%\*.tmp, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-net-stop-backup-service
+  title: net stop 으로 백업·스냅샷 서비스 중지
+  description: Veeam·Acronis·Backup Exec·볼륨 섀도 복사 같은 백업 관련 서비스를 멈췄다. 랜섬웨어가 암호화 전에 백업을 무력화하는 단계다.
+  level: high
+  tags: [attack.t1489, attack.t1490]
+  detection:
+    sel_img:
+    - Image|endswith: [\net.exe, \net1.exe]
+    - OriginalFileName: [net.exe, net1.exe]
+    sel_op: {CommandLine|contains: ' stop '}
+    sel_svc:
+      CommandLine|contains: [veeam, backupexec, acronis, wbengine, sqlwriter, '"volume shadow copy"', ' vss', shadowprotect, veritas]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net.exe', CommandLine: net stop "Veeam Backup Catalog Data Service" /y, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: net stop vss /y, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net.exe', CommandLine: net stop spooler, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-sc-disable-backup-service
+  title: sc 명령으로 백업·스냅샷 서비스 비활성화
+  description: sc config 로 백업 관련 서비스를 "사용 안 함"으로 바꿨다. 재부팅 후에도 백업이 동작하지 않게 하는 랜섬웨어 준비 단계다.
+  level: high
+  tags: [attack.t1489, attack.t1490]
+  detection:
+    sel_img:
+    - Image|endswith: [\sc.exe]
+    - OriginalFileName: [sc.exe]
+    sel_op:
+      CommandLine|contains|all: [config, disabled]
+    sel_svc:
+      CommandLine|contains: [veeam, backupexec, acronis, wbengine, sqlwriter, '"volume shadow copy"', ' vss', shadowprotect, veritas]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\sc.exe', CommandLine: sc config VeeamTransportSvc start= disabled, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\sc.exe', CommandLine: sc config VeeamTransportSvc start= auto, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-taskkill-database-processes
+  title: taskkill 로 DB·업무 프로그램 강제 종료
+  description: SQL Server·MySQL·Oracle·Outlook 같은 프로세스를 강제로 끝냈다. 랜섬웨어가 열려 있는 파일까지 암호화하려고 흔히 실행한다.
+  level: medium
+  tags: [attack.t1489]
+  falsepositives: [DB 관리자의 장애 조치]
+  detection:
+    sel_img:
+    - Image|endswith: [\taskkill.exe]
+    - OriginalFileName: [taskkill.exe]
+    sel_f: {CommandLine|windash|contains: ' -f'}
+    sel_p:
+      CommandLine|contains: [sqlservr, mysqld, oracle.exe, ocssd, dbsnmp, sqbcoreservice, firebird, postgres]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\taskkill.exe', CommandLine: taskkill /f /im sqlservr.exe, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\taskkill.exe', CommandLine: taskkill.exe /IM mysqld.exe /F, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\taskkill.exe', CommandLine: taskkill /f /im notepad.exe, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-shutdown-from-unusual-parent
+  title: 문서·스크립트·웹 서버 프로그램이 강제 재부팅·종료 명령 실행
+  description: 문서·스크립트 실행기·웹 서버가 shutdown 을 실행했다. 랜섬웨어가 안전 모드 진입이나 피해 확정을 위해 재부팅시키는 모습일 수 있다.
+  level: medium
+  tags: [attack.t1529]
+  detection:
+    sel_img:
+    - Image|endswith: [\shutdown.exe]
+    - OriginalFileName: [shutdown.exe]
+    sel_parent:
+      ParentImage|endswith: [\winword.exe, \excel.exe, \powerpnt.exe, \outlook.exe, \msaccess.exe, \mspub.exe, \onenote.exe, \visio.exe, \wscript.exe, \cscript.exe, \mshta.exe, \w3wp.exe, \httpd.exe, \nginx.exe, \php-cgi.exe,
+        \php.exe, \tomcat8.exe, \tomcat9.exe, \tomcat10.exe, \UMWorkerProcess.exe, \sqlservr.exe, \rundll32.exe, \regsvr32.exe]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\shutdown.exe', CommandLine: shutdown /r /f /t 0, ParentProcessName: 'C:\Windows\System32\wscript.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\shutdown.exe', CommandLine: shutdown /r /t 600, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-net-user-password-change-unusual-parent
+  title: 문서·스크립트·웹 서버 프로그램이 계정 비밀번호를 바꿈
+  description: 스크립트 실행기나 웹 서버가 net user <계정> <새비밀번호> 를 실행했다. 공격자가 관리자를 계정에서 쫓아내거나 계정을 가로채는 행위일 수 있다.
+  level: high
+  tags: [attack.t1531, attack.t1098]
+  detection:
+    sel_img:
+    - Image|endswith: [\net.exe, \net1.exe]
+    - OriginalFileName: [net.exe, net1.exe]
+    sel_cmd: {CommandLine|re|i: '\buser\s+"?[^\s"/]+"?\s+[^\s/]+'}
+    sel_parent:
+      ParentImage|endswith: [\winword.exe, \excel.exe, \powerpnt.exe, \outlook.exe, \msaccess.exe, \mspub.exe, \onenote.exe, \visio.exe, \wscript.exe, \cscript.exe, \mshta.exe, \w3wp.exe, \httpd.exe, \nginx.exe, \php-cgi.exe,
+        \php.exe, \tomcat8.exe, \tomcat9.exe, \tomcat10.exe, \UMWorkerProcess.exe, \sqlservr.exe, \rundll32.exe, \regsvr32.exe]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net.exe', CommandLine: net user administrator N3wPass!2026, ParentProcessName: 'C:\Windows\System32\inetsrv\w3wp.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: net user administrator N3wPass!2026, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net.exe', CommandLine: net user administrator /domain, ParentProcessName: 'C:\Windows\System32\wscript.exe'}}}
+- key: ops-reg-wallpaper-change
+  title: reg 명령으로 바탕화면 그림 변경 (몸값 안내 표시)
+  description: reg add 로 바탕화면 그림 경로를 바꿨다. 랜섬웨어가 감염 사실과 몸값 안내를 바탕화면에 띄울 때 쓰는 방법이다.
+  level: medium
+  tags: [attack.t1491.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\reg.exe]
+    - OriginalFileName: [reg.exe]
+    sel_op: {CommandLine|contains: ' add '}
+    sel_key: {CommandLine|contains: control panel\desktop}
+    sel_v: {CommandLine|contains: wallpaper}
+    sel_dir:
+      CommandLine|contains: [\AppData\, \Temp\, \Users\Public\, \ProgramData\, \Downloads\, \PerfLogs\, \Windows\Tasks\]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\reg.exe', CommandLine: 'reg add "HKCU\Control Panel\Desktop" /v Wallpaper /t REG_SZ /d C:\Users\Public\note.bmp /f', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\reg.exe', CommandLine: 'reg add "HKCU\Control Panel\Desktop" /v Wallpaper /t REG_SZ /d C:\Windows\Web\Wallpaper\Windows\img0.jpg /f',
+          ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}

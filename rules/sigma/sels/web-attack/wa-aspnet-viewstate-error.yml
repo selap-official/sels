@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ViewState 값 조작 후 서버 오류(500)
+id: a5ff97f6-8870-5f8b-9d5b-bb8a160e434d
+status: experimental
+description: __VIEWSTATE 값을 조작해 보낸 요청이 500 오류를 냈다. 역직렬화 공격으로 원격 코드 실행을 노릴 때 이런 흔적이
+  남는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-query|contains: __VIEWSTATE=
+  sel_err:
+    sc-status: 500
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 채굴 프로그램 전용 옵션(--donate-level) 사용
+id: 7fbe9911-b584-5c2e-99b9-cea293b3be24
+status: experimental
+description: XMRig 계열 채굴 프로그램에만 있는 --donate-level 옵션이 쓰였다. 이름을 바꿔 숨긴 채굴기도 이 옵션으로 드러난다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1496
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - --donate-level
+    - --donate-over-proxy
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

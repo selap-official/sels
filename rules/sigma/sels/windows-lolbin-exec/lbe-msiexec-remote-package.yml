@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: msiexec 로 인터넷 주소의 설치 파일 바로 설치
+id: fe5b75ba-cd20-5d70-879b-a6c56b71a59c
+status: experimental
+description: Windows Installer(msiexec)에 웹 주소를 넣어 MSI 를 받자마자 설치한다. 악성코드가 설치 형태로 위장해
+  들어오는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.007
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \msiexec.exe
+  - OriginalFileName: msiexec.exe
+  sel_url:
+    CommandLine|contains:
+    - http://
+    - https://
+  condition: all of sel_*
+falsepositives:
+- 사내 배포 서버에서 MSI 를 직접 설치하는 관리 스크립트
+level: high
+license: SelS 자체 작성 규칙

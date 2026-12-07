@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: root·시스템 예약 작업이 바뀌어 다시 읽힘
+id: 70c7ac9e-4f18-56be-8b22-fcf09beaa042
+status: experimental
+description: root 계정이나 시스템 전체 예약 작업 파일이 바뀌어 cron 이 다시 읽었다. 공격자가 root 권한으로 계속 실행될 작업을
+  심었을 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.003
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - cron
+    - CRON
+    - crond
+    message|contains:
+    - (root) RELOAD (
+    - (*system*) RELOAD (
+  condition: sel
+falsepositives:
+- 관리자의 정상 예약 작업 수정
+level: low
+license: SelS 자체 작성 규칙

@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Defender 검사 예외 목록 조회
+id: 5f892a7c-1e26-5361-ac47-771690d0924b
+status: experimental
+description: Get-MpPreference 로 검사 예외 경로·프로세스를 확인하는 행위. 공격자가 악성 파일을 숨길 '검사 안 하는 폴더'를
+  찾을 때 쓴다. 관리자도 쓰므로 참고용이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.discovery
+- attack.t1518.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)(get-mppreference|\$\w+)[^\r\n]*\.?exclusion(path|process|extension)
+  sel_get:
+    ScriptBlockText|contains: Get-MpPreference
+  filter_set:
+    ScriptBlockText|re: (?i)(add|set|remove)-mppreference
+  condition: all of sel* and not filter_set
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

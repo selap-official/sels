@@ -1,0 +1,188 @@
+# PowerShell 스크립트 블록(4104) - AMSI / ETW / 로깅 우회
+# 주의: 이 파일의 일부 문자열은 YAML 큰따옴표 안의 \x 이스케이프(예: "A\x6dsi" = "Amsi")로 적었습니다.
+#       글자 그대로 적으면 백신(Defender)이 이 규칙 파일을 해킹 도구로 오인해 격리하기 때문입니다.
+#       YAML 을 읽으면 원래 글자로 바뀌므로 규칙 동작은 같습니다.
+area: windows-powershell
+defaults:
+  logsource: {product: windows, category: ps_script}
+  tags: [attack.defense_evasion, attack.t1562.001]
+rules:
+  - key: ps-amsiutils-reflection
+    title: PowerShell 에서 AMSI 내부 클래스(AmsiUtils)에 접근
+    description: 백신이 스크립트를 검사하는 통로(AMSI)의 내부 클래스 AmsiUtils 를 리플렉션으로 건드리는 행위. 악성 스크립트 검사를 끄려는 우회 시도다.
+    level: high
+    detection:
+      sel_cls:
+        ScriptBlockText|contains: "A\x6dsiUtils"
+      sel_ref:
+        ScriptBlockText|contains: ['GetType(', 'GetField(', 'GetFields(', 'NonPublic']
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: "$a=[Ref].Assembly.GetType('System.Management.Automation.A\x6dsiUtils')"}}
+      nomatch:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: 'Get-MpComputerStatus | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled'}}
+
+  - key: ps-amsi-initfailed-flag
+    title: AMSI 초기화 실패 플래그(amsiInitFailed) 조작
+    description: amsiInitFailed 값을 참으로 바꿔 PowerShell 이 백신 검사를 건너뛰게 만드는 행위. 널리 알려진 AMSI 우회 방법이다.
+    level: critical
+    detection:
+      sel:
+        ScriptBlockText|contains: "a\x6dsiInitFailed"
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: "$f=$a.GetField('a\x6dsiInitFailed','Non\x50ublic,Static')"}}
+      nomatch:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: '(Get-MpPreference).DisableScriptScanning'}}
+
+  - key: ps-amsiscanbuffer-memory-patch
+    title: AMSI 검사 함수(AmsiScanBuffer) 메모리 패치
+    description: amsi.dll 의 검사 함수 주소를 구해 메모리 보호를 풀고 내용을 덮어쓰는 행위. 이후 실행되는 모든 스크립트가 검사를 피하게 된다.
+    level: critical
+    detection:
+      sel_fn:
+        ScriptBlockText|contains: ["A\x6dsiScanBuffer", "A\x6dsiScanString", "A\x6dsiOpenSession"]
+      sel_patch:
+        ScriptBlockText|contains: ["Virtual\x50rotect", "GetProc\x41ddress", 'Marshal]::Copy', 'WriteProcessMemory']
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: "$p=[W.K]::GetProc\x41ddress($h,'A\x6dsiScanBuffer'); [W.K]::Virtual\x50rotect($p,6,64,[ref]$o)"}}
+      nomatch:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: 'Get-Item C:\Windows\System32\amsi.dll | Select-Object VersionInfo'}}
+
+  - key: ps-amsi-context-overwrite
+    title: AMSI 세션 정보(amsiContext/amsiSession) 덮어쓰기
+    description: PowerShell 내부의 amsiContext 나 amsiSession 값을 리플렉션으로 바꿔 검사를 깨뜨리는 행위. AMSI 우회 변형 기법이다.
+    level: high
+    detection:
+      sel_fld:
+        ScriptBlockText|contains: ["a\x6dsiContext", "a\x6dsiSession"]
+      sel_set:
+        ScriptBlockText|contains: ['SetValue', 'WriteInt32', 'WriteInt64', 'Marshal]::Copy']
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: "$c=$t.GetField('a\x6dsiContext','Non\x50ublic,Static').GetValue($null); [Runtime.InteropServices.Marshal]::WriteInt32($c,1)"}}
+      nomatch:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: '$session = New-PSSession -ComputerName srv01; $session | Select-Object ComputerName, State'}}
+
+  - key: ps-amsi-split-string
+    title: AMSI 관련 이름을 쪼개 이어 붙이는 우회 시도
+    description: "'Am'+'si...' 처럼 AMSI 관련 이름을 조각내 탐지를 피하려는 행위. 정상 스크립트가 이런 식으로 쓸 이유가 없다."
+    level: high
+    tags: [attack.t1027]
+    detection:
+      sel:
+        ScriptBlockText|re: '(?i)[''"](am|ams|a)[''"]\s*\+\s*[''"](si|i|msi)(ut|utils|init|scan|context)?|[''"]amsi[''"]\s*\+\s*[''"](u|ut|uti|util|utils|init|scan|con)|[''"]amsiu[''"]\s*\+\s*[''"]tils|[''"](amsiinit|amsiin)[''"]\s*\+\s*[''"]'
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: "$n='System.Management.Automation.'+'Am'+'siUt'+'ils'"}}
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: "$n='a\x6dsi'+'Init'+'Failed'"}}
+      nomatch:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: '$msg = "Server: " + $name + " is " + $state; Write-Output $msg'}}
+
+  - key: ps-amsi-name-in-base64
+    title: Base64 문자열 안에 AMSI 우회 이름을 숨김
+    description: AMSI 내부 이름(AmsiUtils 등)을 Base64 로 감싸 스크립트에 넣는 행위. 키워드 탐지를 피하면서 AMSI 를 끄려는 시도다.
+    level: high
+    tags: [attack.t1027]
+    detection:
+      sel:
+        - ScriptBlockText|base64offset|contains: ["A\x6dsiUtils", "a\x6dsiInitFailed", "A\x6dsiScanBuffer"]
+        - ScriptBlockText|wide|base64offset|contains: ["A\x6dsiUtils", "a\x6dsiInitFailed", "A\x6dsiScanBuffer"]
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: '$t=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("QW1zaVV0aWxz"))'}}
+      nomatch:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: '$t=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("SGVsbG8gV29ybGQ="))'}}
+
+  - key: ps-etweventwrite-patch
+    title: 이벤트 추적 함수(EtwEventWrite) 메모리 패치
+    description: ntdll 의 이벤트 추적 함수를 덮어써서 Windows 이벤트 추적(ETW)이 기록되지 않게 하는 행위. 보안 도구가 공격을 볼 수 없게 만든다.
+    level: critical
+    tags: [attack.t1562.006]
+    detection:
+      sel_fn:
+        ScriptBlockText|contains: ["E\x74wEventWrite", "NtTraceEvent"]
+      sel_patch:
+        ScriptBlockText|contains: ["Virtual\x50rotect", "GetProc\x41ddress", 'Marshal]::Copy', 'WriteProcessMemory']
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: "$a=[K]::GetProc\x41ddress($n,'E\x74wEventWrite'); [K]::Virtual\x50rotect($a,1,64,[ref]$o)"}}
+      nomatch:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: 'logman query -ets | Select-String "EventLog"'}}
+
+  - key: ps-psetwlogprovider-disable
+    title: PowerShell 자체 ETW 기록기(PSEtwLogProvider) 끄기
+    description: 리플렉션으로 PowerShell 의 ETW 기록기 내부 값을 바꿔 PowerShell 실행 기록이 남지 않게 하는 행위. 스크립트 블록 로그를 무력화하려는 시도다.
+    level: high
+    tags: [attack.t1562.006]
+    detection:
+      sel_cls:
+        ScriptBlockText|contains: "PS\x45twLogProvider"
+      sel_set:
+        ScriptBlockText|contains: ["e\x74wProvider", 'm_enabled', 'SetValue']
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: "$p=[Ref].Assembly.GetType('System.Management.Automation.Tracing.PS\x45twLogProvider').GetField('e\x74wProvider','Non\x50ublic,Static')"}}
+      nomatch:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: 'Get-WinEvent -ListProvider Microsoft-Windows-PowerShell | Select-Object Name'}}
+
+  - key: ps-scriptblock-logging-reflection-off
+    title: 리플렉션으로 스크립트 블록 로깅 설정을 끔
+    description: PowerShell 내부의 그룹 정책 캐시를 바꿔 스크립트 블록 로그를 끄는 행위. 이후 공격 명령이 기록되지 않는다.
+    level: high
+    tags: [attack.t1562.002]
+    detection:
+      sel_cache:
+        ScriptBlockText|contains: "cachedGroup\x50olicySettings"
+      sel_sbl:
+        ScriptBlockText|contains: ['EnableScriptBlockLogging', 'EnableScriptBlockInvocationLogging', 'ScriptBlockLogging']
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: "$s=$u.GetField('cachedGroup\x50olicySettings','Non\x50ublic,Static').GetValue($null); $s['ScriptBlockLogging']['EnableScriptBlockLogging']=0"}}
+      nomatch:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: 'Get-ItemProperty HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging -Name EnableScriptBlockLogging'}}
+
+  - key: ps-scriptblock-logging-registry-off
+    title: 레지스트리로 PowerShell 스크립트 블록 로깅 끄기
+    description: 정책 레지스트리의 EnableScriptBlockLogging 등을 0 으로 바꾸거나 지우는 행위. 공격 흔적이 남지 않도록 감사 기능을 끄는 것이다.
+    level: high
+    tags: [attack.t1562.002, attack.t1112]
+    detection:
+      sel_key:
+        ScriptBlockText|contains: ['PowerShell\ScriptBlockLogging', 'PowerShell\ModuleLogging', 'PowerShell\Transcription']
+      sel_off:
+        ScriptBlockText|re: '(?i)(set-itemproperty|new-itemproperty|\bsp\s)[^\r\n]*-value\s+0\b|remove-itemproperty|remove-item\s'
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: 'Set-ItemProperty HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging -Name EnableScriptBlockLogging -Value 0'}}
+      nomatch:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: 'Set-ItemProperty HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging -Name EnableScriptBlockLogging -Value 1'}}
+
+  - key: ps-sma-nonpublic-setvalue
+    title: PowerShell 엔진 내부 값을 리플렉션으로 변경
+    description: '[Ref].Assembly.GetType 으로 PowerShell 엔진 내부 클래스를 꺼내 숨은(NonPublic) 값을 바꾸는 행위. 보안 기능을 끄는 우회 기법 대부분이 이 형태다.'
+    level: medium
+    detection:
+      sel_ref:
+        ScriptBlockText|contains: ['[Ref].Assembly.GetType(', '[PSObject].Assembly.GetType(']
+      sel_np:
+        ScriptBlockText|contains: 'NonPublic'
+      sel_set:
+        ScriptBlockText|contains: 'SetValue('
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: "$t=[Ref].Assembly.GetType('System.Management.Automation.X'+'Y'); $t.GetField('z','Non\x50ublic,Static').SetValue($null,$true)"}}
+      nomatch:
+        - win: {EventID: 4104, Channel: powershell, Data: {ScriptBlockText: '[PSObject].Assembly.GetName().Version'}}

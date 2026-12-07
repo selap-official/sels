@@ -1,0 +1,50 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 고객·회원·개인정보 이름이 붙은 파일을 외부로 업로드함
+id: 0687676c-4f3b-5fe5-896b-0770034ffa51
+status: experimental
+description: curl 업로드 옵션이나 PowerShell 업로드 명령으로 이름에 '고객', '회원', '개인정보', '주민' 등이 들어간
+  파일을 전송했다. 개인정보 유출이 진행 중인 정황이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.exfiltration
+- attack.t1048
+- attack.t1567
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_tool:
+  - CommandLine|contains|all:
+    - curl
+    - ' -F '
+  - CommandLine|contains|all:
+    - curl
+    - ' -T '
+  - CommandLine|contains|all:
+    - curl
+    - --upload-file
+  - CommandLine|contains|all:
+    - Invoke-WebRequest
+    - -InFile
+  - CommandLine|contains|all:
+    - Invoke-RestMethod
+    - -InFile
+  - CommandLine|contains:
+    - UploadFile(
+    - rclone copy
+    - rclone.exe copy
+  sel_name:
+    CommandLine|contains:
+    - 고객
+    - 회원
+    - 개인정보
+    - 주민
+    - 명단
+    - 임직원
+  condition: all of sel_*
+falsepositives:
+- 승인된 외부 시스템으로의 자료 전송
+level: high
+license: SelS 자체 작성 규칙

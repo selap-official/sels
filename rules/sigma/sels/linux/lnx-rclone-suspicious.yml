@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 임시 폴더 설정·실행 파일로 rclone 사용
+id: 392cd15c-69fd-5682-a164-c046128c53e6
+status: experimental
+description: rclone 을 /tmp 같은 임시 폴더에서 실행하거나 임시 폴더의 설정 파일, mega 같은 외부 저장소로 썼다. 랜섬웨어
+  조직이 데이터를 대량으로 빼낼 때 자주 쓰는 방식이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.exfiltration
+- attack.t1567.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel_img:
+    Image|startswith:
+    - /tmp/
+    - /dev/shm/
+    - /var/tmp/
+    Image|endswith: /rclone
+  sel_cfg:
+    CommandLine|contains: rclone
+    CommandLine|re: --config[= ]/(?:tmp|dev/shm|var/tmp)/|\smega:|\s:mega,|\s:ftp,|\s:sftp,|\s:webdav,
+  condition: 1 of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

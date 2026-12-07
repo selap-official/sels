@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: rundll32 가 comsvcs.dll 로드(MiniDump 로 메모리 덤프 의심)
+id: 99da1dd0-f318-5359-a26e-28ac96d83d07
+status: experimental
+description: rundll32 가 comsvcs.dll 을 불러왔다. 이 DLL 의 MiniDump 기능은 lsass 메모리를 파일로 저장해
+  비밀번호를 빼내는 데 자주 악용된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.credential_access
+- attack.t1003.001
+- attack.t1218.011
+logsource:
+  product: windows
+  category: image_load
+detection:
+  sel:
+    Image|endswith: \rundll32.exe
+    ImageLoaded|endswith: \comsvcs.dll
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

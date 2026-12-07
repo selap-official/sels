@@ -1,0 +1,24 @@
+title: wbadmin 으로 백업 카탈로그/백업 삭제
+id: b8954a7e-be18-421b-9d1b-abd1c3903861
+status: experimental
+description: Windows 백업 카탈로그나 시스템 상태 백업을 삭제하여 복구를 방해하는 행위.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.impact
+- attack.t1490
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith: \wbadmin.exe
+  selection_cli:
+    CommandLine|contains:
+    - delete catalog
+    - delete systemstatebackup
+    - delete backup
+  condition: all of selection_*
+falsepositives:
+- 알려진 오탐 없음
+level: high

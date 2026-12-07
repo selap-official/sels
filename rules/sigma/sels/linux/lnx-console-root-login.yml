@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 콘솔에서 root 직접 로그인
+id: d8c90165-9f8e-5421-9356-c820206ee8a3
+status: experimental
+description: 서버 모니터·가상 콘솔에서 root 로 바로 로그인했다. 원격 관리 서버에서는 드물어 물리 접근이나 콘솔 탈취를 의심할 수
+  있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1078.003
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel:
+    program: login
+    message|startswith: ROOT LOGIN
+  condition: sel
+falsepositives:
+- 장애 대응 중 콘솔 사용
+level: low
+license: SelS 자체 작성 규칙

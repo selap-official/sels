@@ -1,0 +1,45 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 국내 보안 프로그램이 파일 다운로드 도구(certutil·bitsadmin·curl)를 실행함
+id: f6b9f476-9ba1-5315-83e7-08c4212df251
+status: experimental
+description: 금융·공공 보안 프로그램이 Windows 다운로드 도구를 실행했다. 보안 프로그램이 해킹돼 추가 악성코드를 받아 오는 정황일
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.command_and_control
+- attack.t1105
+- attack.initial_access
+- attack.t1195.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|contains:
+    - \Wizvera\
+    - Veraport
+    - \DreamSecurity\
+    - MagicLine
+    - \INITECH\
+    - CrossWeb
+    - \RaonSecure\
+    - TouchEn
+    - IPinside
+    - AnySign
+    - Delfino
+    - nProtect
+    - CrossEX
+  sel_child:
+    Image|endswith:
+    - \certutil.exe
+    - \bitsadmin.exe
+    - \curl.exe
+    - \wget.exe
+    - \ftp.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음
+level: critical
+license: SelS 자체 작성 규칙

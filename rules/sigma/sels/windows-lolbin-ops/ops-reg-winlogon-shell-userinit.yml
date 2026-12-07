@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: reg 명령으로 로그인 시 실행 프로그램(Winlogon Shell·Userinit) 변경
+id: 27c2b239-1032-5253-bdf9-9b97f5676ea9
+status: experimental
+description: Winlogon 의 Shell 이나 Userinit 값을 바꿨다. 사용자가 로그인할 때마다 공격자 프로그램이 함께 실행된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.004
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \reg.exe
+  - OriginalFileName:
+    - reg.exe
+  sel_op:
+    CommandLine|contains: ' add '
+  sel_key:
+    CommandLine|contains: \winlogon
+  sel_v:
+    CommandLine|re|i: /v\s+"?(shell|userinit)\b
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

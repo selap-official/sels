@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SelS 로그인</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/auth.css">
+</head>
+<body class="auth-bg">
+<div class="login-wrap">
+  <div class="card login-card">
+    <div class="login-brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+      </span>
+      <div>
+        <h1>SelS</h1>
+        <div class="login-sub">로컬 AI 보안관제 · 콘솔 로그인</div>
+      </div>
+    </div>
+
+    <form id="login-form" class="form" autocomplete="on">
+      <label>아이디
+        <input id="username" name="username" autocomplete="username" placeholder="관리자 또는 분석가 아이디" required maxlength="64" autofocus>
+      </label>
+      <label>비밀번호
+        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="비밀번호 입력" required maxlength="256">
+      </label>
+      <label id="otp-row" class="hidden">OTP 인증 코드 (6자리) 또는 복구 코드
+        <input id="otp" name="otp" autocomplete="one-time-code" inputmode="numeric" placeholder="6자리 코드" maxlength="16">
+      </label>
+      <button id="login-btn" type="submit">보안관제 콘솔 로그인</button>
+      <div id="login-err" class="err" role="alert"></div>
+    </form>
+
+    <form id="change-form" class="form hidden" autocomplete="off">
+      <div><strong>비밀번호 변경이 필요합니다</strong></div>
+      <div class="note">처음 로그인했거나 관리자가 비밀번호를 초기화했습니다. 새 비밀번호를 정해 주세요.
+        (10자 이상, 영문/숫자/특수문자 중 두 종류 이상, 흔한 비밀번호 불가)</div>
+      <label>현재 비밀번호
+        <input id="cur-pw" type="password" autocomplete="current-password" required maxlength="256">
+      </label>
+      <label>새 비밀번호
+        <input id="new-pw" type="password" autocomplete="new-password" required minlength="10" maxlength="256">
+      </label>
+      <label>새 비밀번호 확인
+        <input id="new-pw2" type="password" autocomplete="new-password" required minlength="10" maxlength="256">
+      </label>
+      <button type="submit">비밀번호 변경</button>
+      <div id="change-err" class="err" role="alert"></div>
+    </form>
+
+    <div class="login-foot">
+      <span>Local AI Security Operations</span>
+      <span>Zero-Cloud Telemetry</span>
+    </div>
+  </div>
+</div>
+<script src="/static/login.js"></script>
+</body>
+</html>

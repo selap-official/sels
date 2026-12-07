@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: extractvalue 함수 오류를 이용한 SQL 인젝션
+id: 8c76c9d7-fb43-590b-a163-119c9fddb98b
+status: experimental
+description: MySQL 의 extractvalue 함수에 일부러 잘못된 XML 경로를 넣어, 오류 메시지 안에 DB 정보가 찍혀 나오게
+  만드는 기법.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)extractvalue\s*\(.{0,40}(0x7e|concat|select|'~')
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

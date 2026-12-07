@@ -1,0 +1,44 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷 주소에서 원격 데스크톱 사용자 인증 성공
+id: 83dec5d9-1910-5956-88b7-453fa659ffe8
+status: experimental
+description: 원격 데스크톱 연결 관리자 로그에 외부 인터넷 주소의 인증 성공이 남았다. RDP 가 인터넷에 직접 열려 있다는 뜻이며 랜섬웨어
+  침입 경로가 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1133
+- attack.t1021.001
+- attack.lateral_movement
+logsource:
+  product: windows
+  service: terminalservices-remoteconnectionmanager
+detection:
+  selection:
+    EventID: 1149
+    Param3|cidr:
+    - 0.0.0.0/0
+    - ::/0
+  filter_private:
+    Param3|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - ::1/128
+    - fe80::/10
+    - fc00::/7
+    - ::ffff:10.0.0.0/104
+    - ::ffff:172.16.0.0/108
+    - ::ffff:192.168.0.0/112
+    - ::ffff:127.0.0.0/104
+    - ::ffff:169.254.0.0/112
+    - ::ffff:100.64.0.0/106
+  condition: selection and not filter_private
+falsepositives:
+- 외부 RDP 접속을 허용한 환경
+level: medium
+license: SelS 자체 작성 규칙

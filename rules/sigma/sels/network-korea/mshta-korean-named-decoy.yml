@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한국어 이름의 HTA 파일·주소를 mshta 로 실행함
+id: 4584b7f0-707d-58b5-b1e8-3cc32d78e407
+status: experimental
+description: mshta.exe 의 명령줄에 한국어 파일 이름(예 '인사발령 안내.hta')이나 한국어가 들어간 주소가 있다. 국내 사용자를
+  노린 미끼 이름으로 스크립트를 실행시키는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.defense_evasion
+- attack.t1218.005
+- attack.execution
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \mshta.exe
+  - OriginalFileName: MSHTA.EXE
+  sel_ko:
+    CommandLine|re: '[가-힣]'
+  condition: all of sel_*
+falsepositives:
+- 국내 업무 프로그램이 한국어 이름의 HTA 를 쓰는 경우 (드묾)
+level: high
+license: SelS 자체 작성 규칙

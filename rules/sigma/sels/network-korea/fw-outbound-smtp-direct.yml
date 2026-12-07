@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 내부 PC 가 외부 메일 서버(25번 포트)로 직접 메일을 보냄
+id: 28638c2a-0d31-53a4-9b1e-487404da7839
+status: experimental
+description: 메일 서버가 아닌 사내 장비가 외부 25번 포트로 직접 연결했다. 감염된 PC 가 스팸·피싱 메일 발송 봇이 됐을 때 나타나며,
+  회사 IP 가 차단 목록에 오를 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1071.003
+- attack.resource_development
+- attack.t1584
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port: 25
+  src_internal:
+    src_ip|cidr: &id001
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  dst_internal:
+    dst_ip|cidr: *id001
+  condition: sel and src_internal and not dst_internal
+falsepositives:
+- 사내 메일 서버
+- 스캔 문서를 메일로 보내는 복합기 (해당 IP 는 예외 처리)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: AppArmor 가 DB 프로그램의 비정상 동작을 막음
+id: 4e902454-294e-5bb9-bb47-34a0aca646c6
+status: experimental
+description: AppArmor 가 데이터베이스(MySQL/PostgreSQL 등)의 허용되지 않은 파일 접근·실행을 막았다. DB 를 통해
+  파일을 쓰거나 명령을 실행하려는 공격일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: kernel
+    message|contains: apparmor="DENIED"
+  sel_prof:
+    message|contains:
+    - profile="/usr/sbin/mysqld"
+    - profile="/usr/sbin/mariadbd"
+    - profile="/usr/lib/postgresql
+    - profile="redis
+    - profile="/usr/bin/redis-server"
+    - profile="mongod
+  condition: sel and sel_prof
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

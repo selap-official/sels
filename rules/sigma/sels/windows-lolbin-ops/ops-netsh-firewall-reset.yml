@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: netsh 로 방화벽 설정 전체 초기화
+id: 9d98e8c2-0715-5bba-9ece-fdea77e28ff5
+status: experimental
+description: netsh advfirewall reset 으로 회사가 넣어 둔 방화벽 규칙을 모두 기본값으로 되돌렸다. 차단 규칙을 한 번에
+  없애는 행위일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.004
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \netsh.exe
+  - OriginalFileName:
+    - netsh.exe
+  sel_cmd:
+    CommandLine|re|i: \badvfirewall\s+reset\b
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

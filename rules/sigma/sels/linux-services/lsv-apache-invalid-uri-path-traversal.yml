@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Apache 가 경로 우회(../) 요청을 거부 (AH10244)
+id: 1fb6fafe-2d25-5bff-83a4-89b2a7cdb298
+status: experimental
+description: Apache 가 인코딩된 상위 폴더 이동(.%2e 등) 요청을 '잘못된 경로'로 거부했다. Apache 경로 우회 취약점(CVE-2021-41773)을
+  노린 공격이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2021-41773
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - apache2
+    - httpd
+    message|contains: AH10244
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

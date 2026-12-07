@@ -1,0 +1,40 @@
+title: 의심스러운 경로/명령의 서비스 설치 (7045)
+id: 2fd4284d-355f-4886-b275-85a3587f8509
+status: experimental
+description: 임시·공용 폴더, 셸 명령, 관리 공유 경로 등을 실행 파일로 하는 새 서비스가 설치됨.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1543.003
+- attack.execution
+- attack.t1569.002
+logsource:
+  product: windows
+  service: system
+detection:
+  selection_eid:
+    EventID: 7045
+  selection_path:
+    ImagePath|contains:
+    - \AppData\
+    - \Temp\
+    - \Users\Public\
+    - \ProgramData\
+    - powershell
+    - cmd /c
+    - cmd.exe /c
+    - '%COMSPEC%'
+    - \ADMIN$\
+    - mshta
+    - rundll32
+    - regsvr32
+    - certutil
+  filter_defender:
+    # Microsoft Defender 가 정의 업데이트 때마다 스스로 설치하는 드라이버·서비스 (MpKslDrv.sys, MsMpEng.exe)
+    ImagePath|contains: \ProgramData\Microsoft\Windows Defender\
+  condition: all of selection_* and not 1 of filter_*
+falsepositives:
+- 일부 업데이트 도구가 임시 폴더에서 서비스를 설치하는 경우
+level: high

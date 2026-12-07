@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: extrac32 로 원격 공유의 파일 가져오기
+id: 98bcfa68-70b6-5b2c-b225-eaad1199149a
+status: experimental
+description: CAB 압축 해제 도구 extrac32 로 \\서버\공유 경로의 파일을 복사한다. 정상적으로는 거의 쓰지 않는 방식이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \extrac32.exe
+  - OriginalFileName: extrac32.exe
+  sel_unc:
+    CommandLine|contains: \\\\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

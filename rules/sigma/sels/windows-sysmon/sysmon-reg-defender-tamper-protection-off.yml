@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Defender 변조 방지(Tamper Protection) 해제 시도
+id: 20ca3cdc-790b-5cfc-a530-de7b22bbc2df
+status: experimental
+description: 백신 설정을 함부로 바꾸지 못하게 막는 변조 방지 값을 Defender 가 아닌 프로그램이 바꿨다. 이후 백신을 끄기 위한
+  사전 작업이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Windows Defender\Features\TamperProtection
+  filter_defender:
+    Image|endswith:
+    - \MsMpEng.exe
+    - \MpCmdRun.exe
+    - \SecurityHealthService.exe
+    - \MsMpEngCP.exe
+    - \NisSrv.exe
+  filter_on:
+    Details: DWORD (0x00000005)
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

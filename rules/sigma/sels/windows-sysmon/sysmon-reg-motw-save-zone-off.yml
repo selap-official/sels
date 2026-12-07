@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 다운로드 파일의 인터넷 출처 표시(MOTW) 저장 끄기
+id: b10996df-6218-51bc-a686-3b7ca16e5596
+status: experimental
+description: SaveZoneInformation 을 1 로 하면 인터넷에서 받은 파일에 '인터넷에서 받음' 표시가 남지 않는다. 그러면
+  Office 보호 보기·SmartScreen 경고가 동작하지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1553.005
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Policies\Attachments\SaveZoneInformation
+    Details: DWORD (0x00000001)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

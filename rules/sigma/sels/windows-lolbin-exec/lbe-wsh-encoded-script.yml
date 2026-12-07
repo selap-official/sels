@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인코딩된 스크립트(.jse/.vbe) 실행
+id: 29606ecf-7f49-56a8-a580-9a3d3f028a90
+status: experimental
+description: 내용을 알아보기 어렵게 인코딩한 .jse·.vbe 스크립트나 Encode 엔진을 실행했다. 정상 업무에서는 드물고 악성 스크립트가
+  분석을 피하려 자주 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.005
+- attack.t1027
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \wscript.exe
+    - \cscript.exe
+  - OriginalFileName:
+    - wscript.exe
+    - cscript.exe
+  sel_enc:
+  - CommandLine|re: (?i)\.(jse|vbe)\b
+  - CommandLine|contains:
+    - VBScript.Encode
+    - JScript.Encode
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SSH 허용 키 파일의 소유자·권한이 비정상
+id: e0254cad-eaef-50ae-9152-79bb2f5a9d73
+status: experimental
+description: SSH 가 authorized_keys 파일의 소유자나 권한이 이상해 키 로그인을 거부했다. 다른 계정(웹 서버 등)이 키
+  파일을 만들거나 고친 흔적일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1098.004
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: sshd
+    message|contains: 'Authentication refused: bad ownership or modes for'
+  condition: sel
+falsepositives:
+- 관리자의 권한 설정 실수
+level: low
+license: SelS 자체 작성 규칙

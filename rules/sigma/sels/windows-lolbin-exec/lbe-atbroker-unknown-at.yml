@@ -1,0 +1,56 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 접근성 도구 실행기(atbroker)로 등록되지 않은 도구 실행
+id: 34be4d96-11e7-5e8a-8aca-cf06e2aab905
+status: experimental
+description: 접근성 도구 실행기 atbroker 의 /start 에 화상키보드·돋보기·내레이터가 아닌 이름을 넣는다. 레지스트리에 몰래
+  등록한 악성 프로그램을 실행하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith: \AtBroker.exe
+  sel_start:
+    CommandLine|contains: start
+  filter_builtin:
+    CommandLine|contains:
+    - osk
+    - magnifierpane
+    - narrator
+    - animations
+    - audiodescription
+    - caretbrowsing
+    - caretwidth
+    - colorfiltering
+    - cursorindicator
+    - cursorscheme
+    - filterkeys
+    - focusborderheight
+    - highcontrast
+    - keyboardcues
+    - keyboardpref
+    - livecaptions
+    - messageduration
+    - minimumhitradius
+    - mousekeys
+    - overlappedcontent
+    - showsounds
+    - soundsentry
+    - speechreco
+    - stickykeys
+    - togglekeys
+    - voiceaccess
+    - windowarranging
+    - windowtracking
+    - windowtrackingtimeout
+    - windowtrackingzorder
+  condition: all of sel_* and not filter_builtin
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

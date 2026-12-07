@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷 주소나 스크립트를 인자로 받는 예약 작업 생성 (mshta·rundll32 등)
+id: 5991b116-6cc2-5aa5-80a6-658d7a728bd7
+status: experimental
+description: 새 예약 작업의 실행 인자에 인터넷 주소(http)나 javascript 스킴이 들어 있다. 실행할 때마다 원격에서 악성 스크립트를
+  받아 돌리는 방식이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.005
+- attack.t1218
+- attack.t1105
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4698
+    TaskContent|re: (?i)<Arguments>[^<]*(https?://|javascript:|vbscript:)
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

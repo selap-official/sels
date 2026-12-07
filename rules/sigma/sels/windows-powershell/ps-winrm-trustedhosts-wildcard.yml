@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: WinRM 신뢰 호스트를 모든 컴퓨터(*)로 설정
+id: 1cefef80-8eee-5fd0-bed9-f79045b1ac64
+status: experimental
+description: TrustedHosts 를 '*' 로 바꿔 아무 컴퓨터에나 원격 PowerShell 로 접속할 수 있게 하는 행위. 측면 이동을
+  쉽게 하려는 설정 변경이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.lateral_movement
+- attack.t1021.006
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)(set-item|winrm\s+set)[^\r\n]*trustedhosts[^\r\n]*['"]\*['"]|trustedhosts\s*=\s*['"]\*['"]
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

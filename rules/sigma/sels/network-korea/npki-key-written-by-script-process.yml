@@ -1,0 +1,40 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스크립트·명령 도구가 인증서 저장소(NPKI·GPKI)에 파일을 씀
+id: f7bc4c53-1176-5a12-b5fa-86a0ba6e6000
+status: experimental
+description: cmd·PowerShell·스크립트 실행기가 NPKI·GPKI 폴더 안에 파일을 만들었다. 정상적인 인증서 발급·갱신은 브라우저와
+  보안 프로그램이 하므로, 인증서 바꿔치기나 수집 도구의 흔적일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1552.004
+- sels.korea
+- attack.collection
+- attack.t1005
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel_path:
+    TargetFilename|contains:
+    - \NPKI\
+    - \GPKI\
+    - \EPKI\
+  sel_img:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \robocopy.exe
+    - \xcopy.exe
+  condition: all of sel_*
+falsepositives:
+- IT 담당자의 인증서 일괄 이전 스크립트
+level: medium
+license: SelS 자체 작성 규칙

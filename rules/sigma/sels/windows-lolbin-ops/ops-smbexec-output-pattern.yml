@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 서비스로 명령을 실행해 결과를 C$ 공유로 저장하는 패턴
+id: 18cbbe50-b5a0-5ca6-985f-729aa57f294b
+status: experimental
+description: cmd 가 \\127.0.0.1\C$\__output 파일로 결과를 저장하고 지운다. 공개된 원격 실행 도구(smbexec
+  계열)의 전형적인 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1569.002
+- attack.t1021.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \cmd.exe
+  - OriginalFileName:
+    - Cmd.Exe
+  sel_out:
+    CommandLine|contains: \c$\__output
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

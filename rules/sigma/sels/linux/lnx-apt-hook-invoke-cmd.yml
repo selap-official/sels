@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: apt 훅(Pre/Post-Invoke)에 셸 명령 등록
+id: c6e9aa3b-ce79-51fa-a29e-34bb0e86f1c5
+status: experimental
+description: echo 등으로 APT::Update::Pre-Invoke·Post-Invoke 설정을 써 넣었다. 관리자가 apt update
+  를 할 때마다 공격자 명령이 root 로 실행된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546.016
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - Pre-Invoke
+    - Post-Invoke
+  sel_w:
+    CommandLine|contains:
+    - '>'
+    - 'tee '
+  condition: sel and sel_w
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 서버 시계가 크게(100초 이상) 바뀜
+id: b055b277-455e-5b69-ba07-abc78ffbbf75
+status: experimental
+description: 시간 동기화 프로그램이 서버 시계를 100초 이상 한 번에 옮겼다. 시계를 조작하면 로그 시간이 뒤섞여 침입 시점 추적이 어려워진다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - chronyd
+    - chrony
+    - ntpd
+    - ntpdate
+    - systemd-timesyncd
+    message|re: (?:wrong by|stepped by|step time server \S+ offset|time reset) [+-]?\d{3,}\.
+  condition: sel
+falsepositives:
+- 오래 꺼져 있던 서버의 첫 부팅
+level: medium
+license: SelS 자체 작성 규칙

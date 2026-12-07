@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: takeown 으로 Windows 핵심 실행 파일 소유권 빼앗기
+id: 33ad7de1-97b1-5297-8bd5-58a8d950fcb8
+status: experimental
+description: sethc·utilman 같은 Windows 기본 실행 파일의 소유권을 가져왔다. 이 파일을 cmd.exe 로 바꿔치기해 로그인
+  화면 뒷문을 만드는 공격의 준비 단계다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1222.001
+- attack.t1546.008
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \takeown.exe
+  - OriginalFileName:
+    - takeown.exe
+  sel_cmd:
+    CommandLine|contains:
+    - sethc.exe
+    - utilman.exe
+    - osk.exe
+    - magnify.exe
+    - narrator.exe
+    - displayswitch.exe
+    - atbroker.exe
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

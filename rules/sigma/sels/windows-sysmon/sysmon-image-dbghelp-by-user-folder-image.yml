@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 임시·공용 폴더 프로그램이 메모리 덤프용 DLL(dbgcore) 로드
+id: 38249954-a24e-5cfc-be68-94af3876c076
+status: experimental
+description: 임시·다운로드·공용 폴더에서 실행된 프로그램이 dbgcore.dll 을 불러왔다. procdump 류 덤프 도구나 자격 증명
+  탈취 도구가 lsass 를 덤프할 때 나타난다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.credential_access
+- attack.t1003.001
+logsource:
+  product: windows
+  category: image_load
+detection:
+  sel:
+    ImageLoaded|endswith: \dbgcore.dll
+    Image|contains:
+    - \AppData\Local\Temp\
+    - \Windows\Temp\
+    - \Users\Public\
+    - \Downloads\
+    - C:\PerfLogs\
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

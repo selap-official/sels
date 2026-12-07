@@ -1,0 +1,47 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 메모리 부족으로 보안·로그 프로그램이 강제 종료
+id: 0cee1970-544b-5b61-8b6f-5637b6c5652b
+status: experimental
+description: 메모리가 부족해 커널이 백신·감사·로그 프로그램을 강제로 종료했다. 메모리를 일부러 소진시켜 보안 감시를 끄는 수법일 수도
+  있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: kernel
+    message|contains:
+    - 'Out of memory: Killed process'
+    - 'oom-kill:'
+  sel_proc:
+    message|contains:
+    - (clamd)
+    - (auditd)
+    - (rsyslogd)
+    - (systemd-journal)
+    - (fail2ban-server)
+    - (wazuh-
+    - (ossec-
+    - (falco)
+    - (osqueryd)
+    - (crowdsec)
+    - (suricata)
+    - task=clamd
+    - task=auditd
+    - task=rsyslogd
+    - task=systemd-journal
+    - task=wazuh-
+    - task=falco
+    - task=osqueryd
+    - task=crowdsec
+    - task=suricata
+  condition: sel and sel_proc
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

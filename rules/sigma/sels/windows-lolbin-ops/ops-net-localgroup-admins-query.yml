@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로컬 관리자 그룹 구성원 조회
+id: bdb6a0ef-d285-544c-ae6a-decf57774f2e
+status: experimental
+description: net localgroup administrators 로 이 PC의 관리자 목록을 확인했다. 공격자가 침투 직후 권한 구조를
+  파악할 때 쓴다. 관리자도 쓰므로 다른 경보와 함께 볼 것.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1069.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \net.exe
+    - \net1.exe
+  - OriginalFileName:
+    - net.exe
+    - net1.exe
+  sel_cmd:
+    CommandLine|contains:
+    - localgroup administrators
+    - localgroup "administrators"
+    - localgroup 관리자
+  filter_change:
+    CommandLine|windash|contains:
+    - ' -add'
+    - ' -delete'
+    - ' -del'
+  condition: all of sel_* and not filter_change
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

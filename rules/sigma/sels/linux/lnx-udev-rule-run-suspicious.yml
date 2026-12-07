@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: udev 규칙에 임시 폴더·다운로드 실행(RUN+=) 추가
+id: 2ca396e6-eb04-54e9-ab73-769d4d744b94
+status: experimental
+description: udev 규칙의 RUN+= 항목에 임시 폴더 프로그램이나 셸 다운로드 명령을 넣었다. 장치가 바뀔 때마다 root 권한으로
+  악성 코드가 실행된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546.017
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: RUN+=
+  sel_b:
+    CommandLine|contains:
+    - /tmp/
+    - /dev/shm/
+    - /var/tmp/
+    - 'curl '
+    - 'wget '
+    - /bin/sh -c
+    - /bin/bash -c
+  condition: sel and sel_b
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

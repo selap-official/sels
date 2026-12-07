@@ -1,0 +1,10 @@
+data/
+config.yaml
+__pycache__/
+*.pyc
+samples/*.log
+samples/*.json
+release/
+*_보기용.html
+agent/agent.json
+agent/agent_state/

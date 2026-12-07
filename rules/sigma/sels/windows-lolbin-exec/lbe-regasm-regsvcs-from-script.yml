@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스크립트·WMI 가 RegAsm/RegSvcs 실행
+id: 7e6c137f-9681-5ebb-aef9-bc07b76a19b2
+status: experimental
+description: VBS/JS·mshta·WMI 가 .NET 등록 도구 RegAsm·RegSvcs 를 실행했다. 악성 스크립트가 DLL 코드를
+  몰래 실행하는 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.009
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \RegAsm.exe
+    - \RegSvcs.exe
+  - OriginalFileName:
+    - RegAsm.exe
+    - RegSvcs.exe
+  sel_parent:
+    ParentImage|endswith:
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \wmiprvse.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

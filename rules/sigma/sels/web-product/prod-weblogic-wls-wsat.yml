@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: WebLogic wls-wsat 웹서비스 요청 (CVE-2017-10271 대상)
+id: f7be71ca-8ac0-52ee-ac10-c9fcea6cb8de
+status: experimental
+description: WebLogic 의 /wls-wsat/CoordinatorPortType 등은 CVE-2017-10271 로 대량 악용된 경로다.
+  정상 이용자가 요청할 일이 거의 없다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2017-10271
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /wls-wsat/
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

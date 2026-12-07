@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SSH 서버 설정 다시 읽기
+id: 832a6747-74e1-5989-ad91-6cb514036c92
+status: experimental
+description: sshd 가 재시작 신호를 받아 설정을 다시 읽었다. 직전에 sshd_config 가 바뀌었다면 root 로그인 허용 같은
+  변경이 없었는지 확인한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1098.004
+logsource:
+  product: linux
+  service: sshd
+detection:
+  sel:
+    program: sshd
+    message|startswith: Received SIGHUP; restarting
+  condition: sel
+falsepositives:
+- 정상적인 설정 변경
+level: informational
+license: SelS 자체 작성 규칙

@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 없는 메일 계정으로 로그인 시도 급증
+id: 584f8408-e6cb-5d29-9acf-05fe7e9eb092
+status: experimental
+description: 존재하지 않는 메일 주소로 로그인하려는 시도가 많다. 흔한 계정 이름(admin, test 등)을 하나씩 대입해 보는 계정
+  찾기 공격이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110.003
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program|startswith: dovecot
+    message|contains: unknown user
+  timeframe: 10m
+  condition: sel | count() by hostname > 20
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

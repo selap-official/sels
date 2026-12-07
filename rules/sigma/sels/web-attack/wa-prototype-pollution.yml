@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: __proto__ / constructor.prototype 를 이용한 프로토타입 오염
+id: 0484fcd0-c10e-5c1e-9cc5-8d8b516e52f4
+status: experimental
+description: __proto__[isAdmin]=true 처럼 자바스크립트 객체의 원형을 바꾸는 파라미터를 넣어 권한 상승·코드 실행을 노리는
+  시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)__proto__\s*(\[|\.|=|\]|\"\s*:)|constructor['\"]?\]?\s*(\.|\[)\s*['\"]?prototype\s*(\.|\[|\]|=)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

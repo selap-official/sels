@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: python 으로 base64 로 숨긴 코드를 실행
+id: c3e7d165-aa9c-5f41-853f-b21d357c80d3
+status: experimental
+description: python -c 안에서 base64 해독(b64decode) 결과를 exec/eval 로 실행했다. 실제 코드를 숨기는 난독화
+  기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1059.006
+- attack.t1140
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|contains: /python
+    CommandLine|contains: b64decode
+  sel_x:
+    CommandLine|contains:
+    - exec(
+    - eval(
+  condition: sel and sel_x
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

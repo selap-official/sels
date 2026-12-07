@@ -1,0 +1,40 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한글(HWP) 프로그램이 실행 파일(exe·dll·scr)을 만들어 냄
+id: eb2d32f7-87a7-57a8-ba33-18393533ac28
+status: experimental
+description: 한글 프로그램이 exe·dll 같은 실행 파일을 디스크에 썼다. 문서를 여는 프로그램이 실행 파일을 만들 이유가 없어, 악성
+  문서가 악성코드를 떨어뜨린 정황이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1566.001
+- sels.korea
+- attack.execution
+- attack.t1204.002
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel_img:
+    Image|endswith:
+    - \Hwp.exe
+    - \HwpViewer.exe
+    - \Hword.exe
+  sel_ext:
+    TargetFilename|endswith:
+    - .exe
+    - .dll
+    - .scr
+    - .com
+    - .pif
+    - .cpl
+    - .sys
+    - .ocx
+  condition: all of sel_*
+falsepositives:
+- 문서에 첨부된 정상 프로그램을 사용자가 꺼내 저장한 경우
+level: high
+license: SelS 자체 작성 규칙

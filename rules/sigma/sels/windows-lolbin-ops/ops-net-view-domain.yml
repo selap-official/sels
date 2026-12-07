@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: net view 로 도메인·네트워크 전체 컴퓨터 탐색
+id: e2a87085-43c6-5f4a-a050-04279731bb9c
+status: experimental
+description: net view /domain 또는 /all 로 네트워크의 컴퓨터와 도메인 목록을 훑었다. 내부 확산 대상을 찾는 정찰이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1018
+- attack.t1135
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \net.exe
+    - \net1.exe
+  - OriginalFileName:
+    - net.exe
+    - net1.exe
+  sel_cmd:
+    CommandLine|re|i: \bview\s+(/all\s+)?/dom(ain)?\b
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

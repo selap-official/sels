@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: bcdedit 로 다음 부팅을 안전 모드로 강제
+id: 05739c8f-c98e-5474-89ec-43c33d450f66
+status: experimental
+description: bcdedit 로 safeboot 를 설정해 다음 재부팅 때 안전 모드로 들어가게 했다. 안전 모드에서는 백신이 동작하지 않아
+  랜섬웨어가 마음대로 암호화할 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.009
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \bcdedit.exe
+  - OriginalFileName:
+    - bcdedit.exe
+  sel_cmd:
+    CommandLine|contains|all:
+    - /set
+    - safeboot
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

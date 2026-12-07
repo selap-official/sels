@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스크립트 실행기·임시 폴더 프로그램이 자격 증명 보관소 DLL(vaultcli) 로드
+id: 93ee955b-5d7e-5f08-af37-5c352123af09
+status: experimental
+description: Windows 자격 증명 보관소에 접근하는 vaultcli.dll 을 스크립트 실행기나 임시·공용 폴더 프로그램이 불러왔다.
+  저장된 웹·네트워크 비밀번호를 빼내는 정보 탈취 악성코드의 특징이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.credential_access
+- attack.t1555.004
+logsource:
+  product: windows
+  category: image_load
+detection:
+  sel_dll:
+    ImageLoaded|endswith: \vaultcli.dll
+  sel_img:
+  - Image|endswith:
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \powershell.exe
+    - \pwsh.exe
+  - Image|contains:
+    - \AppData\Local\Temp\
+    - \Windows\Temp\
+    - \Users\Public\
+    - \Downloads\
+    - C:\PerfLogs\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: mshta 가 명령창/PowerShell/스크립트 실행
+id: 9b2da251-d589-50fe-b459-fbf737efbb82
+status: experimental
+description: mshta 로 열린 HTA 가 cmd·powershell·wscript 를 실행했다. 악성 HTA 가 다음 단계 공격을 시작하는
+  전형적인 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.005
+- attack.execution
+- attack.t1059
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith: \mshta.exe
+  sel_child:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \certutil.exe
+    - \bitsadmin.exe
+    - \curl.exe
+    - \schtasks.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

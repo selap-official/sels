@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 주기적으로 명령을 받아 실행하는 HTTP 원격 제어 루프
+id: c0192235-92a3-5437-8170-1045b16b691b
+status: experimental
+description: 무한 반복문 안에서 웹 서버로부터 명령을 받아 실행하고 잠시 쉬기를 반복하는 행위. 악성코드가 공격자 서버의 지시를 기다리는
+  비콘 동작이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.command_and_control
+- attack.t1071.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_loop:
+    ScriptBlockText|re: (?i)while\s*\(\s*\$?(true|1)\s*\)|for\s*\(\s*;\s*;\s*\)
+  sel_get:
+    ScriptBlockText|re: (?i)downloadstring|invoke-webrequest|\biwr\b|invoke-restmethod|\birm\b
+  sel_exec:
+    ScriptBlockText|re: (?i)\biex\b|invoke-expression|scriptblock\]::create
+  sel_sleep:
+    ScriptBlockText|re: (?i)start-sleep|\bsleep\b|thread\]::sleep
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

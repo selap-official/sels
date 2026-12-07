@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 위조된 출발 주소(martian) 패킷 급증
+id: 0b551c07-e05c-5612-a486-ccf8fa80165c
+status: experimental
+description: 있을 수 없는 출발 주소를 가진 패킷이 짧은 시간에 많이 들어왔다. 주소를 위조한 공격(스푸핑·반사 공격)이나 네트워크 설정
+  오류일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1498
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: kernel
+    message|contains: martian source
+  timeframe: 5m
+  condition: sel | count() by hostname > 20
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

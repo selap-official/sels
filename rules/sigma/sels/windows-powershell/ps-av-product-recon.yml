@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 설치된 백신 제품 조회 (SecurityCenter2)
+id: 1c4cf892-4287-51dc-bc64-1b99a1b60ae9
+status: experimental
+description: root\SecurityCenter2 의 AntiVirusProduct 를 조회해 어떤 백신이 깔려 있는지 확인하는 행위.
+  악성코드가 회피 방법을 고르기 위해 자주 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.discovery
+- attack.t1518.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)securitycenter2[^\r\n]*(antivirusproduct|firewallproduct|antispywareproduct)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

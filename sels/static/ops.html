@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SelS 운영 관리</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="hud-top">
+    <div class="hud-left">
+      <span class="brand-badge"><span class="pulse-dot"></span>OPS CENTER</span>
+    </div>
+
+    <a href="/" class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+      </span>
+      <span>SelS</span>
+      <span class="sub">운영 관리</span>
+    </a>
+
+    <div class="status">
+      <a href="/account" class="user-chip" title="계정 관리">
+        <span class="user-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </span>
+        <span id="me">계정</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="hud-nav-row">
+    <nav class="nav" aria-label="주 메뉴">
+      <a href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+        통합 관제 대시보드
+      </a>
+      <a href="/soc">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="3" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="21"/><line x1="3" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="21" y2="12"/></svg>
+        위협 관제
+      </a>
+      <a href="/soc/wall" class="nav-wall">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        3D 상황판
+      </a>
+      <a href="/stats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-7"/></svg>
+        보안 통계
+      </a>
+      <a href="/search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        로그 검색
+      </a>
+      <a href="/report">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        보고서
+      </a>
+      <a href="/ops" class="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        운영 관리
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <nav class="tabs" id="tabs" aria-label="운영 모듈">
+    <button data-tab="system" class="ghost">감시 · 백업</button>
+    <button data-tab="learning" class="ghost">익히는 기간 · AI 모델</button>
+    <button data-tab="assets" class="ghost">자산 목록</button>
+    <button data-tab="patches" class="ghost">패치 · 취약 버전</button>
+    <button data-tab="sca" class="ghost">보안 설정 점검</button>
+    <button data-tab="fim" class="ghost">파일 변경 감시</button>
+    <button data-tab="agents" class="ghost">서버 에이전트</button>
+    <button data-tab="sigma" class="ghost">Sigma 탐지 규칙</button>
+    <button data-tab="intel" class="ghost">이상행위 · 위협 정보</button>
+    <button data-tab="cloud" class="ghost">클라우드</button>
+  </nav>
+
+  <section class="panel tab" id="tab-system">
+    <div class="ops-stack">
+      <div class="ops-subcard">
+        <div class="panel-head"><h2>감시 상태</h2>
+          <div class="inline"><button id="health-check" class="ghost" data-role="analyst">지금 점검</button>
+            <a href="/setup" class="btnlink" data-role="admin">알림 메일 설정</a></div></div>
+        <p class="muted small">에이전트 연락 끊김, 로그 수집 끊김(평소 쉬는 시간보다 길게), 디스크 부족을 1분마다 확인해 메일로 알립니다. 풀리면 경보가 자동 종결됩니다.</p>
+        <ul id="health-list" class="checklist"></ul>
+      </div>
+
+      <div class="ops-subcard">
+        <div class="panel-head"><h2>자동 백업 <span id="backup-meta" class="muted small"></span></h2>
+          <button id="backup-run" data-role="admin">지금 백업</button></div>
+        <p class="muted small" id="backup-where"></p>
+        <div class="table-wrap">
+          <table><thead><tr><th>백업 파일</th><th>만든 시각</th><th class="num">크기</th></tr></thead><tbody id="backup-rows"></tbody></table>
+        </div>
+        <p class="muted small">복원: 관제 서비스를 멈춘 뒤 <code>python run.py --restore 백업파일.zip</code> (현재 파일은 따로 남겨 둡니다)</p>
+      </div>
+
+      <div class="grid">
+        <div class="ops-subcard">
+          <div class="panel-head"><h2>원본 로그 보관</h2></div>
+          <div id="eventlog-info" class="small"></div>
+        </div>
+        <div class="ops-subcard">
+          <div class="panel-head"><h2>HTTPS 접속</h2></div>
+          <div id="tls-info" class="small"></div>
+        </div>
+      </div>
+
+      <div class="ops-subcard">
+        <div class="panel-head"><h2>랜섬웨어 미끼 파일 <span id="canary-meta" class="muted small"></span></h2>
+          <button id="canary-rearm" class="ghost" data-role="admin">미끼 다시 놓기</button></div>
+        <div id="canary-info" class="small"></div>
+      </div>
+
+      <div class="ops-subcard">
+        <div class="panel-head"><h2>관제 기록 위변조 검사 <span id="integ-meta" class="muted small"></span></h2>
+          <form id="integ-form" class="inline" data-role="admin">
+            <input id="integ-seq" placeholder="메일의 확인 번호 (선택)" autocomplete="off" inputmode="numeric">
+            <input id="integ-digest" placeholder="메일의 확인값 (선택)" autocomplete="off">
+            <button>기록 위변조 검사</button></form></div>
+        <div id="integ-info" class="small"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel tab hidden" id="tab-learning">
+    <div class="panel-head"><h2>익히는 기간 <span id="lp-meta" class="muted small"></span></h2>
+      <div class="inline"><button id="lp-finish" class="ghost" data-role="admin">지금 마치기</button>
+        <button id="lp-restart" class="ghost" data-role="admin">다시 시작</button></div></div>
+    <p class="muted small">설치 후 처음 몇 주 동안 이 회사의 평소 모습을 익힙니다. 이 기간에는 경보는 그대로 내고, 자동 차단은 승인 대기로 돌리며,
+      알림 메일은 '심각' 등급만 보냅니다. 경보에 '오탐' 표시를 해 두면 되풀이되는 오탐을 숨기자고 제안합니다. 승인한 것만 적용됩니다.</p>
+    <div class="tiles score-row">
+      <div class="tile"><div class="label" id="lp-day-label">진행</div><div class="n" id="lp-day">-</div></div>
+      <div class="tile"><div class="label">기간 중 경보</div><div class="n" id="lp-alerts">-</div></div>
+      <div class="tile ok-tile"><div class="label">담당자가 확인한 경보</div><div class="n" id="lp-reviewed">-</div></div>
+      <div class="tile sev3"><div class="label">승인 대기 중인 차단</div><div class="n" id="lp-pending">-</div></div>
+    </div>
+    <div class="panel-head"><h3>숨김 제안 <span class="muted small">같은 규칙이 같은 대상에서 여러 날 울렸고 모두 오탐으로 표시된 것</span></h3>
+      <button id="lp-apply" data-role="admin">고른 항목 숨기기</button></div>
+    <div class="table-wrap">
+      <table><thead><tr><th></th><th>등급</th><th>규칙</th><th>대상</th><th>울린 날</th><th>횟수</th><th>오탐 표시</th></tr></thead>
+        <tbody id="lp-suggest"></tbody></table>
+    </div>
+    <h3>아직 아무도 확인하지 않은 반복 경보 <span class="muted small">경보 화면에서 '확인' 또는 '오탐'으로 표시해 주세요</span></h3>
+    <div class="table-wrap">
+      <table><thead><tr><th>등급</th><th>규칙</th><th>대상</th><th>울린 날</th><th>횟수</th></tr></thead>
+        <tbody id="lp-review"></tbody></table>
+    </div>
+    <h3>숨긴 경보 <span class="muted small">'심각' 등급은 숨기지 않으며, 기한이 지나면 자동으로 다시 울립니다</span></h3>
+    <div class="table-wrap">
+      <table><thead><tr><th>규칙</th><th>대상</th><th>숨긴 사람</th><th>기한</th><th>숨긴 뒤 발생</th><th></th></tr></thead>
+        <tbody id="lp-hidden"></tbody></table>
+    </div>
+    <div class="panel-head"><h2>AI 모델 <span id="lm-meta" class="muted small"></span></h2></div>
+    <p class="muted small">AI 는 경보를 설명하기만 합니다. 탐지와 차단은 규칙이 하므로 모델이 없어도 관제는 그대로 동작합니다.
+      <code>llm.model: auto</code> 이면 이 PC 사양에 맞는 단계를 고르고, 내려받아 둔 모델 가운데 맞는 것을 씁니다.</p>
+    <div class="table-wrap">
+      <table><thead><tr><th>단계</th><th>모델</th><th>필요 사양</th><th>내려받기</th><th>이 PC</th><th>상태</th><th>설명</th></tr></thead>
+        <tbody id="lm-rows"></tbody></table>
+    </div>
+    <div id="lm-hint" class="muted small"></div>
+  </section>
+
+  <section class="panel tab hidden" id="tab-assets">
+    <div class="panel-head"><h2>자산 목록 <span id="assets-meta" class="muted small"></span></h2></div>
+    <div class="tiles score-row">
+      <div class="tile ok-tile"><div class="label">감시 중</div><div class="n" id="as-mon">-</div></div>
+      <div class="tile sev3"><div class="label">감시 안 됨</div><div class="n" id="as-unmon">-</div></div>
+      <div class="tile sev4"><div class="label">연락 끊김</div><div class="n" id="as-off">-</div></div>
+      <div class="tile"><div class="label">제외</div><div class="n" id="as-ign">-</div></div>
+    </div>
+    <ul id="assets-issues" class="checklist"></ul>
+    <div class="table-wrap">
+      <table><thead><tr><th>상태</th><th>장비</th><th>IP</th><th>연결 방식</th><th>OS</th><th>마지막 기록</th><th></th></tr></thead>
+        <tbody id="assets-rows"></tbody></table>
+    </div>
+  </section>
+
+  <section class="panel tab hidden" id="tab-patches">
+    <div class="panel-head"><h2>패치 · 취약 버전 점검 <span id="patch-meta" class="muted small"></span></h2>
+      <button id="patch-run" data-role="analyst">지금 점검</button></div>
+    <div class="tiles tiles-3">
+      <div class="tile sev4"><div class="label">조치 필요</div><div class="n" id="pt-fail">-</div></div>
+      <div class="tile sev3"><div class="label">확인 필요</div><div class="n" id="pt-review">-</div></div>
+      <div class="tile ok-tile"><div class="label">양호</div><div class="n" id="pt-pass">-</div></div>
+    </div>
+    <p class="muted small" id="patch-basis"></p>
+    <div class="table-wrap">
+      <table><thead><tr><th>결과</th><th>등급</th><th>항목</th><th>근거</th><th>조치 방법</th></tr></thead>
+        <tbody id="patch-rows"></tbody></table>
+    </div>
+  </section>
+
+  <section class="panel tab hidden" id="tab-cloud">
+    <div class="panel-head"><h2>클라우드 로그 (메일 · AWS · Azure · GCP)</h2>
+      <button id="cloud-poll" class="ghost" data-role="admin">지금 가져오기</button></div>
+    <p class="muted small">Microsoft 365 와 Google Workspace 의 로그인 기록·메일 전달 규칙, AWS·Azure·GCP 의 감사 로그를 5분마다 읽어 계정 탈취·메일 사기(BEC)·키 유출·보안그룹 개방·감사 로그 중지를 찾습니다.
+      설정은 config.yaml 의 <code>cloud</code> 항목 (README 의 '클라우드 메일 연결' 참고). 켜기 전에는 외부와 통신하지 않습니다.</p>
+    <div class="table-wrap">
+      <table><thead><tr><th>서비스</th><th>상태</th><th>마지막 성공</th><th class="num">가져온 기록</th><th>오류</th></tr></thead>
+        <tbody id="cloud-rows"></tbody></table>
+    </div>
+  </section>
+
+  <section class="panel tab hidden" id="tab-sca">
+    <div class="panel-head"><h2>보안 설정 점검 <span id="sca-meta" class="muted small"></span></h2>
+      <button id="sca-run" data-role="analyst">지금 점검</button></div>
+    <div class="tiles score-row">
+      <div class="tile sev1"><div class="label">점수 (100점 만점)</div><div class="n" id="sca-score">-</div></div>
+      <div class="tile sev4"><div class="label">취약</div><div class="n" id="sca-fail">-</div></div>
+      <div class="tile ok-tile"><div class="label">양호</div><div class="n" id="sca-pass">-</div></div>
+      <div class="tile sev2"><div class="label">확인 불가</div><div class="n" id="sca-err">-</div></div>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>결과</th><th>등급</th><th>항목</th><th>근거</th><th>조치 방법</th></tr></thead>
+        <tbody id="sca-rows"></tbody></table>
+    </div>
+    <div id="sca-empty" class="muted center hidden">아직 점검 결과가 없습니다. '지금 점검'을 누르세요.</div>
+  </section>
+
+  <section class="panel tab hidden" id="tab-fim">
+    <div class="panel-head"><h2>파일 변경 감시 <span id="fim-meta" class="muted small"></span></h2>
+      <div class="inline"><button id="fim-scan" data-role="analyst">지금 검사</button>
+        <button id="fim-reset" class="ghost" data-role="admin">기준선 다시 만들기</button></div></div>
+    <div id="fim-paths" class="muted small"></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>시각</th><th>등급</th><th>변경</th><th>파일</th><th>내용</th></tr></thead>
+        <tbody id="fim-rows"></tbody></table>
+    </div>
+  </section>
+
+  <section class="panel tab hidden" id="tab-agents">
+    <div class="panel-head"><h2>서버 에이전트</h2>
+      <form id="token-form" class="inline" data-role="admin">
+        <input id="token-note" placeholder="메모 (예: 웹서버 1호기)" autocomplete="off">
+        <button type="submit">등록 토큰 만들기</button></form></div>
+    <div id="token-box" class="ai hidden"></div>
+    <p class="muted small">다른 서버에 agent/sels_agent.py 를 설치하고 등록 토큰으로 연결하면 그 서버의 로그를 이곳에서 관제하고,
+      차단 시 모든 서버에 함께 적용됩니다. 자세한 방법은 agent/README.md 참고.</p>
+    <div class="table-wrap">
+      <table><thead><tr><th>상태</th><th>호스트</th><th>OS</th><th>마지막 연결</th><th>IP</th><th>버전</th><th></th></tr></thead>
+        <tbody id="agent-rows"></tbody></table>
+    </div>
+    <details data-role="admin">
+      <summary>풀 모드 에이전트 등록 (사무실 밖 클라우드 서버용)</summary>
+      <p class="muted small">AWS·Azure 같은 클라우드 서버가 사무실 관제 서버로 들어올 수 없을 때, 관제 서버가 그 에이전트로 접속해 로그를 가져옵니다.
+        에이전트 서버에서 <code>python tools/make_agent_cert.py</code> 로 인증서를 만들고, 나온 지문을 아래에 넣으세요. 방화벽은 관제 서버 IP 에서 오는 8788 포트만 여세요.</p>
+      <form id="pull-form" class="form-grid">
+        <label for="pull-host">호스트 이름</label><input id="pull-host" required autocomplete="off" placeholder="aws-web-1">
+        <label for="pull-url">에이전트 주소</label><input id="pull-url" required autocomplete="off" placeholder="https://203.0.113.10:8788">
+        <label for="pull-fp">인증서 지문(SHA-256)</label><input id="pull-fp" required autocomplete="off">
+        <label for="pull-os">OS</label><select id="pull-os"><option value="linux">Linux</option><option value="windows">Windows</option></select>
+        <div class="span2 actions"><button type="submit">등록</button></div>
+      </form>
+      <div id="pull-box" class="ai hidden"></div>
+    </details>
+    <h3>최근 원격 명령</h3>
+    <div class="table-wrap">
+      <table><thead><tr><th>시각</th><th>에이전트</th><th>명령</th><th>상태</th><th>결과</th></tr></thead>
+        <tbody id="cmd-rows"></tbody></table>
+    </div>
+  </section>
+
+  <section class="panel tab hidden" id="tab-sigma">
+    <div class="panel-head"><h2>Sigma 탐지 규칙 <span id="sigma-meta" class="muted small"></span></h2>
+      <div class="inline"><input id="sigma-q" placeholder="규칙 검색" autocomplete="off">
+        <button id="sigma-reload" class="ghost" data-role="admin">규칙 다시 읽기</button></div></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>등급</th><th>규칙</th><th>파일</th></tr></thead><tbody id="sigma-rows"></tbody></table>
+    </div>
+  </section>
+
+  <section class="panel tab hidden" id="tab-intel">
+    <div class="grid">
+      <div class="ops-subcard">
+        <div class="panel-head"><h2>이상행위 탐지 <span class="muted small">평소와 다른 로그인·트래픽</span></h2>
+          <button id="anomaly-reset" class="ghost" data-role="admin">학습 다시 시작</button></div>
+        <pre id="anomaly-status">-</pre>
+      </div>
+      <div class="ops-subcard">
+        <div class="panel-head"><h2>위협 정보 <span class="muted small">악성 IP 목록</span></h2>
+          <button id="ti-refresh" class="ghost" data-role="admin">목록 새로 받기</button></div>
+        <pre id="ti-status">꺼져 있음 (config.yaml 의 threat_intel.enabled)</pre>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast" class="toast hidden"></div>
+<script src="/static/ops.js"></script>
+</body>
+</html>

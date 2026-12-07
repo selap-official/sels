@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Windows 자동 업데이트 끄기(정책)
+id: e9be2b54-d18b-52de-97c6-cd8bba9a7bed
+status: experimental
+description: 자동 업데이트를 끄거나 업데이트 접근을 막는 정책이 설정됐다. 보안 패치가 설치되지 않게 하거나 악성코드가 오래 살아남으려는
+  목적일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Policies\Microsoft\Windows\WindowsUpdate\
+    TargetObject|endswith:
+    - \AU\NoAutoUpdate
+    - \DisableWindowsUpdateAccess
+    Details: DWORD (0x00000001)
+  filter_gp:
+    Image|endswith: \svchost.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 업데이트를 직접 관리하는 IT 관리 도구
+level: medium
+license: SelS 자체 작성 규칙

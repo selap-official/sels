@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 리눅스 계정 파일(/etc/passwd) 읽기 시도
+id: 764ac231-5ffe-5769-a226-3b9829814879
+status: experimental
+description: 파라미터로 /etc/passwd 를 요청해 파일 읽기 취약점(LFI)이 있는지 확인하는 가장 흔한 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.discovery
+- attack.t1083
+- attack.collection
+- attack.t1005
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)(/|\\|=)etc[/\\]+(passwd|shadow|gshadow|master\.passwd|security/passwd)\b
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

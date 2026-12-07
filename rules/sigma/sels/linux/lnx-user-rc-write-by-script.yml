@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스크립트·다운로드 도구가 사용자 .bashrc/.profile 을 수정
+id: 9700a063-0603-5a37-84c8-cc250cbad925
+status: experimental
+description: python·perl·curl 같은 프로그램이 사용자의 .bashrc, .profile 등 로그인 스크립트를 직접 고쳤다.
+  사람이 편집할 때는 편집기나 셸을 쓰므로, 자동화된 악성 코드가 지속 실행을 심는 모습일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546.004
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+    TargetFilename|endswith:
+    - /.bashrc
+    - /.bash_profile
+    - /.profile
+    - /.zshrc
+    - /.bash_login
+    - /.bash_logout
+    - /.zprofile
+  sel_img:
+  - Image|contains:
+    - /python
+    - /perl
+    - /php
+    - /ruby
+    - /node
+  - Image|endswith:
+    - /curl
+    - /wget
+  condition: sel and sel_img
+falsepositives:
+- dotfile 관리 도구(python 기반)
+level: medium
+license: SelS 자체 작성 규칙

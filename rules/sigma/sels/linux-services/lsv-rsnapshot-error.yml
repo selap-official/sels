@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 백업 도구(rsnapshot) 실행 오류
+id: 44f06142-464f-52c3-b0e6-4a32b0da481a
+status: experimental
+description: rsnapshot 백업이 오류로 끝났다. 백업이 계속 실패하면 사고가 났을 때 복구할 수 없다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1490
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: rsnapshot
+    message|contains: 'ERROR:'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

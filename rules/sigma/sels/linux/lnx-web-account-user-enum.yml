@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 계정이 사용자·접속자 조회 (w/who/last/getent)
+id: cc283298-5105-5c18-9d30-da74211a71d4
+status: experimental
+description: 웹 서버 계정이 w, who, last, getent 로 서버의 사용자와 접속 기록을 조회했다. 다음 공격 대상 계정을 찾는
+  정찰이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1087.001
+- attack.t1033
+- attack.t1505.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /w
+    - /who
+    - /last
+    - /lastlog
+    - /getent
+    - /users
+    - /finger
+    User:
+    - '33'
+    - '48'
+    - www-data
+    - apache
+    - nginx
+    - httpd
+    - lighttpd
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

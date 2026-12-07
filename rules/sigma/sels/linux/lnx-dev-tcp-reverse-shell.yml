@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: bash /dev/tcp 를 이용한 역방향 셸
+id: c3e9ce45-33d6-5dd0-a71b-f8e0646a89e4
+status: experimental
+description: bash 의 /dev/tcp 기능으로 외부와 연결한 뒤 입출력(0>&1, >&) 을 넘겼다. 침입자가 서버를 원격 조종하기
+  위한 리버스 셸의 대표적인 형태다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - /dev/tcp/
+    - /dev/udp/
+  sel_r:
+    CommandLine|contains:
+    - 0>&1
+    - '>&0'
+    - <&3
+    - <&196
+    - exec 3<>
+    - exec 5<>
+    - ' -i '
+  condition: sel and sel_r
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

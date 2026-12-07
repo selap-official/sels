@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: capsh 로 root 사용자 번호 셸 실행
+id: a5020f2c-fd46-50ec-9be0-fb91023b080c
+status: experimental
+description: capsh 에 --uid=0 을 주어 root 셸을 만들었다. 권한(capability)이 부여된 capsh 를 이용한 권한
+  상승이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1548
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /capsh
+    CommandLine|contains:
+    - --uid=0
+    - --gid=0
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

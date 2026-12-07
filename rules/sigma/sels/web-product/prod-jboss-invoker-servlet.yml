@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: JBoss Invoker 서블릿 요청
+id: 72d3567c-1893-5022-af07-c68dadfb6de1
+status: experimental
+description: JBoss 의 /invoker/JMXInvokerServlet, EJBInvokerServlet 은 자바 객체를 그대로 받는
+  내부 통신 경로다. 외부 요청은 원격 코드 실행 취약점을 노리는 경우가 대부분이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith:
+    - /invoker/JMXInvokerServlet
+    - /invoker/EJBInvokerServlet
+    - /invoker/readonly
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

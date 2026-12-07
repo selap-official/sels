@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: sudo 사용자 ID -1 우회 시도 (CVE-2019-14287)
+id: e98d8001-6195-5a65-a9c7-6cfcd1d7b22b
+status: experimental
+description: sudo -u#-1 처럼 존재하지 않는 사용자 번호로 실행해 'root 제외' 규칙을 우회하려 했다. 오래된 sudo 취약점
+  악용 시도다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1068
+- cve.2019-14287
+logsource:
+  product: linux
+  service: sudo
+detection:
+  sel:
+    program: sudo
+    message|contains:
+    - USER=#-1
+    - USER=#4294967295
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

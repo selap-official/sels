@@ -1,0 +1,43 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그인 스크립트에 다운로드·임시 폴더 실행 명령 추가
+id: a1d49c3e-2f13-5f99-974f-1b900009ad1f
+status: experimental
+description: echo 등으로 .bashrc·/etc/profile 같은 로그인 스크립트에 curl/wget, /dev/tcp, 임시 폴더
+  프로그램 실행을 덧붙였다. 사용자가 로그인할 때마다 악성 코드가 실행된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - .bashrc
+    - .bash_profile
+    - .profile
+    - /etc/profile
+    - .zshrc
+    - bash.bashrc
+  sel_w:
+    CommandLine|contains:
+    - '>>'
+    - '> /'
+    - 'tee '
+  sel_bad:
+    CommandLine|contains:
+    - 'curl '
+    - 'wget '
+    - /dev/tcp/
+    - 'nc '
+    - base64 -d
+    - /tmp/
+    - /dev/shm/
+    - /var/tmp/
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

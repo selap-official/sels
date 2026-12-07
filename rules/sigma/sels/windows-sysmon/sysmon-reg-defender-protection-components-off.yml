@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Defender 세부 보호 기능(행위 감시·다운로드 검사·스크립트 검사) 끄기
+id: 2d4ff155-e7e0-514c-8823-3aaf28fd525e
+status: experimental
+description: 행위 감시, 파일 접근 검사, 다운로드 파일 검사, 스크립트 검사 같은 Defender 세부 기능이 꺼졌다. 백신을 완전히
+  끄지 않고 탐지만 피하려는 설정이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Windows Defender\
+    TargetObject|endswith:
+    - \DisableBehaviorMonitoring
+    - \DisableOnAccessProtection
+    - \DisableIOAVProtection
+    - \DisableScriptScanning
+    - \DisableScanOnRealtimeEnable
+    - \DisableBlockAtFirstSeen
+    Details: DWORD (0x00000001)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

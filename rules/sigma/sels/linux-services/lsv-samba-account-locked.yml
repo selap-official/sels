@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 공유 폴더(Samba) 계정 잠김
+id: c6ce03d9-0b38-5821-8fa1-407f2f82a9e5
+status: experimental
+description: 로그인 실패가 반복되어 Samba 계정이 잠겼다. 비밀번호 대입 공격을 받았거나 감염된 PC 가 옛 비밀번호로 계속 접속하는
+  중일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - smbd
+    - samba
+    message|contains: NT_STATUS_ACCOUNT_LOCKED_OUT
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

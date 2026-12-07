@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Docker Engine API 목록 조회 요청
+id: c5269c3e-2746-560a-9387-8be6b13458c5
+status: experimental
+description: /containers/json, /images/json, /info, /version 같은 Docker Engine API
+  경로가 웹 로그에 찍혔다. Docker API 가 인터넷에 열려 있으면 서버를 통째로 넘겨주는 것과 같다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1613
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: ^(/v1\.\d+)?/(containers/json|images/json|info|version|networks|volumes|swarm|nodes)$
+  sel_ua:
+    c-useragent|contains:
+    - Docker
+    - Go-http-client
+    - python
+    - curl
+    - zgrab
+    - masscan
+  condition: sel and sel_ua
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

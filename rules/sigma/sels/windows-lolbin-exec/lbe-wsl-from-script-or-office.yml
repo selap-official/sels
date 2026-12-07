@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 문서·스크립트가 WSL(bash/wsl)로 명령 실행
+id: 55364ecc-305a-54d2-aa04-3cdc80302aa2
+status: experimental
+description: Office 문서나 VBS/JS·mshta 스크립트가 리눅스 하위 시스템(wsl.exe, bash.exe)을 실행했다. Windows
+  감시를 피해 리눅스 쪽에서 명령을 실행하려는 간접 실행이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1202
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith:
+    - \wsl.exe
+    - \bash.exe
+  sel_parent:
+    ParentImage|endswith:
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \WINWORD.EXE
+    - \EXCEL.EXE
+    - \POWERPNT.EXE
+    - \OUTLOOK.EXE
+    - \Hwp.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

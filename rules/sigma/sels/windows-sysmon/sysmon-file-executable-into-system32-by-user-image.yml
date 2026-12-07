@@ -1,0 +1,43 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자·임시 폴더 프로그램이 Windows 시스템 폴더에 실행 파일 생성
+id: 727c3f98-b59a-5ef1-9a85-b6f212364c74
+status: experimental
+description: 임시·다운로드·AppData 폴더에서 실행된 프로그램이 C:\Windows 나 System32 에 .exe·.dll 을 만들었다.
+  시스템 파일로 위장하거나 DLL 바꿔치기를 노리는 행위이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1036.005
+- attack.t1574.001
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel_img:
+    Image|contains:
+    - \AppData\Local\Temp\
+    - \Windows\Temp\
+    - \Users\Public\
+    - \Downloads\
+    - \AppData\Roaming\
+    - C:\PerfLogs\
+  sel_dst:
+    TargetFilename|startswith:
+    - C:\Windows\System32\
+    - C:\Windows\SysWOW64\
+    - C:\Windows\
+    TargetFilename|endswith:
+    - .exe
+    - .dll
+    - .sys
+    - .scr
+    - .cpl
+  filter_temp:
+    TargetFilename|startswith: C:\Windows\Temp\
+  condition: all of sel_* and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 감사 서비스(auditd)가 스스로 종료
+id: 2c9b7f8d-0f38-5916-a005-e2c1114a8f30
+status: experimental
+description: 감사 기록 프로그램 auditd 가 종료됐다. 공격자가 행동 기록을 남기지 않으려고 끈 것일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.012
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: auditd
+    message|contains:
+    - The audit daemon is exiting
+    - audit daemon is exiting
+  condition: sel
+falsepositives:
+- 재부팅·업데이트
+level: medium
+license: SelS 자체 작성 규칙

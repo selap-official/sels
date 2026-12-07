@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 권한이 잘못된 예약 작업 파일 발견 (cron 이 거부)
+id: 585c611b-aea4-516d-813f-b578332b92c4
+status: experimental
+description: cron 이 누구나 고칠 수 있거나 소유자가 잘못된 예약 작업 파일을 발견했다. 침입자가 몰래 넣은 예약 작업 파일일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.003
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - cron
+    - CRON
+    - crond
+    message|contains:
+    - INSECURE MODE (
+    - WRONG FILE OWNER
+    - BAD FILE MODE
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

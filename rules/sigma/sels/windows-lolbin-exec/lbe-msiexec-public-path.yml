@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: msiexec 가 공용·로그 폴더 등 이상한 위치의 MSI 설치
+id: 7fd4c2af-2fc3-55da-a3c9-3622056ac84f
+status: experimental
+description: msiexec 로 C:\Users\Public·PerfLogs·휴지통 같은 위치의 설치 파일을 실행한다. 정상 설치 파일은
+  이런 곳에 잘 두지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.007
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \msiexec.exe
+  - OriginalFileName: msiexec.exe
+  sel_path:
+    CommandLine|contains:
+    - \Users\Public\
+    - \PerfLogs\
+    - \$Recycle.Bin\
+    - '%PUBLIC%'
+    - \Windows\Tasks\
+    - \Windows\Fonts\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

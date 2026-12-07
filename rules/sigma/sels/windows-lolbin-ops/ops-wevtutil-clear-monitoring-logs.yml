@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: wevtutil 로 Sysmon·PowerShell 감시 로그 삭제
+id: 0e685ee0-2e0a-5908-a473-0c6dbd3a800a
+status: experimental
+description: Sysmon 이나 PowerShell 운영 로그를 지웠다. SelS 같은 감시 도구가 보는 기록을 없애려는 행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \wevtutil.exe
+  - OriginalFileName:
+    - wevtutil.exe
+  sel_cl:
+    CommandLine|re|i: \s(cl|clear-log)\s
+  sel_log:
+    CommandLine|contains:
+    - sysmon/operational
+    - powershell/operational
+    - windows powershell
+    - windows defender/operational
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

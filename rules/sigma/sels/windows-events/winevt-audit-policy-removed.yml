@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 감사 정책에서 성공/실패 기록이 제거됨
+id: c86d7585-10de-53ad-a442-312205a3dc86
+status: experimental
+description: 어떤 행위를 로그로 남길지 정하는 감사 정책에서 기록 항목이 빠졌다. 공격자가 흔적을 남기지 않으려고 로그 기록을 끌 때 나타난다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1562.002
+- attack.defense_evasion
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4719
+    AuditPolicyChanges|contains:
+    - '%%8448'
+    - '%%8450'
+    - Success removed
+    - Failure removed
+  condition: selection
+falsepositives:
+- IT 팀의 감사 정책 조정
+level: medium
+license: SelS 자체 작성 규칙

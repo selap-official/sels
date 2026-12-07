@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: LDAP 직접 검색으로 SPN 사용자 찾기
+id: 3b5fac56-08a8-5751-aa55-41c611cd0959
+status: experimental
+description: DirectorySearcher 로 servicePrincipalName 이 있는 사용자 객체를 찾는 행위. AD 모듈 없이
+  Kerberoasting 대상을 찾는 공격 도구의 방식이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.discovery
+- attack.t1087.002
+- attack.t1558.003
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_ds:
+    ScriptBlockText|contains:
+    - DirectorySearcher
+    - DirectoryServices.Protocols
+  sel_f:
+    ScriptBlockText|re: (?i)serviceprincipalname=\*
+  sel_u:
+    ScriptBlockText|re: (?i)samaccounttype=805306368|objectcategory=(person|user)|objectclass=user
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

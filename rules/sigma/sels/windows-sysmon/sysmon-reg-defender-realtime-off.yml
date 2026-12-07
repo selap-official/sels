@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Defender 실시간 보호 끄기(DisableRealtimeMonitoring)
+id: a4b6edf0-b57d-553b-8d1f-b4f4775eab83
+status: experimental
+description: 파일을 열거나 실행할 때 검사하는 실시간 보호가 꺼졌다. 악성 파일을 내려받아 실행하기 직전에 공격자가 자주 하는 설정이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Windows Defender\
+    TargetObject|endswith: \Real-Time Protection\DisableRealtimeMonitoring
+    Details: DWORD (0x00000001)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

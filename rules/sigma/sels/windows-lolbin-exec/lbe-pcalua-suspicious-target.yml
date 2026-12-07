@@ -1,0 +1,40 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 호환성 도우미(pcalua)로 의심 위치의 프로그램 실행
+id: 6864601b-9875-59c5-88aa-e238f3569c77
+status: experimental
+description: 프로그램 호환성 도우미 pcalua -a 로 Temp·Public·원격 공유의 프로그램이나 DLL 을 실행한다. 실행 주체를
+  숨기는 간접 실행 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1202
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \pcalua.exe
+  - OriginalFileName: PCALUA.EXE
+  sel_a:
+    CommandLine|contains|windash: ' -a '
+  sel_tgt:
+    CommandLine|contains:
+    - \AppData\
+    - \Users\Public\
+    - \Temp\
+    - \ProgramData\
+    - \\\\
+    - .dll
+    - .hta
+    - .js
+    - .vbs
+    - .bat
+    - .cmd
+    - powershell
+    - cmd.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

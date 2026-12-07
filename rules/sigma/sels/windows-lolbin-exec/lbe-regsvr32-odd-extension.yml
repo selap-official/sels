@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: regsvr32 가 DLL 이 아닌 확장자 파일 등록
+id: 6bf96f85-4aa9-5a71-9438-065c44dd7759
+status: experimental
+description: regsvr32 로 .jpg·.txt·.dat 같은 파일을 등록한다. 악성 DLL 의 확장자를 바꿔 위장한 것이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.010
+- attack.t1036
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \regsvr32.exe
+  - OriginalFileName: REGSVR32.EXE
+  sel_ext:
+    CommandLine|re: (?i)\.(dat|png|jpe?g|gif|bmp|txt|tmp|log|bin|db|pdf|docx?|xlsx?|zip|csv|ini)"?(\s|$)
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

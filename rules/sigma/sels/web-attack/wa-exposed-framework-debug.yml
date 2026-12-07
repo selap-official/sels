@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 프레임워크 디버그 도구(_profiler, telescope, _ignition 등) 접근
+id: 51b629ba-dfb6-5d26-b215-0ad80048aac6
+status: experimental
+description: Symfony _profiler, Laravel telescope/_ignition, Django __debug__ 같은 개발용
+  화면은 요청 내용·환경변수를 보여 줘 운영 서버에서 열려 있으면 위험하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)^/(_profiler|app_dev\.php|telescope|_ignition|__debug__|_debugbar|elmah|glimpse\.axd|debug\.php|_wdt|rails/info|__clockwork)(/|$)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

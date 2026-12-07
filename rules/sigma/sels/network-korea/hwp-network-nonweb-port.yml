@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한글(HWP) 프로그램이 웹이 아닌 포트로 외부와 통신함
+id: 31af1cd0-6cbd-5733-9cc0-fdca93ab4203
+status: experimental
+description: 한글 프로그램이 80·443 이 아닌 포트로 외부 주소에 연결했다. 악성 문서의 셸코드가 공격자 서버에 직접 연결하는 정황일
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1566.001
+- sels.korea
+- attack.command_and_control
+- attack.t1571
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  sel_img:
+    Image|endswith:
+    - \Hwp.exe
+    - \HwpViewer.exe
+    - \Hword.exe
+  filter_port:
+    DestinationPort:
+    - 80
+    - 443
+  filter_internal:
+    DestinationIp|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - ::1/128
+    - fe80::/10
+  condition: sel_img and not filter_port and not filter_internal
+falsepositives:
+- 사내 프록시를 거쳐 비표준 포트로 나가는 환경
+level: medium
+license: SelS 자체 작성 규칙

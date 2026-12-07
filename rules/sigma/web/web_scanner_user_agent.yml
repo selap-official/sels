@@ -1,0 +1,43 @@
+title: 취약점 스캐너 User-Agent
+id: fb56197f-d824-4b30-8816-07994d0a12db
+status: experimental
+description: sqlmap·nikto·nuclei 등 자동화 공격/스캐닝 도구의 User-Agent.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.reconnaissance
+- attack.t1595.002
+logsource:
+  category: webserver
+detection:
+  selection:
+    c-useragent|contains:
+    - sqlmap
+    - nikto
+    - Nmap Scripting Engine
+    - masscan
+    - zgrab
+    - gobuster
+    - dirbuster
+    - wpscan
+    - nuclei
+    - acunetix
+    - Nessus
+    - OpenVAS
+    - feroxbuster
+    - Fuzz Faster U Fool
+    - WhatWeb
+    - Arachni
+    - w3af
+    - Netsparker
+    - AppScan
+    - Hydra
+    - commix
+    - jaeles
+    - dirsearch
+    - Jorgee
+    - ZmEu
+  condition: selection
+falsepositives:
+- 허가된 내부 취약점 점검
+level: medium

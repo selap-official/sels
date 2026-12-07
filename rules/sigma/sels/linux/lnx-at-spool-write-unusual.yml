@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: at 작업 폴더에 at 명령이 아닌 프로그램이 파일을 씀
+id: 48bab130-a7d3-5df2-ba10-589cf7eff76c
+status: experimental
+description: at 예약 작업 파일이 보관되는 폴더에 at/atd 가 아닌 프로그램이 파일을 만들었다. 예약 작업을 직접 심어 기록을 피하려는
+  시도일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.002
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+    TargetFilename|startswith:
+    - /var/spool/cron/atjobs/
+    - /var/spool/at/
+  filter:
+    Image|endswith:
+    - /at
+    - /atd
+    - /batch
+  condition: sel and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

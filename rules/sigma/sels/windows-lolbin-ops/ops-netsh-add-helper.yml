@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: netsh add helper 로 DLL 등록
+id: f337c777-95dc-57df-a93e-5fae67b1ebe3
+status: experimental
+description: netsh 에 도우미 DLL 을 추가했다. netsh 가 실행될 때마다 그 DLL 이 함께 올라가는 지속 실행 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546.007
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \netsh.exe
+  - OriginalFileName:
+    - netsh.exe
+  sel_cmd:
+    CommandLine|contains|all:
+    - add
+    - helper
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

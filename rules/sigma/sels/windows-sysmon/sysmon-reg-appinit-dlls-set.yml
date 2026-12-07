@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 모든 프로그램에 DLL 을 끼워 넣는 AppInit_DLLs 설정
+id: 15bed5fc-914d-51e9-9ee0-484ce7f2ba53
+status: experimental
+description: AppInit_DLLs 에 DLL 이 등록되면 화면을 쓰는 거의 모든 프로그램이 그 DLL 을 함께 불러온다. 악성 DLL
+  을 광범위하게 실행시키는 지속성 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546.010
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Microsoft\Windows NT\CurrentVersion\Windows\AppInit_DLLs
+  filter_empty:
+    Details:
+    - (Empty)
+    - ''
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

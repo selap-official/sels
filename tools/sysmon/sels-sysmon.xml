@@ -1,0 +1,376 @@
+<!--
+  SelS Sysmon 설정 (SelS 자체 작성, Apache-2.0)
+
+  설치:   tools\install_windows.ps1 이 자동으로 적용 (-NoSysmon 으로 건너뜀)
+  수동:   Sysmon64.exe -accepteula -i sels-sysmon.xml      이미 설치되어 있으면: Sysmon64.exe -c sels-sysmon.xml
+
+  원칙
+  - 프로세스 생성(1)은 전부 기록한다. 탐지 규칙의 절반이 이것을 쓴다.
+  - 나머지는 rules/sigma 의 Windows 규칙이 실제로 보는 위치·프로그램만 기록해 양을 줄인다.
+    (예: 모든 DLL 로드 대신 임시 폴더·공용 폴더의 DLL, 모든 파일 생성 대신 실행 파일·스크립트·랜섬노트)
+  - 중소기업 PC 기준 하루 수천~수만 건 정도. 파일 서버·개발 PC 는 더 많을 수 있다.
+  - 수집기(sels/collectors.py DEFAULT_WIN_CHANNELS)가 읽는 ID: 1 3 6 7 8 10 11 12 13 14 15 17 18 19 20 21 22 23 25 26
+-->
+<Sysmon schemaversion="4.90">
+  <HashAlgorithms>sha256,imphash</HashAlgorithms>
+  <CheckRevocation/>
+  <ArchiveDirectory>SelSSysmonArchive</ArchiveDirectory>
+  <EventFiltering>
+
+    <!-- 1 프로세스 생성: 전부 기록 (Sysmon 자기 자신의 잡음만 뺌) -->
+    <RuleGroup name="" groupRelation="or">
+      <ProcessCreate onmatch="exclude">
+        <Image condition="end with">\Sysmon64.exe</Image>
+        <Image condition="end with">\Sysmon.exe</Image>
+      </ProcessCreate>
+    </RuleGroup>
+
+    <!-- 2 파일 시간 변경, 5 프로세스 종료, 9 원시 디스크 읽기, 24 클립보드, 27/28 파일 차단: 쓰는 규칙이 없거나 양이 많아 끔 -->
+    <RuleGroup name="" groupRelation="or">
+      <FileCreateTime onmatch="include"/>
+    </RuleGroup>
+    <RuleGroup name="" groupRelation="or">
+      <ProcessTerminate onmatch="include"/>
+    </RuleGroup>
+    <RuleGroup name="" groupRelation="or">
+      <RawAccessRead onmatch="include"/>
+    </RuleGroup>
+
+    <!-- 3 네트워크 연결: 문서·스크립트·LOLBin 프로그램, 의심 폴더, 원격 접속·채굴·Tor 포트 -->
+    <RuleGroup name="" groupRelation="or">
+      <NetworkConnect onmatch="include">
+        <Image condition="end with">\powershell.exe</Image>
+        <Image condition="end with">\pwsh.exe</Image>
+        <Image condition="end with">\powershell_ise.exe</Image>
+        <Image condition="end with">\cmd.exe</Image>
+        <Image condition="end with">\wscript.exe</Image>
+        <Image condition="end with">\cscript.exe</Image>
+        <Image condition="end with">\mshta.exe</Image>
+        <Image condition="end with">\rundll32.exe</Image>
+        <Image condition="end with">\regsvr32.exe</Image>
+        <Image condition="end with">\certutil.exe</Image>
+        <Image condition="end with">\msiexec.exe</Image>
+        <Image condition="end with">\msbuild.exe</Image>
+        <Image condition="end with">\installutil.exe</Image>
+        <Image condition="end with">\regasm.exe</Image>
+        <Image condition="end with">\regsvcs.exe</Image>
+        <Image condition="end with">\hh.exe</Image>
+        <Image condition="end with">\cmstp.exe</Image>
+        <Image condition="end with">\odbcconf.exe</Image>
+        <Image condition="end with">\control.exe</Image>
+        <Image condition="end with">\msdt.exe</Image>
+        <Image condition="end with">\ieexec.exe</Image>
+        <Image condition="end with">\presentationhost.exe</Image>
+        <Image condition="end with">\addinprocess.exe</Image>
+        <Image condition="end with">\addinprocess32.exe</Image>
+        <Image condition="end with">\notepad.exe</Image>
+        <Image condition="end with">\calc.exe</Image>
+        <Image condition="end with">\mspaint.exe</Image>
+        <Image condition="end with">\write.exe</Image>
+        <Image condition="end with">\charmap.exe</Image>
+        <Image condition="end with">\lsass.exe</Image>
+        <Image condition="end with">\mstsc.exe</Image>
+        <Image condition="end with">\winword.exe</Image>
+        <Image condition="end with">\excel.exe</Image>
+        <Image condition="end with">\powerpnt.exe</Image>
+        <Image condition="end with">\mspub.exe</Image>
+        <Image condition="end with">\msaccess.exe</Image>
+        <Image condition="end with">\eqnedt32.exe</Image>
+        <!-- 한글(HWP) 문서 프로그램 -->
+        <Image condition="end with">\Hwp.exe</Image>
+        <Image condition="end with">\HwpViewer.exe</Image>
+        <Image condition="end with">\Hword.exe</Image>
+        <Image condition="contains">\Users\Public\</Image>
+        <Image condition="contains">\AppData\Local\Temp\</Image>
+        <Image condition="contains">\Windows\Temp\</Image>
+        <Image condition="contains">\Downloads\</Image>
+        <Image condition="contains">C:\PerfLogs\</Image>
+        <Image condition="contains">\$Recycle.Bin\</Image>
+        <Image condition="contains">C:\Windows\Tasks\</Image>
+        <Image condition="contains">\Windows\debug\</Image>
+        <DestinationPort condition="is any">22;23;139;445;3389;4444;5555;5985;5986;6667;6668;6669;6697;7777;3333;8333;14433;14444;45560;45700;9001;9030;9040;9050;9051;9150;9151</DestinationPort>
+      </NetworkConnect>
+    </RuleGroup>
+
+    <!-- 4 Sysmon 상태 변경, 16 설정 변경: 항상 기록됨 (끌 수 없음) -->
+
+    <!-- 6 드라이버 로드: 전부 기록 (양이 적음, 취약 드라이버 악용 탐지) -->
+    <RuleGroup name="" groupRelation="or">
+      <DriverLoad onmatch="exclude"/>
+    </RuleGroup>
+
+    <!-- 7 DLL 로드: 의심 폴더의 DLL 과 자격증명 덤프·AMSI·.NET 관련 DLL 만 -->
+    <RuleGroup name="" groupRelation="or">
+      <ImageLoad onmatch="include">
+        <ImageLoaded condition="contains">\AppData\Local\Temp\</ImageLoaded>
+        <ImageLoaded condition="contains">\AppData\Roaming\</ImageLoaded>
+        <ImageLoaded condition="contains">\Users\Public\</ImageLoaded>
+        <ImageLoaded condition="contains">\Windows\Temp\</ImageLoaded>
+        <ImageLoaded condition="contains">\Downloads\</ImageLoaded>
+        <ImageLoaded condition="contains">C:\PerfLogs\</ImageLoaded>
+        <ImageLoaded condition="contains">\$Recycle.Bin\</ImageLoaded>
+        <ImageLoaded condition="contains">C:\Windows\Tasks\</ImageLoaded>
+        <ImageLoaded condition="end with">\dbghelp.dll</ImageLoaded>
+        <ImageLoaded condition="end with">\dbgcore.dll</ImageLoaded>
+        <ImageLoaded condition="end with">\comsvcs.dll</ImageLoaded>
+        <ImageLoaded condition="end with">\vaultcli.dll</ImageLoaded>
+        <ImageLoaded condition="end with">\samlib.dll</ImageLoaded>
+        <ImageLoaded condition="end with">\amsi.dll</ImageLoaded>
+        <ImageLoaded condition="contains">\System.Management.Automation</ImageLoaded>
+        <!-- 문서·스크립트 프로그램이 .NET·작업 스케줄러·WMI DLL 을 부르는 경우 -->
+        <Rule groupRelation="and">
+          <Image condition="contains any">\winword.exe;\excel.exe;\powerpnt.exe;\outlook.exe;\Hwp.exe;\wscript.exe;\cscript.exe;\mshta.exe;\rundll32.exe;\regsvr32.exe</Image>
+          <ImageLoaded condition="contains any">\clr.dll;\mscoree.dll;\mscorlib.ni.dll;\taskschd.dll;\wbemdisp.dll;\wininet.dll;\winhttp.dll</ImageLoaded>
+        </Rule>
+      </ImageLoad>
+    </RuleGroup>
+
+    <!-- 8 원격 스레드 생성: 정상 프로그램이 거의 쓰지 않아 전부 기록 -->
+    <RuleGroup name="" groupRelation="or">
+      <CreateRemoteThread onmatch="exclude"/>
+    </RuleGroup>
+
+    <!-- 10 프로세스 접근: lsass(자격증명 탈취) 위주 -->
+    <RuleGroup name="" groupRelation="or">
+      <ProcessAccess onmatch="include">
+        <TargetImage condition="end with">\lsass.exe</TargetImage>
+        <Rule groupRelation="and">
+          <SourceImage condition="contains any">\powershell.exe;\pwsh.exe;\wscript.exe;\cscript.exe;\mshta.exe;\rundll32.exe;\regsvr32.exe;\cmd.exe;\msbuild.exe;\winword.exe;\excel.exe;\powerpnt.exe;\outlook.exe</SourceImage>
+          <TargetImage condition="contains any">\conhost.exe;\WerFault.exe;\splwow64.exe;\explorer.exe;\svchost.exe;\winlogon.exe</TargetImage>
+        </Rule>
+      </ProcessAccess>
+    </RuleGroup>
+    <RuleGroup name="" groupRelation="or">
+      <ProcessAccess onmatch="exclude">
+        <!-- 백신·시스템 프로세스가 lsass 를 읽는 것은 정상 -->
+        <SourceImage condition="begin with">C:\ProgramData\Microsoft\Windows Defender\Platform\</SourceImage>
+        <SourceImage condition="end with">\MsMpEng.exe</SourceImage>
+        <SourceImage condition="is">C:\Windows\System32\wininit.exe</SourceImage>
+        <SourceImage condition="is">C:\Windows\System32\csrss.exe</SourceImage>
+        <SourceImage condition="is">C:\Windows\System32\services.exe</SourceImage>
+        <SourceImage condition="is">C:\Windows\System32\wbem\WmiPrvSE.exe</SourceImage>
+        <SourceImage condition="is">C:\Windows\System32\taskmgr.exe</SourceImage>
+        <SourceImage condition="is">C:\Windows\System32\svchost.exe</SourceImage>
+        <SourceImage condition="is">C:\Windows\System32\lsm.exe</SourceImage>
+        <SourceImage condition="is">C:\Windows\System32\MRT.exe</SourceImage>
+      </ProcessAccess>
+    </RuleGroup>
+
+    <!-- 11 파일 생성: 실행 파일·스크립트·자동 실행 위치·인증서(NPKI)·랜섬노트·웹셸·덤프 -->
+    <RuleGroup name="" groupRelation="or">
+      <FileCreate onmatch="include">
+        <TargetFilename condition="end with">.exe</TargetFilename>
+        <TargetFilename condition="end with">.dll</TargetFilename>
+        <TargetFilename condition="end with">.sys</TargetFilename>
+        <TargetFilename condition="end with">.scr</TargetFilename>
+        <TargetFilename condition="end with">.com</TargetFilename>
+        <TargetFilename condition="end with">.pif</TargetFilename>
+        <TargetFilename condition="end with">.cpl</TargetFilename>
+        <TargetFilename condition="end with">.ocx</TargetFilename>
+        <TargetFilename condition="end with">.msi</TargetFilename>
+        <TargetFilename condition="end with">.ps1</TargetFilename>
+        <TargetFilename condition="end with">.psm1</TargetFilename>
+        <TargetFilename condition="end with">.bat</TargetFilename>
+        <TargetFilename condition="end with">.cmd</TargetFilename>
+        <TargetFilename condition="end with">.vbs</TargetFilename>
+        <TargetFilename condition="end with">.vbe</TargetFilename>
+        <TargetFilename condition="end with">.js</TargetFilename>
+        <TargetFilename condition="end with">.jse</TargetFilename>
+        <TargetFilename condition="end with">.wsf</TargetFilename>
+        <TargetFilename condition="end with">.wsh</TargetFilename>
+        <TargetFilename condition="end with">.hta</TargetFilename>
+        <TargetFilename condition="end with">.lnk</TargetFilename>
+        <TargetFilename condition="end with">.url</TargetFilename>
+        <TargetFilename condition="end with">.jar</TargetFilename>
+        <TargetFilename condition="end with">.mof</TargetFilename>
+        <TargetFilename condition="end with">.php</TargetFilename>
+        <TargetFilename condition="end with">.php5</TargetFilename>
+        <TargetFilename condition="end with">.phtml</TargetFilename>
+        <TargetFilename condition="end with">.jsp</TargetFilename>
+        <TargetFilename condition="end with">.jspx</TargetFilename>
+        <TargetFilename condition="end with">.asp</TargetFilename>
+        <TargetFilename condition="end with">.aspx</TargetFilename>
+        <TargetFilename condition="end with">.ashx</TargetFilename>
+        <TargetFilename condition="end with">.asmx</TargetFilename>
+        <TargetFilename condition="end with">.asax</TargetFilename>
+        <TargetFilename condition="end with">.cshtml</TargetFilename>
+        <TargetFilename condition="end with">.soap</TargetFilename>
+        <TargetFilename condition="end with">.cer</TargetFilename>
+        <TargetFilename condition="end with">.iso</TargetFilename>
+        <TargetFilename condition="end with">.img</TargetFilename>
+        <TargetFilename condition="end with">.vhd</TargetFilename>
+        <TargetFilename condition="end with">.vhdx</TargetFilename>
+        <TargetFilename condition="end with">.dmp</TargetFilename>
+        <TargetFilename condition="end with">.mdmp</TargetFilename>
+        <TargetFilename condition="end with">.dump</TargetFilename>
+        <TargetFilename condition="end with">\ntds.dit</TargetFilename>
+        <TargetFilename condition="end with">\sam.save</TargetFilename>
+        <TargetFilename condition="end with">\system.save</TargetFilename>
+        <TargetFilename condition="end with">\security.save</TargetFilename>
+        <TargetFilename condition="end with">\sam.hiv</TargetFilename>
+        <TargetFilename condition="end with">\system.hiv</TargetFilename>
+        <TargetFilename condition="end with">\security.hiv</TargetFilename>
+        <TargetFilename condition="end with">\sam.bak</TargetFilename>
+        <TargetFilename condition="end with">\sam.hive</TargetFilename>
+        <TargetFilename condition="end with">\system.hive</TargetFilename>
+        <TargetFilename condition="end with">\security.hive</TargetFilename>
+        <TargetFilename condition="end with">\sam.dmp</TargetFilename>
+        <TargetFilename condition="end with">.locked</TargetFilename>
+        <TargetFilename condition="end with">.encrypted</TargetFilename>
+        <TargetFilename condition="end with">.crypt</TargetFilename>
+        <TargetFilename condition="end with">.crypted</TargetFilename>
+        <TargetFilename condition="end with">.enc</TargetFilename>
+        <TargetFilename condition="end with">.lockbit</TargetFilename>
+        <TargetFilename condition="end with">.ryk</TargetFilename>
+        <TargetFilename condition="end with">.conti</TargetFilename>
+        <TargetFilename condition="end with">.cerber</TargetFilename>
+        <TargetFilename condition="end with">.locky</TargetFilename>
+        <TargetFilename condition="end with">.wncry</TargetFilename>
+        <TargetFilename condition="end with">.akira</TargetFilename>
+        <TargetFilename condition="end with">.makop</TargetFilename>
+        <TargetFilename condition="end with">.phobos</TargetFilename>
+        <TargetFilename condition="end with">.babyk</TargetFilename>
+        <TargetFilename condition="end with">\signPri.key</TargetFilename>
+        <TargetFilename condition="end with">\signCert.der</TargetFilename>
+        <TargetFilename condition="end with">\kmPri.key</TargetFilename>
+        <TargetFilename condition="end with">\kmCert.der</TargetFilename>
+        <TargetFilename condition="end with">_sig.key</TargetFilename>
+        <TargetFilename condition="end with">_env.key</TargetFilename>
+        <TargetFilename condition="end with">\profile.ps1</TargetFilename>
+        <TargetFilename condition="end with">\Microsoft.PowerShell_profile.ps1</TargetFilename>
+        <TargetFilename condition="end with">\AnyDesk\system.conf</TargetFilename>
+        <TargetFilename condition="end with">\AnyDesk\service.conf</TargetFilename>
+        <TargetFilename condition="contains any">\Start Menu\Programs\Startup\;\Windows\Tasks\;\System32\Tasks\;\SysWOW64\Tasks\;\wbem\MOF\;\NPKI\;\GPKI\;\EPKI\</TargetFilename>
+        <TargetFilename condition="contains any">\HOW_TO_DECRYPT;\HOW-TO-DECRYPT;\HOW_TO_RECOVER;\HOW-TO-RECOVER;\RESTORE_FILES;\RESTORE-MY-FILES;\README_FOR_DECRYPT;\DECRYPT_INSTRUCTION;\DECRYPT-FILES;\YOUR_FILES_ARE_ENCRYPTED;\FILES_ENCRYPTED;\RECOVER-FILES;\HELP_DECRYPT;\_readme.txt;\!!!_READ_ME;\READ_ME_TO_DECRYPT;\HOW_TO_BACK_FILES;\_RECOVERY_+</TargetFilename>
+        <TargetFilename condition="contains">lsass</TargetFilename>
+      </FileCreate>
+    </RuleGroup>
+    <RuleGroup name="" groupRelation="or">
+      <FileCreate onmatch="exclude">
+        <!-- 윈도 업데이트·백신 업데이트·브라우저 캐시는 양만 많고 의미가 적음 -->
+        <TargetFilename condition="begin with">C:\Windows\SoftwareDistribution\</TargetFilename>
+        <TargetFilename condition="begin with">C:\Windows\WinSxS\</TargetFilename>
+        <TargetFilename condition="begin with">C:\ProgramData\Microsoft\Windows Defender\Definition Updates\</TargetFilename>
+        <TargetFilename condition="begin with">C:\Windows\assembly\NativeImages_</TargetFilename>
+        <Image condition="is">C:\Windows\System32\TiWorker.exe</Image>
+        <Image condition="is">C:\Windows\servicing\TrustedInstaller.exe</Image>
+      </FileCreate>
+    </RuleGroup>
+
+    <!-- 12/13/14 레지스트리: 자동 실행·서비스·보안 기능 끄기·백신·원격 접속·UAC 관련 키 -->
+    <RuleGroup name="" groupRelation="or">
+      <RegistryEvent onmatch="include">
+        <TargetObject condition="contains any">\CurrentVersion\Run;\CurrentVersion\RunOnce;\Policies\Explorer\Run\;\Microsoft\Active Setup\Installed Components\;\Winlogon\;\Image File Execution Options\;\SilentProcessExit\;\AeDebug\</TargetObject>
+        <TargetObject condition="contains any">\CurrentControlSet\Services\;\Control\Session Manager\;\Control\Lsa\;\SecurityProviders\WDigest\;\Control\SafeBoot\;\Control\Print\;\Control\NetworkProvider\;\Control\DeviceGuard\;\Control\WMI\Autologger\</TargetObject>
+        <TargetObject condition="contains any">\Windows Defender;\Windows Defender Security Center\;\Policies\Microsoft\Windows\WindowsUpdate\;\Microsoft\Windows NT\SystemRestore;\WindowsFirewall\;\FirewallPolicy\;\CurrentVersion\WINEVT\Channels\;\Microsoft\.NETFramework\</TargetObject>
+        <TargetObject condition="contains any">\Policies\System\;\Policies\Microsoft\Windows\System\;\Policies\Microsoft\Windows\Installer\;\Policies\Attachments\;\Explorer\Advanced\;\Explorer\User Shell Folders\;\Explorer\Shell Folders\;\Microsoft\Windows\CurrentVersion\App Paths\;\Explorer\SmartScreenEnabled</TargetObject>
+        <TargetObject condition="contains any">\Terminal Server\;\Terminal Services\;\Internet Settings\;\Microsoft\Command Processor\;\Microsoft\Windows Script\Settings\;\ShellIds\Microsoft.PowerShell\;\Microsoft\Windows\PowerShell\;\Environment\;\Control Panel\Desktop\</TargetObject>
+        <TargetObject condition="contains any">\Classes\CLSID\;\InprocServer32\;\LocalServer32\;\TreatAs\;\shellex\ContextMenuHandlers\;\ShellIconOverlayIdentifiers\;\ShellServiceObject;\Shell Extensions\Approved\;\shell\open\command;\shell\runas\command;\CurVer;\Schedule\TaskCache\Tree\</TargetObject>
+        <TargetObject condition="contains any">\Microsoft\Office\;\Software\Microsoft\Office test\;\SOFTWARE\Microsoft\NetSh\;\Services\W32Time\TimeProviders\;\Services\WinSock2\Parameters\;\Winlogon\SpecialAccounts\UserList\</TargetObject>
+        <!-- 국내 백신·보안 프로그램 키 (AhnLab V3, 이스트소프트 알약, 하우리 바이로봇) -->
+        <TargetObject condition="contains any">AhnLab;V3Lite;V3LSvc;V3Svc;ASDSvc;ESTsoft;ALYac;AYAgent;AYCAgent;AYRTSrv;HAURI;ViRobot</TargetObject>
+      </RegistryEvent>
+    </RuleGroup>
+    <RuleGroup name="" groupRelation="or">
+      <RegistryEvent onmatch="exclude">
+        <!-- 백신·윈도 업데이트가 자기 키를 바꾸는 잡음 -->
+        <Image condition="begin with">C:\ProgramData\Microsoft\Windows Defender\Platform\</Image>
+        <Image condition="end with">\MsMpEng.exe</Image>
+        <Image condition="is">C:\Windows\System32\TiWorker.exe</Image>
+        <Image condition="is">C:\Windows\servicing\TrustedInstaller.exe</Image>
+        <TargetObject condition="end with">\Start Page\RecentFiles</TargetObject>
+      </RegistryEvent>
+    </RuleGroup>
+
+    <!-- 15 대체 데이터 스트림(Zone.Identifier 포함): 실행 파일·스크립트·압축 파일만 -->
+    <RuleGroup name="" groupRelation="or">
+      <FileCreateStreamHash onmatch="include">
+        <TargetFilename condition="end with">.exe</TargetFilename>
+        <TargetFilename condition="end with">.dll</TargetFilename>
+        <TargetFilename condition="end with">.scr</TargetFilename>
+        <TargetFilename condition="end with">.ps1</TargetFilename>
+        <TargetFilename condition="end with">.bat</TargetFilename>
+        <TargetFilename condition="end with">.cmd</TargetFilename>
+        <TargetFilename condition="end with">.vbs</TargetFilename>
+        <TargetFilename condition="end with">.js</TargetFilename>
+        <TargetFilename condition="end with">.hta</TargetFilename>
+        <TargetFilename condition="end with">.lnk</TargetFilename>
+        <TargetFilename condition="end with">.iso</TargetFilename>
+        <TargetFilename condition="end with">.img</TargetFilename>
+        <TargetFilename condition="end with">.vhd</TargetFilename>
+        <TargetFilename condition="end with">.zip</TargetFilename>
+        <TargetFilename condition="end with">.7z</TargetFilename>
+        <TargetFilename condition="end with">.rar</TargetFilename>
+        <TargetFilename condition="contains">\Downloads\</TargetFilename>
+      </FileCreateStreamHash>
+    </RuleGroup>
+
+    <!-- 17/18 파이프: 전부 기록하되 브라우저·크래시 리포터 잡음은 뺌 -->
+    <RuleGroup name="" groupRelation="or">
+      <PipeEvent onmatch="exclude">
+        <PipeName condition="begin with">\mojo.</PipeName>
+        <PipeName condition="begin with">\chrome.</PipeName>
+        <PipeName condition="begin with">\crashpad_</PipeName>
+        <PipeName condition="begin with">\Winsock2\</PipeName>
+        <PipeName condition="begin with">\LOCAL\</PipeName>
+        <PipeName condition="begin with">\Anonymous Pipe</PipeName>
+      </PipeEvent>
+    </RuleGroup>
+
+    <!-- 19/20/21 WMI 영구 구독(지속성): 전부 기록 (양이 매우 적음) -->
+    <RuleGroup name="" groupRelation="or">
+      <WmiEvent onmatch="exclude"/>
+    </RuleGroup>
+
+    <!-- 22 DNS 조회: 전부 기록하되 윈도·MS 업데이트 같은 흔한 이름은 뺌 -->
+    <RuleGroup name="" groupRelation="or">
+      <DnsQuery onmatch="exclude">
+        <QueryName condition="end with">.windowsupdate.com</QueryName>
+        <QueryName condition="end with">.update.microsoft.com</QueryName>
+        <QueryName condition="end with">.delivery.mp.microsoft.com</QueryName>
+        <QueryName condition="end with">.msftncsi.com</QueryName>
+        <QueryName condition="end with">.msftconnecttest.com</QueryName>
+        <QueryName condition="end with">.digicert.com</QueryName>
+        <QueryName condition="end with">.verisign.com</QueryName>
+        <QueryName condition="end with">.in-addr.arpa</QueryName>
+        <QueryName condition="end with">.ip6.arpa</QueryName>
+        <QueryName condition="is">wpad</QueryName>
+        <QueryName condition="is">localhost</QueryName>
+      </DnsQuery>
+    </RuleGroup>
+
+    <!-- 23 파일 삭제(보관), 26 파일 삭제(기록만): 백업·이벤트 로그·백신·임시 폴더 실행 파일 삭제 흔적 -->
+    <RuleGroup name="" groupRelation="or">
+      <FileDeleteDetected onmatch="include">
+        <TargetFilename condition="end with">.evtx</TargetFilename>
+        <TargetFilename condition="end with">.vbk</TargetFilename>
+        <TargetFilename condition="end with">.vib</TargetFilename>
+        <TargetFilename condition="end with">.vrb</TargetFilename>
+        <TargetFilename condition="end with">.vbm</TargetFilename>
+        <TargetFilename condition="end with">.bkf</TargetFilename>
+        <TargetFilename condition="end with">.tib</TargetFilename>
+        <TargetFilename condition="end with">.tibx</TargetFilename>
+        <TargetFilename condition="end with">.bak2</TargetFilename>
+        <TargetFilename condition="end with">.backupdb</TargetFilename>
+        <TargetFilename condition="end with">.wbcat</TargetFilename>
+        <TargetFilename condition="end with">.pf</TargetFilename>
+        <TargetFilename condition="end with">\ConsoleHost_history.txt</TargetFilename>
+        <TargetFilename condition="contains any">\winevt\Logs\;\WindowsImageBackup\;\AhnLab\;\ESTsoft\ALYac\;\HAURI\;\ViRobot;C:\Windows\Prefetch\</TargetFilename>
+        <Rule groupRelation="and">
+          <TargetFilename condition="contains any">\AppData\Local\Temp\;\Windows\Temp\;\Users\Public\;\AppData\Roaming\;C:\PerfLogs\</TargetFilename>
+          <TargetFilename condition="contains any">.exe;.dll;.sys;.scr;.ps1;.bat;.vbs</TargetFilename>
+        </Rule>
+      </FileDeleteDetected>
+    </RuleGroup>
+    <RuleGroup name="" groupRelation="or">
+      <!-- 23(삭제 파일 보관)은 디스크를 쓰므로 끄고 26(기록만)으로 받는다 -->
+      <FileDelete onmatch="include"/>
+    </RuleGroup>
+
+    <!-- 25 프로세스 변조(할로잉 등): 전부 기록 -->
+    <RuleGroup name="" groupRelation="or">
+      <ProcessTampering onmatch="exclude"/>
+    </RuleGroup>
+
+  </EventFiltering>
+</Sysmon>

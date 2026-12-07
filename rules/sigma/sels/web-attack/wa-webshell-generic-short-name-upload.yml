@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 업로드 폴더 안의 한두 글자 이름 스크립트 파일 접근
+id: c0cd4695-d2d3-5ffd-af84-e52e87834f42
+status: experimental
+description: uploads/1.php, images/x.aspx 처럼 아주 짧은 이름의 스크립트를 업로드 폴더에서 부르는 경우. 공격자가
+  급히 올린 웹셸에 흔한 이름이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.persistence
+- attack.t1505.003
+logsource:
+  category: webserver
+detection:
+  sel_dir:
+    cs-uri-stem|re: (?i)/(uploads?|upfiles?|upload_files|images?|img|imgs|attach|attachments?|tmp|temp|avatars?|thumbs?|pds|board_data|bbs/data|data/file|data/editor|files/attach|userfiles|resources/upload)/
+  sel_name:
+    cs-uri-stem|re: (?i)/[a-z0-9_]{1,2}\.(php\d?|phtml|jsp|jspx|aspx?|ashx|cer|asa)$
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

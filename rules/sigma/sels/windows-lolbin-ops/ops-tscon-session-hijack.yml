@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: tscon 으로 다른 사용자의 원격 데스크톱 세션 가로채기
+id: 1c8cf503-1c0c-50c3-898b-f67209ea7891
+status: experimental
+description: SYSTEM 권한으로 tscon 을 실행해 다른 사용자의 RDP 세션에 비밀번호 없이 붙었다. 로그인한 관리자의 화면을 그대로
+  빼앗는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1563.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \tscon.exe
+  - OriginalFileName:
+    - tscon.exe
+  sel_user:
+  - User|contains:
+    - NT AUTHORITY\SYSTEM
+  - SubjectUserSid: S-1-5-18
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 공유 폴더 파일 이름이 대량으로 바뀜 (랜섬웨어 의심)
+id: 242b9278-0ff4-5880-99de-31cd373638f8
+status: experimental
+description: Samba 감사 기록에서 짧은 시간에 매우 많은 파일 이름 변경이 일어났다. 랜섬웨어가 파일을 암호화하며 확장자를 바꿀 때의
+  전형적인 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1486
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: smbd_audit
+    message|contains:
+    - '|rename|ok|'
+    - '|renameat|ok|'
+  timeframe: 2m
+  condition: sel | count() by hostname > 100
+falsepositives:
+- 폴더 정리 프로그램이 이름을 일괄 변경
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: '[char] 숫자 변환을 길게 이어 붙인 난독화'
+id: 1ee57ec3-d540-5bcf-930f-b36ab93f96e6
+status: experimental
+description: 글자를 [char]73+[char]69 처럼 숫자로 하나씩 만들어 이어 붙이는 행위. 명령어를 읽을 수 없게 숨기는 전형적인
+  난독화다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1027
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)(\[char\]\s*\(?\s*(0x)?[0-9a-f]{1,3}\s*\)?\s*[+,]\s*){8,}
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

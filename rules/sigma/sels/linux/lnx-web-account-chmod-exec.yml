@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 계정이 파일에 실행 권한 부여
+id: 0c05d9fd-25c0-53b3-a132-971084973356
+status: experimental
+description: 웹 서버 계정이 chmod 로 파일을 실행 가능하게 만들었다. 웹셸로 올린 공격 도구를 실행하기 직전 단계다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1222.002
+- attack.t1505.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /chmod
+    User:
+    - '33'
+    - '48'
+    - www-data
+    - apache
+    - nginx
+    - httpd
+    - lighttpd
+    CommandLine|re: \s([ugoa]*\+[rw]*x|0?[0-7]?[1357][0-7]{2})\s
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

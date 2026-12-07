@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: auditpol 로 감사 정책 초기화·삭제
+id: c13acc07-92f5-5c8f-8c61-513fef09455f
+status: experimental
+description: auditpol /clear 또는 /remove 로 보안 감사 설정을 지웠다. 이후 로그인·권한 사용 기록이 남지 않게 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \auditpol.exe
+  - OriginalFileName:
+    - AUDITPOL.EXE
+  sel_cmd:
+    CommandLine|contains:
+    - /clear
+    - /remove
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

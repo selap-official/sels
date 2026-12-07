@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: AMSI 초기화 실패 플래그(amsiInitFailed) 조작
+id: 27d1b225-81a5-5177-beb7-05a431209c9b
+status: experimental
+description: amsiInitFailed 값을 참으로 바꿔 PowerShell 이 백신 검사를 건너뛰게 만드는 행위. 널리 알려진 AMSI
+  우회 방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|contains: amsiInitFailed
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

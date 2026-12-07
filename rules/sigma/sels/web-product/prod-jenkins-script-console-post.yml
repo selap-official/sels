@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Jenkins 스크립트 콘솔로 코드 실행 요청 (POST)
+id: 8b7b839d-0c15-54ac-b9a6-1e1656ed5381
+status: experimental
+description: Jenkins /script 또는 /scriptText 에 POST 로 코드를 보내 실행하는 요청이다. 응답이 성공이면 서버에서
+  임의 명령이 실행됐을 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: ^/(jenkins/)?(computer/[^/]+/|manage/)?(script|scriptText)/?$
+  sel_method:
+    cs-method: POST
+  condition: sel and sel_method
+falsepositives:
+- 관리자가 스크립트 콘솔을 정상 사용하는 경우
+level: high
+license: SelS 자체 작성 규칙

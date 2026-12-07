@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 외부에서 Jenkins 관리 화면 접근
+id: 1757a6b1-71c2-5e2e-b11c-960b5642ab14
+status: experimental
+description: Jenkins 의 /manage, /computer, /configureSecurity 등 관리 화면을 외부 IP 가 요청했다.
+  빌드 서버 관리 화면은 인터넷에 열려 있으면 안 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: ^/(jenkins/)?(manage|computer|configureSecurity|pluginManager|credentials|systemInfo|log)(/|$)
+  filter_internal:
+    c-ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - ::1/128
+    - fc00::/7
+  condition: sel and not filter_internal
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

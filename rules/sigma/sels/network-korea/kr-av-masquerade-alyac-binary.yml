@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 알약 프로그램 이름을 흉내 낸 실행 파일이 사용자 폴더에서 실행됨
+id: 89c5a02e-4a92-586b-a6ca-0abd7174af76
+status: experimental
+description: 알약(ALYac·AYAgent·AYCAgent 등) 이름의 파일이 ESTsoft 설치 폴더가 아닌 AppData·Temp·Public
+  에서 실행됐다. 백신으로 위장한 악성코드일 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- sels.korea
+- attack.t1036.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_name:
+    Image|endswith:
+    - \ALYac.exe
+    - \AYAgent.exe
+    - \AYAgent.aye
+    - \AYCAgent.exe
+    - \AYCUpdate.exe
+    - \AYUpdate.exe
+    - \AYRTSrv.exe
+    - \AYCUpdSrv.exe
+  sel_path:
+    Image|contains:
+    - \AppData\
+    - \Temp\
+    - \Users\Public\
+    - \ProgramData\
+    - \Downloads\
+  filter_vendor:
+    Image|contains:
+    - \ESTsoft\
+    - \ESTsecurity\
+  condition: all of sel_* and not filter_vendor
+falsepositives:
+- 알려진 오탐 없음
+level: high
+license: SelS 자체 작성 규칙

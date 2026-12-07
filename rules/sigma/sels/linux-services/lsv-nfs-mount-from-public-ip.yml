@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷 주소에서 NFS 공유 연결 성공
+id: 206afce9-0ccd-5088-9b8d-e498dde95ea6
+status: experimental
+description: 사내가 아닌 인터넷 주소에서 NFS 공유 폴더 연결이 허용됐다. 공유 폴더가 외부에 그대로 열려 있어 자료가 유출될 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.collection
+- attack.t1039
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: rpc.mountd
+    message|contains: authenticated mount request from
+  filter_private:
+    message|re: request from (?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|127\.)
+  condition: sel and not filter_private
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

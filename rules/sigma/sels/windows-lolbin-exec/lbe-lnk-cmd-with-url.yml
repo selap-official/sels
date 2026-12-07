@@ -1,0 +1,45 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 바로가기(LNK)로 실행된 명령창이 인터넷 주소 사용
+id: 48d76053-796c-5445-ade2-4e5323106c5e
+status: experimental
+description: 탐색기에서 실행된 cmd 의 명령줄에 웹 주소와 다운로드·실행 도구가 함께 들어 있다. 악성 바로가기 파일이 클릭되자 외부에서
+  악성코드를 받아 오는 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1204.002
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \cmd.exe
+  - OriginalFileName: Cmd.Exe
+  sel_parent:
+    ParentImage|endswith: \explorer.exe
+  sel_url:
+    CommandLine|contains:
+    - http://
+    - https://
+    - \\\\
+  sel_tool:
+    CommandLine|contains:
+    - mshta
+    - curl
+    - certutil
+    - bitsadmin
+    - powershell
+    - msiexec
+    - rundll32
+    - regsvr32
+    - wscript
+    - cscript
+    - start /min
+    - start /b
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

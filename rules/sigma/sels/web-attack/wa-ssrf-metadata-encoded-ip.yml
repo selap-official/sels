@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 10진수·16진수로 바꾼 메타데이터 주소(SSRF 우회)
+id: 9d53d188-bac8-5667-a1cc-c2c398084a62
+status: experimental
+description: 169.254.169.254 를 2852039166, 0xa9fea9fe, 0251.0376... 같은 다른 숫자 표기로 바꿔
+  주소 차단을 피하는 SSRF 변형.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.credential_access
+- attack.t1552.005
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)(https?|gopher|dict)://(2852039166|0xa9fea9fe|0xa9\.0xfe\.0xa9\.0xfe|0251\.0376\.0251\.0376|169\.254\.43518|0251\.254\.169\.254|\[::ffff:a9fe:a9fe\]|\[::ffff:169\.254\.169\.254\])
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

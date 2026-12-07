@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SQL Server 가 PowerShell 을 실행 (xp_cmdshell 악용 의심)
+id: 99738e58-6351-5f31-bb57-59b0cadec337
+status: experimental
+description: sqlservr.exe 가 PowerShell 을 직접 띄우는 행위. 데이터베이스 계정을 탈취한 공격자가 xp_cmdshell
+  로 서버 명령을 실행하는 정황이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.t1505.001
+- attack.t1059
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel_par:
+    ParentImage|endswith: \sqlservr.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

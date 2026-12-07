@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 쿠버네티스 API 서버(6443) 접속이 허용됨
+id: d924725d-0355-5ee0-ba11-9a06257b8f73
+status: experimental
+description: 외부 주소가 쿠버네티스 API 서버에 접속했다. 클러스터 전체를 다룰 수 있는 관리 창구이므로 사내망·VPN 으로만 열어야
+  한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1133
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port: 6443
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and not src_internal and not blocked
+falsepositives:
+- CI/CD 서비스나 관리자 자택에서 직접 접속하는 구성
+level: medium
+license: SelS 자체 작성 규칙

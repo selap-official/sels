@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 네트워크 계층 서비스 공급자(Winsock LSP) 카탈로그 변경
+id: 3f75dc4d-1ed5-594b-8edc-cdbce08466ab
+status: experimental
+description: Winsock 카탈로그에 공급자 DLL 이 추가되면 모든 네트워크 통신 프로그램이 그 DLL 을 불러온다. 트래픽 가로채기·지속성에
+  악용되는 오래된 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Services\WinSock2\Parameters\Protocol_Catalog9\Catalog_Entries
+  filter_sys:
+    Image|endswith:
+    - \svchost.exe
+    - \netsh.exe
+    - \TiWorker.exe
+    - \msiexec.exe
+    - \setup.exe
+    - \SetupHost.exe
+  filter_pf:
+    Image|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

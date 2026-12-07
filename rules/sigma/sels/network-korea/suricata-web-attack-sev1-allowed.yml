@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 차단되지 않은 고위험 웹 공격 경보 (Suricata 위험도 1)
+id: a4cfd6aa-1123-5a12-ab6f-0bad6b2f0742
+status: experimental
+description: 웹 애플리케이션 공격 분류 중 위험도가 가장 높은(1) 경보가 차단되지 않고 통과했다. 웹 서버 로그에서 공격 성공 여부를
+  확인해야 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  product: suricata
+  category: ids
+detection:
+  sel:
+    event_type: alert
+    category: Web Application Attack
+    sev: 1
+  blocked:
+    ids_action: blocked
+  condition: sel and not blocked
+falsepositives:
+- 외부 취약점 점검 서비스
+level: medium
+license: SelS 자체 작성 규칙

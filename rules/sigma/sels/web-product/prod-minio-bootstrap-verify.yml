@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: MinIO 클러스터 bootstrap verify 요청 (CVE-2023-28432 대상)
+id: 4227e3aa-fc81-5f9e-9b4f-66b34e306a48
+status: experimental
+description: MinIO 의 /minio/bootstrap/v1/verify 는 CVE-2023-28432 로 관리자 비밀번호 등 환경 변수가
+  유출된 경로다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2023-28432
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /minio/bootstrap/
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

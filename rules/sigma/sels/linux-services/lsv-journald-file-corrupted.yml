@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 시스템 로그 파일(journal) 손상
+id: b978baac-c1ab-5405-a7cf-b74f05f6d6eb
+status: experimental
+description: journald 로그 파일이 손상되어 새 파일로 교체됐다. 갑작스러운 전원 차단일 수도 있지만, 로그 파일을 직접 조작한 흔적일
+  수도 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070.002
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: systemd-journald
+    message|contains: corrupted or uncleanly shut down
+  condition: sel
+falsepositives:
+- 정전·강제 재부팅
+level: low
+license: SelS 자체 작성 규칙

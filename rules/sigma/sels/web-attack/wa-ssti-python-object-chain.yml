@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: __class__.__mro__ 등 파이썬 객체 탐색을 이용한 템플릿 주입
+id: c7f6f77c-2e55-5ab9-95b8-bb402a3f6571
+status: experimental
+description: __class__, __mro__, __subclasses__, __globals__ 로 파이썬 내부 객체를 타고 올라가 os
+  모듈을 찾아 명령을 실행하려는 Jinja2 SSTI 공격.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: __(class|mro|subclasses|globals|builtins|base|bases|init|import)__
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

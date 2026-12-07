@@ -1,0 +1,46 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 원격제어 프로그램이 정상 설치 폴더가 아닌 곳에서 서비스로 등록됨
+id: 1445ceff-837a-5188-a7a8-7ac02b5222ec
+status: experimental
+description: AnyDesk·TeamViewer·RustDesk 등 원격제어 도구가 Program Files 가 아닌 경로(Temp·Public·AppData
+  등)의 실행 파일로 서비스 등록됐다. 공격자가 원격 접속을 유지하려고 몰래 설치한 경우가 많다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.persistence
+- attack.t1543.003
+- attack.command_and_control
+- attack.t1219
+logsource:
+  product: windows
+  service: system
+detection:
+  sel_eid:
+    EventID: 7045
+  sel_tool:
+  - ServiceName|contains:
+    - AnyDesk
+    - TeamViewer
+    - RustDesk
+    - ScreenConnect
+    - Splashtop
+    - RemoteView
+    - ezHelp
+  - ImagePath|contains:
+    - AnyDesk
+    - TeamViewer
+    - rustdesk
+    - ScreenConnect
+    - Splashtop
+    - RemoteView
+    - ezHelp
+  filter_pf:
+    ImagePath|contains:
+    - \Program Files\
+    - \Program Files (x86)\
+  condition: sel_eid and sel_tool and not filter_pf
+falsepositives:
+- 알려진 오탐 거의 없음
+level: high
+license: SelS 자체 작성 규칙

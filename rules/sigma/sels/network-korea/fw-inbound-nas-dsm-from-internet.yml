@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 NAS 관리 화면(5000/5001) 접속이 허용됨
+id: df976b92-30d9-5d22-b963-6eb25cce7fa2
+status: experimental
+description: 외부 주소가 NAS 관리 페이지 기본 포트(시놀로지 DSM 등)에 접속했다. 중소기업 NAS 를 노린 랜섬웨어가 이 관리 화면
+  취약점과 비밀번호 대입을 이용했다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.t1133
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port:
+    - 5000
+    - 5001
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and not src_internal and not blocked
+falsepositives:
+- 외근 직원이 NAS 를 인터넷으로 직접 쓰도록 연 경우 (QuickConnect·VPN 권장)
+level: medium
+license: SelS 자체 작성 규칙

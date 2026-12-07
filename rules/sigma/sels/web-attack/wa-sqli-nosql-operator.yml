@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: MongoDB 연산자($ne, $gt, $where)를 이용한 NoSQL 인젝션
+id: 0ddb81b8-a8aa-5272-96df-052e486a77d6
+status: experimental
+description: password[$ne]=x 처럼 파라미터에 MongoDB 연산자를 넣어 비밀번호 확인을 우회하거나 원하는 데이터를 조회하려는
+  시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)\[\s*\$(ne|gt|gte|lt|lte|regex|where|nin|in|exists|eq|or|expr)\s*\]|[?&]\$where=
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

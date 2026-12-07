@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: UNION SELECT 구문을 이용한 SQL 인젝션
+id: 29be9824-11f1-52bf-909d-9724c643aab2
+status: experimental
+description: 주소 파라미터에 UNION SELECT 를 붙여 다른 테이블의 데이터를 화면에 함께 끌어내려는 시도. 회원정보 같은 DB 내용이
+  그대로 유출될 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)\bunion(\s+|/\*.*?\*/)+(all(\s+|/\*.*?\*/)+|distinct\s+)?select(\s+|/\*.*?\*/)*(null|\d|@@|0x|char\s*\(|concat|group_concat|'|\"|\(|\*|version|database|user)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

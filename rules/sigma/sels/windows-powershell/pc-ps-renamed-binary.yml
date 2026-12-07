@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 이름을 바꾼 PowerShell 실행 파일
+id: a4657f1a-195f-5a1e-8240-91918b5f7ac8
+status: experimental
+description: 파일 원래 이름은 PowerShell 인데 다른 이름으로 실행된 경우. powershell.exe 이름 기반 감시를 피하려고
+  복사·이름 변경한 것이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1036.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  filter:
+    Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+    - \powershell_ise.exe
+  condition: sel and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

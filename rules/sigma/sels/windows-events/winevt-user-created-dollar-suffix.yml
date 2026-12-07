@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 이름이 $ 로 끝나는 사용자 계정 생성 (숨김 계정 의심)
+id: 79165f8c-c019-57b9-ac35-54554957df42
+status: experimental
+description: 이름 끝에 $ 를 붙여 컴퓨터 계정처럼 보이게 만든 사용자 계정이 생성됨. 'net user' 목록에 잘 보이지 않아 공격자가
+  뒷문 계정으로 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1136.001
+- attack.t1564.002
+- attack.defense_evasion
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4720
+    TargetUserName|endswith: $
+  condition: selection
+falsepositives:
+- 일부 오래된 마이그레이션 도구
+level: high
+license: SelS 자체 작성 규칙

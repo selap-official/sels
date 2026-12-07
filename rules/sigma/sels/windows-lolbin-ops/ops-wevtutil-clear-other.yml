@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: wevtutil 로 시스템·응용 프로그램 로그 삭제
+id: b9793ae2-4cb2-5d02-a063-a349749cb2ed
+status: experimental
+description: wevtutil cl 로 System 이나 Application 로그를 지웠다. 정상 관리에서는 드물고 흔적 지우기 목적일
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \wevtutil.exe
+  - OriginalFileName:
+    - wevtutil.exe
+  sel_cmd:
+    CommandLine|re|i: \s(cl|clear-log)\s+"?(system|application|setup)\b
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

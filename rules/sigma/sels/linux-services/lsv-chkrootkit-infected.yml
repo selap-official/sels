@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 루트킷 검사(chkrootkit)에서 감염 표시
+id: 4f32504b-c84d-5b0b-9fd7-a47ca97ae9b4
+status: experimental
+description: chkrootkit 가 시스템 명령이나 파일을 '감염(INFECTED)'으로 표시했다. 루트킷이나 바꿔치기된 프로그램이 있을
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1014
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: chkrootkit
+    message|re: INFECTED(?![a-z])
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

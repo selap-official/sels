@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인쇄 모니터(Print Monitors) DLL 등록
+id: d014594f-13a7-545e-a8a6-461290f25414
+status: experimental
+description: 인쇄 스풀러가 시작할 때 불러오는 모니터 DLL 이 새로 등록됐다. 스풀러는 시스템 권한이라 악성 DLL 을 높은 권한으로
+  실행하는 지속성 기법이 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.010
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Control\Print\Monitors\
+    TargetObject|endswith: \Driver
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  filter_pf:
+    Image|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  filter_drv:
+    Image|endswith:
+    - \drvinst.exe
+    - \PrintIsolationHost.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 프린터 드라이버 설치
+level: medium
+license: SelS 자체 작성 규칙

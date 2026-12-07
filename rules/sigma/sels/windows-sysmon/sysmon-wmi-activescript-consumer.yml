@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: WMI 영구 이벤트 구독 - 스크립트 실행 소비자(ActiveScriptEventConsumer) 생성
+id: ddd19e68-083f-5a0b-b86c-528851cc6c6d
+status: experimental
+description: 조건이 되면 VBScript/JScript 를 실행하는 WMI 소비자가 만들어졌다. 디스크에 파일 없이 스크립트를 숨겨 두는
+  지속성 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.persistence
+- attack.t1546.003
+logsource:
+  product: windows
+  category: wmi_event
+detection:
+  sel:
+    EventID: 20
+    Type: Script
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

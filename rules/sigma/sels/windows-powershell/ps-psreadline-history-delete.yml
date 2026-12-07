@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 명령 기록 파일(ConsoleHost_history) 삭제
+id: c3f7e183-e748-59eb-b5ff-9cd2662071e1
+status: experimental
+description: PSReadLine 이 저장하는 명령 기록 파일을 지우는 행위. 공격자가 자신이 입력한 명령을 숨기려 할 때 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070.003
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_del:
+    ScriptBlockText|re: (?i)\b(remove-item|del|rm|erase|clear-content|set-content)\b
+  sel_file:
+    ScriptBlockText|contains:
+    - ConsoleHost_history
+    - HistorySavePath
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

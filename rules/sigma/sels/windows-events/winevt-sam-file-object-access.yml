@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 일반 프로그램의 SAM(로컬 계정 암호) 파일 접근
+id: 8d7ddb14-a752-55ba-be34-e6d89569919f
+status: experimental
+description: 로컬 계정 암호 해시가 저장된 SAM 파일을 일반 프로그램이 읽었다. 섀도 복사본에서 SAM 을 빼내 암호를 푸는 공격(HiveNightmare
+  등)의 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1003.002
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4663
+    ObjectName|endswith: \config\SAM
+  filter_system:
+    ProcessName|endswith:
+    - \lsass.exe
+    - \svchost.exe
+    - \services.exe
+    - \VSSVC.exe
+    - \wbengine.exe
+  filter_kernel:
+    ProcessName:
+    - System
+    - Registry
+    - '-'
+  condition: selection and not filter_system and not filter_kernel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

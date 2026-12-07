@@ -1,0 +1,586 @@
+# Sysmon 드라이버 로드(6)·DLL 로드(7)·원격 스레드(8)·프로세스 접근(10)·이름 있는 파이프(17/18)·WMI 이벤트(19~21)
+area: windows-sysmon
+anchors:
+  userdirs: &userdirs ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', '\Downloads\', 'C:\PerfLogs\', '\AppData\Roaming\', '\$Recycle.Bin\']
+  scripthost_img: &scripthost_img ['\wscript.exe', '\cscript.exe', '\mshta.exe', '\rundll32.exe', '\regsvr32.exe']
+  office_img: &office_img ['\winword.exe', '\excel.exe', '\powerpnt.exe', '\outlook.exe', '\mspub.exe', '\msaccess.exe']
+defaults:
+  logsource: {product: windows, category: image_load}
+  tags: [attack.defense_evasion]
+rules:
+  # ---------------------------------------------------------------- 드라이버 로드 (Sysmon 6)
+  - key: sysmon-driver-unsigned-load
+    title: 서명되지 않은 커널 드라이버 로드
+    description: 디지털 서명이 없는 드라이버가 커널에 올라왔다. 정상 장치 드라이버는 대부분 서명돼 있어, 루트킷이나 보안 제품을 끄는 악성 드라이버일 가능성이 있다.
+    level: high
+    tags: [attack.privilege_escalation, attack.t1543.003, attack.t1014]
+    logsource: {product: windows, category: driver_load}
+    detection:
+      sel: {Signed: 'false'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 6, Channel: sysmon, Data: {ImageLoaded: 'C:\Windows\Temp\kd.sys', Signed: 'false', Signature: '', SignatureStatus: Unavailable}}
+      nomatch:
+        - win: {EventID: 6, Channel: sysmon, Data: {ImageLoaded: 'C:\Windows\System32\drivers\vendor.sys', Signed: 'true', Signature: 'Vendor Corporation', SignatureStatus: Valid}}
+
+  - key: sysmon-driver-load-from-user-folder
+    title: 임시·사용자 폴더에 있는 드라이버 로드
+    description: 드라이버 파일이 System32\drivers 가 아닌 임시·공용·AppData 폴더에서 커널에 올라왔다. 취약한 드라이버를 몰래 들여와 보안 제품을 끄는 공격(BYOVD)에서 흔하다.
+    level: high
+    tags: [attack.privilege_escalation, attack.t1068, attack.t1543.003]
+    logsource: {product: windows, category: driver_load}
+    detection:
+      sel: {ImageLoaded|contains: *userdirs}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 6, Channel: sysmon, Data: {ImageLoaded: 'C:\Users\kim\AppData\Local\Temp\RTCore64.sys', Signed: 'true', Signature: 'Micro-Star Int''l Co. Ltd.', SignatureStatus: Valid}}
+      nomatch:
+        - win: {EventID: 6, Channel: sysmon, Data: {ImageLoaded: 'C:\Windows\System32\drivers\RTCore64.sys', Signed: 'true', Signature: 'Micro-Star Int''l Co. Ltd.', SignatureStatus: Valid}}
+
+  - key: sysmon-driver-known-vulnerable-name
+    title: 공격에 자주 악용되는 취약 드라이버 이름의 드라이버 로드
+    description: 보안 제품을 끄거나 커널 권한을 얻는 데 자주 악용된 것으로 공개된 취약 드라이버 이름(RTCore64, gdrv, dbutil 등)이 로드됐다. 정상 하드웨어 도구일 수도 있지만 반드시 확인해야 한다.
+    level: high
+    tags: [attack.privilege_escalation, attack.t1068]
+    falsepositives: [그래픽카드 오버클럭·메인보드 관리 도구]
+    logsource: {product: windows, category: driver_load}
+    detection:
+      sel: {ImageLoaded|endswith: ['\RTCore64.sys', '\RTCore32.sys', '\gdrv.sys', '\dbutil_2_3.sys', '\dbutildrv2.sys', '\AsIO.sys', '\AsIO2.sys', '\AsIO3.sys', '\iqvw64e.sys', '\kprocesshacker.sys', '\mhyprot2.sys', '\mhyprot3.sys', '\capcom.sys', '\GLCKIO2.sys', '\EneIo64.sys', '\atillk64.sys', '\ene.sys', '\zamguard64.sys', '\zam64.sys', '\aswArPot.sys', '\TrueSight.sys', '\viragt64.sys', '\PROCEXP152.sys', '\gmer64.sys', '\HW.sys', '\ProcObsrvesx.sys']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 6, Channel: sysmon, Data: {ImageLoaded: 'C:\Windows\System32\drivers\gdrv.sys', Signed: 'true', Signature: 'Giga-Byte Technology', SignatureStatus: Valid}}
+      nomatch:
+        - win: {EventID: 6, Channel: sysmon, Data: {ImageLoaded: 'C:\Windows\System32\drivers\gpuenergydrv.sys', Signed: 'true', Signature: 'Microsoft Windows', SignatureStatus: Valid}}
+
+  - key: sysmon-driver-winring0-load
+    title: 하드웨어 직접 접근 드라이버(WinRing0) 로드
+    description: WinRing0 는 하드웨어 모니터링 도구가 쓰는 드라이버지만 채굴 악성코드도 CPU 성능을 끌어올리려고 함께 설치한다. 출처를 알 수 없는 경우 채굴 악성코드를 의심한다.
+    level: medium
+    tags: [attack.impact, attack.t1496]
+    falsepositives: [하드웨어 온도·팬 모니터링 프로그램]
+    logsource: {product: windows, category: driver_load}
+    detection:
+      sel: {ImageLoaded|endswith: ['\WinRing0x64.sys', '\WinRing0.sys']}
+      filter_pf: {ImageLoaded|startswith: ['C:\Program Files\', 'C:\Program Files (x86)\']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 6, Channel: sysmon, Data: {ImageLoaded: 'C:\Windows\Temp\WinRing0x64.sys', Signed: 'true', Signature: 'Noriyuki MIYAZAKI', SignatureStatus: Expired}}
+      nomatch:
+        - win: {EventID: 6, Channel: sysmon, Data: {ImageLoaded: 'C:\Program Files\HWMonitor\WinRing0x64.sys', Signed: 'true', Signature: 'Noriyuki MIYAZAKI', SignatureStatus: Expired}}
+
+  - key: sysmon-driver-revoked-signature
+    title: 인증서가 폐기된 드라이버 로드
+    description: 서명 인증서가 폐기(Revoked)된 드라이버가 로드됐다. 유출된 인증서로 서명된 악성 드라이버나 문제가 알려진 오래된 드라이버일 수 있다.
+    level: medium
+    tags: [attack.t1553.002, attack.t1014]
+    logsource: {product: windows, category: driver_load}
+    detection:
+      sel: {SignatureStatus: Revoked}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 6, Channel: sysmon, Data: {ImageLoaded: 'C:\Windows\System32\drivers\x.sys', Signed: 'true', Signature: 'Some Vendor', SignatureStatus: Revoked}}
+      nomatch:
+        - win: {EventID: 6, Channel: sysmon, Data: {ImageLoaded: 'C:\Windows\System32\drivers\x.sys', Signed: 'true', Signature: 'Some Vendor', SignatureStatus: Valid}}
+
+  # ---------------------------------------------------------------- DLL 로드 (Sysmon 7)
+  - key: sysmon-image-comsvcs-by-rundll32
+    title: rundll32 가 comsvcs.dll 로드(MiniDump 로 메모리 덤프 의심)
+    description: rundll32 가 comsvcs.dll 을 불러왔다. 이 DLL 의 MiniDump 기능은 lsass 메모리를 파일로 저장해 비밀번호를 빼내는 데 자주 악용된다.
+    level: high
+    tags: [attack.credential_access, attack.t1003.001, attack.t1218.011]
+    detection:
+      sel: {Image|endswith: '\rundll32.exe', ImageLoaded|endswith: '\comsvcs.dll'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Windows\System32\rundll32.exe', ImageLoaded: 'C:\Windows\System32\comsvcs.dll', Signed: 'true', Signature: 'Microsoft Windows'}}
+      nomatch:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Windows\System32\dllhost.exe', ImageLoaded: 'C:\Windows\System32\comsvcs.dll', Signed: 'true', Signature: 'Microsoft Windows'}}
+
+  - key: sysmon-image-dbghelp-by-script-office
+    title: 스크립트 실행기·Office 가 메모리 덤프용 DLL(dbghelp·dbgcore) 로드
+    description: wscript·mshta·rundll32·Office 같은 프로그램이 메모리 덤프 기능 DLL 을 불러왔다. 이 프로그램들이 덤프를 만들 일은 거의 없어 자격 증명 덤프 시도를 의심한다.
+    level: medium
+    tags: [attack.credential_access, attack.t1003.001]
+    detection:
+      sel_dll: {ImageLoaded|endswith: ['\dbghelp.dll', '\dbgcore.dll']}
+      sel_img:
+        - Image|endswith: *scripthost_img
+        - Image|endswith: *office_img
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Windows\System32\mshta.exe', ImageLoaded: 'C:\Windows\System32\dbghelp.dll', Signed: 'true'}}
+      nomatch:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Program Files\Microsoft Visual Studio\2022\Common7\IDE\devenv.exe', ImageLoaded: 'C:\Windows\System32\dbghelp.dll', Signed: 'true'}}
+
+  - key: sysmon-image-dbghelp-by-user-folder-image
+    title: 임시·공용 폴더 프로그램이 메모리 덤프용 DLL(dbgcore) 로드
+    description: 임시·다운로드·공용 폴더에서 실행된 프로그램이 dbgcore.dll 을 불러왔다. procdump 류 덤프 도구나 자격 증명 탈취 도구가 lsass 를 덤프할 때 나타난다.
+    level: medium
+    tags: [attack.credential_access, attack.t1003.001]
+    detection:
+      sel: {ImageLoaded|endswith: '\dbgcore.dll', Image|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', '\Downloads\', 'C:\PerfLogs\']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Users\Public\pd.exe', ImageLoaded: 'C:\Windows\System32\dbgcore.dll', Signed: 'true'}}
+      nomatch:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WerFault.exe', ImageLoaded: 'C:\Windows\System32\dbgcore.dll', Signed: 'true'}}
+
+  - key: sysmon-image-vaultcli-unusual
+    title: 스크립트 실행기·임시 폴더 프로그램이 자격 증명 보관소 DLL(vaultcli) 로드
+    description: Windows 자격 증명 보관소에 접근하는 vaultcli.dll 을 스크립트 실행기나 임시·공용 폴더 프로그램이 불러왔다. 저장된 웹·네트워크 비밀번호를 빼내는 정보 탈취 악성코드의 특징이다.
+    level: medium
+    tags: [attack.credential_access, attack.t1555.004]
+    detection:
+      sel_dll: {ImageLoaded|endswith: '\vaultcli.dll'}
+      sel_img:
+        - Image|endswith: ['\wscript.exe', '\cscript.exe', '\mshta.exe', '\rundll32.exe', '\regsvr32.exe', '\powershell.exe', '\pwsh.exe']
+        - Image|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', '\Downloads\', 'C:\PerfLogs\']
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Local\Temp\st.exe', ImageLoaded: 'C:\Windows\System32\vaultcli.dll', Signed: 'true'}}
+      nomatch:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Windows\explorer.exe', ImageLoaded: 'C:\Windows\System32\vaultcli.dll', Signed: 'true'}}
+
+  - key: sysmon-image-samlib-by-script-office
+    title: 스크립트 실행기·Office 가 계정 관리 DLL(samlib) 로드
+    description: 로컬 계정 정보를 다루는 samlib.dll 을 스크립트 실행기나 Office 가 불러왔다. 계정 목록 수집이나 계정 생성 같은 정찰·지속성 행위일 수 있다.
+    level: medium
+    tags: [attack.discovery, attack.t1087.001]
+    detection:
+      sel_dll: {ImageLoaded|endswith: '\samlib.dll'}
+      sel_img:
+        - Image|endswith: ['\wscript.exe', '\cscript.exe', '\mshta.exe', '\regsvr32.exe']
+        - Image|endswith: *office_img
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE', ImageLoaded: 'C:\Windows\System32\samlib.dll', Signed: 'true'}}
+      nomatch:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Windows\System32\lsass.exe', ImageLoaded: 'C:\Windows\System32\samlib.dll', Signed: 'true'}}
+
+  - key: sysmon-image-powershell-engine-unusual-host
+    title: PowerShell 이 아닌 프로그램이 PowerShell 엔진 DLL 로드(숨은 PowerShell)
+    description: powershell.exe 없이 PowerShell 엔진(System.Management.Automation)을 직접 불러 쓰는 프로그램이 나타났다. 'PowerShell 실행 차단'을 우회하는 공격 도구의 특징이다.
+    level: medium
+    tags: [attack.execution, attack.t1059.001]
+    falsepositives: [PowerShell 을 내장한 관리 도구]
+    detection:
+      sel: {ImageLoaded|contains: ['\System.Management.Automation.dll', '\System.Management.Automation.ni.dll']}
+      filter_ps: {Image|endswith: ['\powershell.exe', '\pwsh.exe', '\powershell_ise.exe', '\wsmprovhost.exe', '\sdiagnhost.exe', '\ServerManager.exe', '\mmc.exe', '\WmiPrvSE.exe', '\svchost.exe', '\devenv.exe', '\Code.exe', '\msiexec.exe', '\SecurityHealthService.exe', '\MsMpEng.exe']}
+      filter_pf: {Image|startswith: ['C:\Program Files\', 'C:\Program Files (x86)\']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\InstallUtil.exe', ImageLoaded: 'C:\Windows\assembly\NativeImages_v4.0.30319_64\System.Manageme#\a1b2\System.Management.Automation.ni.dll'}}
+      nomatch:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', ImageLoaded: 'C:\Windows\assembly\NativeImages_v4.0.30319_64\System.Manageme#\a1b2\System.Management.Automation.ni.dll'}}
+
+  - key: sysmon-image-clr-by-script-host
+    title: 스크립트 실행기(wscript·cscript·mshta)가 .NET 런타임 로드
+    description: VBS·JS·HTA 스크립트 실행기가 .NET 실행 엔진(clr.dll)을 불러왔다. 스크립트 안에 숨긴 .NET 악성코드를 메모리에서 바로 실행하는 기법(DotNetToJScript 류)의 특징이다.
+    level: high
+    tags: [attack.execution, attack.t1059.007, attack.t1620]
+    detection:
+      sel: {Image|endswith: ['\wscript.exe', '\cscript.exe', '\mshta.exe'], ImageLoaded|endswith: ['\clr.dll', '\mscoree.dll', '\mscorlib.ni.dll']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wscript.exe', ImageLoaded: 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\clr.dll', Signed: 'true'}}
+      nomatch:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wscript.exe', ImageLoaded: 'C:\Windows\System32\vbscript.dll', Signed: 'true'}}
+
+  - key: sysmon-image-amsi-dll-outside-system
+    title: 시스템 폴더가 아닌 곳의 amsi.dll 로드(AMSI 우회 DLL 바꿔치기)
+    description: 악성 스크립트 검사 기능의 amsi.dll 이 System32 가 아닌 위치에서 로드됐다. 가짜 amsi.dll 을 프로그램 옆에 두어 검사를 무력화하는 기법이다.
+    level: high
+    tags: [attack.t1562.001, attack.t1574.001]
+    detection:
+      sel: {ImageLoaded|endswith: '\amsi.dll'}
+      filter_sys: {ImageLoaded|startswith: ['C:\Windows\System32\', 'C:\Windows\SysWOW64\', 'C:\Windows\WinSxS\']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Local\Temp\ps\powershell.exe', ImageLoaded: 'C:\Users\kim\AppData\Local\Temp\ps\amsi.dll', Signed: 'false'}}
+      nomatch:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', ImageLoaded: 'C:\Windows\System32\amsi.dll', Signed: 'true'}}
+
+  - key: sysmon-image-system-dll-name-from-user-folder
+    title: Windows 시스템 DLL 이름의 파일을 임시·공용 폴더에서 로드(DLL 사이드로딩)
+    description: version.dll·dbghelp.dll·wininet.dll 같은 Windows 시스템 DLL 과 같은 이름의 파일이 임시·다운로드·공용 폴더에서 로드됐다. 정상 프로그램이 악성 DLL 을 대신 불러오게 하는 사이드로딩 공격이다.
+    level: high
+    tags: [attack.t1574.002]
+    detection:
+      sel_name: {ImageLoaded|endswith: ['\version.dll', '\dbghelp.dll', '\wininet.dll', '\winhttp.dll', '\userenv.dll', '\cryptbase.dll', '\dwmapi.dll', '\uxtheme.dll', '\wtsapi32.dll', '\netapi32.dll', '\secur32.dll', '\dbgcore.dll', '\winmm.dll', '\iphlpapi.dll', '\profapi.dll', '\mpclient.dll', '\wbemcomn.dll', '\propsys.dll']}
+      sel_dir: {ImageLoaded|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', '\Downloads\', 'C:\PerfLogs\', '\$Recycle.Bin\']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Users\kim\Downloads\setup\Teams.exe', ImageLoaded: 'C:\Users\kim\Downloads\setup\version.dll', Signed: 'false'}}
+      nomatch:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Users\kim\Downloads\setup\Teams.exe', ImageLoaded: 'C:\Windows\System32\version.dll', Signed: 'true'}}
+
+  - key: sysmon-image-unsigned-dll-in-lsass
+    title: lsass(로그인 정보 프로세스)에 서명되지 않은 DLL 로드
+    description: 비밀번호를 다루는 lsass 에 서명이 없는 DLL 이 로드됐다. 비밀번호를 가로채는 악성 보안 패키지·필터 DLL 이 심어졌을 가능성이 있다.
+    level: high
+    tags: [attack.credential_access, attack.t1547.005, attack.t1556]
+    detection:
+      sel: {Image|endswith: '\lsass.exe', Signed: 'false'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Windows\System32\lsass.exe', ImageLoaded: 'C:\Windows\System32\mimilib.dll', Signed: 'false', Signature: ''}}
+      nomatch:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Windows\System32\lsass.exe', ImageLoaded: 'C:\Windows\System32\kerberos.dll', Signed: 'true', Signature: 'Microsoft Windows'}}
+
+  - key: sysmon-image-office-loads-taskschd-wmi
+    title: Office 프로그램이 예약 작업·WMI 조작 DLL 로드
+    description: Word·Excel 이 예약 작업(taskschd.dll)이나 WMI 실행(wbemdisp.dll) DLL 을 불러왔다. 악성 매크로가 예약 작업을 만들거나 WMI 로 프로그램을 실행하려는 모습이다.
+    level: medium
+    tags: [attack.execution, attack.t1053.005, attack.t1047]
+    detection:
+      sel: {Image|endswith: ['\winword.exe', '\excel.exe', '\powerpnt.exe', '\mspub.exe'], ImageLoaded|endswith: ['\taskschd.dll', '\wbemdisp.dll']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE', ImageLoaded: 'C:\Windows\System32\wbem\wbemdisp.dll', Signed: 'true'}}
+      nomatch:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE', ImageLoaded: 'C:\Windows\System32\msxml6.dll', Signed: 'true'}}
+
+  - key: sysmon-image-dll-from-public-perflogs
+    title: 공용·PerfLogs·휴지통 폴더의 DLL 로드
+    description: C:\Users\Public, C:\PerfLogs, 휴지통 폴더에 있는 DLL 이 프로그램에 로드됐다. 공격자가 악성 DLL 을 숨겨 두고 실행하는 전형적인 위치이다.
+    level: high
+    tags: [attack.t1574, attack.t1218.011]
+    detection:
+      sel: {ImageLoaded|contains: ['C:\Users\Public\', 'C:\PerfLogs\', '\$Recycle.Bin\', 'C:\Windows\Tasks\']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Windows\System32\rundll32.exe', ImageLoaded: 'C:\Users\Public\data.dll', Signed: 'false'}}
+      nomatch:
+        - win: {EventID: 7, Channel: sysmon, Data: {Image: 'C:\Windows\System32\rundll32.exe', ImageLoaded: 'C:\Windows\System32\shell32.dll', Signed: 'true'}}
+
+  # ---------------------------------------------------------------- 프로세스 접근 (Sysmon 10)
+  - key: sysmon-access-lsass-memory-read
+    title: 보안 도구가 아닌 프로그램이 lsass 메모리 읽기 권한으로 접근
+    description: lsass 프로세스에 메모리를 읽을 수 있는 권한(0x1010, 0x1410, 0x1FFFFF 등)으로 접근했다. mimikatz 같은 도구가 비밀번호·해시를 빼낼 때의 전형적인 접근 방식이다.
+    level: high
+    tags: [attack.credential_access, attack.t1003.001]
+    logsource: {product: windows, category: process_access}
+    detection:
+      sel: {TargetImage|endswith: '\lsass.exe', GrantedAccess: ['0x1010', '0x1410', '0x1fffff', '0x1FFFFF', '0x1438', '0x143a', '0x143A', '0x1418', '0x1038', '0x1438']}
+      filter_sys: {SourceImage|startswith: ['C:\Windows\System32\', 'C:\Windows\SysWOW64\'], SourceImage|endswith: ['\svchost.exe', '\wininit.exe', '\csrss.exe', '\services.exe', '\lsm.exe', '\wmiprvse.exe', '\MRT.exe', '\taskmgr.exe', '\WerFault.exe', '\smss.exe', '\wbem\WmiPrvSE.exe', '\vmtoolsd.exe']}
+      filter_defender: {SourceImage|startswith: ['C:\ProgramData\Microsoft\Windows Defender\Platform\', 'C:\Program Files\Windows Defender\']}
+      filter_pf: {SourceImage|startswith: ['C:\Program Files\', 'C:\Program Files (x86)\']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 10, Channel: sysmon, Data: {SourceImage: 'C:\Users\kim\Downloads\m64.exe', TargetImage: 'C:\Windows\system32\lsass.exe', GrantedAccess: '0x1010', CallTrace: 'C:\Windows\SYSTEM32\ntdll.dll+9d204|C:\Windows\System32\KERNELBASE.dll+2c13e'}}
+      nomatch:
+        - win: {EventID: 10, Channel: sysmon, Data: {SourceImage: 'C:\Windows\system32\svchost.exe', TargetImage: 'C:\Windows\system32\lsass.exe', GrantedAccess: '0x1410', CallTrace: 'C:\Windows\SYSTEM32\ntdll.dll+9d204'}}
+
+  - key: sysmon-access-lsass-minidump-calltrace
+    title: 메모리 덤프 함수(dbghelp·dbgcore)를 통한 lsass 접근
+    description: lsass 에 접근한 호출 경로에 메모리 덤프 DLL(dbghelp/dbgcore)이 들어 있다. lsass 를 파일로 덤프해 비밀번호를 빼내는 공격의 강한 증거이다.
+    level: high
+    tags: [attack.credential_access, attack.t1003.001]
+    logsource: {product: windows, category: process_access}
+    detection:
+      sel: {TargetImage|endswith: '\lsass.exe', CallTrace|contains: ['dbghelp.dll', 'dbgcore.dll']}
+      filter_wer: {SourceImage|endswith: ['\WerFault.exe', '\WerFaultSecure.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 10, Channel: sysmon, Data: {SourceImage: 'C:\Windows\System32\rundll32.exe', TargetImage: 'C:\Windows\system32\lsass.exe', GrantedAccess: '0x1fffff', CallTrace: 'C:\Windows\SYSTEM32\ntdll.dll+9d204|C:\Windows\SYSTEM32\dbgcore.DLL+6dce|C:\Windows\System32\comsvcs.dll+3c4e2'}}
+      nomatch:
+        - win: {EventID: 10, Channel: sysmon, Data: {SourceImage: 'C:\Windows\System32\WerFault.exe', TargetImage: 'C:\Windows\system32\lsass.exe', GrantedAccess: '0x1fffff', CallTrace: 'C:\Windows\SYSTEM32\ntdll.dll+9d204|C:\Windows\SYSTEM32\dbgcore.DLL+6dce'}}
+
+  - key: sysmon-access-lsass-unknown-calltrace
+    title: 출처를 알 수 없는 메모리 코드에서 lsass 접근
+    description: lsass 에 접근한 호출 경로에 파일로 존재하지 않는 메모리 영역(UNKNOWN)이 들어 있다. 메모리에 주입된 셸코드나 공격 도구가 비밀번호를 빼내려는 모습이다.
+    level: high
+    tags: [attack.credential_access, attack.t1003.001, attack.t1055]
+    logsource: {product: windows, category: process_access}
+    detection:
+      sel: {TargetImage|endswith: '\lsass.exe', CallTrace|contains: 'UNKNOWN('}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 10, Channel: sysmon, Data: {SourceImage: 'C:\Windows\System32\rundll32.exe', TargetImage: 'C:\Windows\system32\lsass.exe', GrantedAccess: '0x1410', CallTrace: 'C:\Windows\SYSTEM32\ntdll.dll+9d204|UNKNOWN(00000000025A1B2C)'}}
+      nomatch:
+        - win: {EventID: 10, Channel: sysmon, Data: {SourceImage: 'C:\Windows\System32\rundll32.exe', TargetImage: 'C:\Windows\system32\lsass.exe', GrantedAccess: '0x1000', CallTrace: 'C:\Windows\SYSTEM32\ntdll.dll+9d204|C:\Windows\System32\KERNELBASE.dll+2c13e'}}
+
+  - key: sysmon-access-lsass-from-script-or-user-folder
+    title: 스크립트 실행기·임시 폴더 프로그램이 lsass 프로세스에 접근
+    description: PowerShell·rundll32·스크립트 실행기나 임시·공용 폴더 프로그램이 lsass 를 열었다. 이런 프로그램이 lsass 에 접근할 정상 이유는 거의 없다.
+    level: high
+    tags: [attack.credential_access, attack.t1003.001]
+    logsource: {product: windows, category: process_access}
+    detection:
+      sel_target: {TargetImage|endswith: '\lsass.exe'}
+      sel_src:
+        - SourceImage|endswith: ['\powershell.exe', '\pwsh.exe', '\rundll32.exe', '\regsvr32.exe', '\wscript.exe', '\cscript.exe', '\mshta.exe', '\cmd.exe', '\msbuild.exe', '\InstallUtil.exe']
+        - SourceImage|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', '\Downloads\', 'C:\PerfLogs\', '\$Recycle.Bin\']
+      filter_low: {GrantedAccess: ['0x1000', '0x100000', '0x101000']}
+      condition: all of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 10, Channel: sysmon, Data: {SourceImage: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', TargetImage: 'C:\Windows\system32\lsass.exe', GrantedAccess: '0x1410', CallTrace: 'C:\Windows\SYSTEM32\ntdll.dll+9d204'}}
+      nomatch:
+        - win: {EventID: 10, Channel: sysmon, Data: {SourceImage: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', TargetImage: 'C:\Windows\system32\lsass.exe', GrantedAccess: '0x1000', CallTrace: 'C:\Windows\SYSTEM32\ntdll.dll+9d204'}}
+
+  - key: sysmon-access-office-script-full-access
+    title: Office·스크립트 실행기가 다른 프로세스를 메모리 쓰기 권한으로 열기
+    description: Word·Excel·wscript 등이 다른 프로세스를 메모리 쓰기·스레드 생성이 가능한 권한으로 열었다. 악성 매크로·스크립트가 다른 프로세스에 코드를 주입하는 준비 단계이다.
+    level: medium
+    tags: [attack.t1055]
+    logsource: {product: windows, category: process_access}
+    detection:
+      sel_src:
+        - SourceImage|endswith: *office_img
+        - SourceImage|endswith: ['\wscript.exe', '\cscript.exe', '\mshta.exe']
+      sel_access: {GrantedAccess: ['0x1fffff', '0x1FFFFF', '0x1f3fff', '0x1F3FFF', '0x143a', '0x143A', '0x1f0fff', '0x1F0FFF', '0x47a', '0x2a', '0x3a']}
+      filter_self: {TargetImage|endswith: ['\splwow64.exe', '\WerFault.exe', '\conhost.exe']}
+      condition: all of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 10, Channel: sysmon, Data: {SourceImage: 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE', TargetImage: 'C:\Windows\System32\rundll32.exe', GrantedAccess: '0x1fffff', CallTrace: 'C:\Windows\SYSTEM32\ntdll.dll+9d204|C:\Program Files\Common Files\Microsoft Shared\VBA\VBA7.1\VBE7.DLL+1a2b'}}
+      nomatch:
+        - win: {EventID: 10, Channel: sysmon, Data: {SourceImage: 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE', TargetImage: 'C:\Windows\splwow64.exe', GrantedAccess: '0x1fffff', CallTrace: 'C:\Windows\SYSTEM32\ntdll.dll+9d204'}}
+
+  # ---------------------------------------------------------------- 원격 스레드 (Sysmon 8)
+  - key: sysmon-thread-user-folder-into-system-process
+    title: 임시·사용자 폴더 프로그램이 탐색기·lsass·svchost 에 원격 스레드 생성
+    description: 임시·다운로드·공용·AppData 폴더에서 실행된 프로그램이 explorer·lsass·svchost·winlogon 안에 실행 흐름을 만들었다. 악성코드가 정상 시스템 프로세스에 숨어드는 코드 주입이다.
+    level: high
+    tags: [attack.t1055.003]
+    logsource: {product: windows, category: create_remote_thread}
+    detection:
+      sel_src: {SourceImage|contains: *userdirs}
+      sel_dst: {TargetImage|endswith: ['\explorer.exe', '\lsass.exe', '\svchost.exe', '\winlogon.exe', '\services.exe', '\spoolsv.exe', '\dllhost.exe', '\RuntimeBroker.exe']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 8, Channel: sysmon, Data: {SourceImage: 'C:\Users\kim\AppData\Local\Temp\inj.exe', TargetImage: 'C:\Windows\explorer.exe', StartAddress: '0x00000000034A0000', StartModule: '', StartFunction: ''}}
+      nomatch:
+        - win: {EventID: 8, Channel: sysmon, Data: {SourceImage: 'C:\Program Files\Vendor\hooker.exe', TargetImage: 'C:\Windows\explorer.exe', StartAddress: '0x00007FFC12340000', StartModule: 'C:\Windows\System32\kernel32.dll', StartFunction: 'LoadLibraryW'}}
+
+  - key: sysmon-thread-into-lsass
+    title: lsass(로그인 정보 프로세스)에 원격 스레드 생성
+    description: 다른 프로그램이 lsass 안에서 실행 흐름을 만들었다. 비밀번호를 가로채거나 lsass 권한을 이용하려는 코드 주입이며 정상적으로는 거의 일어나지 않는다.
+    level: high
+    tags: [attack.credential_access, attack.t1055, attack.t1003.001]
+    logsource: {product: windows, category: create_remote_thread}
+    detection:
+      sel: {TargetImage|endswith: '\lsass.exe'}
+      filter_sys: {SourceImage|endswith: ['\csrss.exe', '\wininit.exe', '\services.exe', '\smss.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 8, Channel: sysmon, Data: {SourceImage: 'C:\Windows\System32\rundll32.exe', TargetImage: 'C:\Windows\System32\lsass.exe', StartAddress: '0x0000000001230000', StartModule: '', StartFunction: ''}}
+      nomatch:
+        - win: {EventID: 8, Channel: sysmon, Data: {SourceImage: 'C:\Windows\System32\csrss.exe', TargetImage: 'C:\Windows\System32\lsass.exe', StartAddress: '0x00007FFC22220000', StartModule: 'C:\Windows\System32\kernel32.dll', StartFunction: 'CtrlRoutine'}}
+
+  - key: sysmon-thread-from-script-host
+    title: PowerShell·스크립트 실행기가 다른 프로세스에 원격 스레드 생성
+    description: PowerShell·wscript·mshta·rundll32 가 다른 프로세스 안에서 실행 흐름을 만들었다. 메모리에서 바로 셸코드를 주입하는 공격 스크립트의 전형적인 동작이다.
+    level: high
+    tags: [attack.t1055, attack.t1059.001]
+    logsource: {product: windows, category: create_remote_thread}
+    detection:
+      sel: {SourceImage|endswith: ['\powershell.exe', '\pwsh.exe', '\wscript.exe', '\cscript.exe', '\mshta.exe', '\rundll32.exe', '\regsvr32.exe', '\msbuild.exe', '\InstallUtil.exe']}
+      filter_conhost: {TargetImage|endswith: '\conhost.exe'}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 8, Channel: sysmon, Data: {SourceImage: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', TargetImage: 'C:\Windows\System32\notepad.exe', StartAddress: '0x0000020A11110000', StartModule: '', StartFunction: ''}}
+      nomatch:
+        - win: {EventID: 8, Channel: sysmon, Data: {SourceImage: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', TargetImage: 'C:\Windows\System32\conhost.exe', StartAddress: '0x00007FFC22220000', StartModule: 'C:\Windows\System32\kernel32.dll', StartFunction: 'CtrlRoutine'}}
+
+  - key: sysmon-thread-loadlibrary-from-user-folder
+    title: 임시·사용자 폴더 프로그램이 LoadLibrary 로 다른 프로세스에 DLL 주입
+    description: 원격 스레드의 시작 함수가 LoadLibrary 이고 주입한 쪽이 임시·사용자 폴더 프로그램이다. 다른 프로세스에 악성 DLL 을 강제로 불러오게 하는 고전적인 DLL 주입 기법이다.
+    level: high
+    tags: [attack.t1055.001]
+    logsource: {product: windows, category: create_remote_thread}
+    detection:
+      sel_fn: {StartFunction|startswith: 'LoadLibrary'}
+      sel_src: {SourceImage|contains: ['\AppData\', '\Temp\', '\Users\Public\', '\Downloads\', 'C:\PerfLogs\', '\ProgramData\']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 8, Channel: sysmon, Data: {SourceImage: 'C:\ProgramData\x\inj.exe', TargetImage: 'C:\Program Files\Google\Chrome\Application\chrome.exe', StartAddress: '0x00007FFC12340000', StartModule: 'C:\Windows\System32\KERNEL32.DLL', StartFunction: 'LoadLibraryA'}}
+      nomatch:
+        - win: {EventID: 8, Channel: sysmon, Data: {SourceImage: 'C:\Program Files\Vendor\agent.exe', TargetImage: 'C:\Program Files\Google\Chrome\Application\chrome.exe', StartAddress: '0x00007FFC12340000', StartModule: 'C:\Windows\System32\KERNEL32.DLL', StartFunction: 'LoadLibraryA'}}
+
+  # ---------------------------------------------------------------- 이름 있는 파이프 (Sysmon 17/18)
+  - key: sysmon-pipe-c2-framework-default
+    title: 공격 프레임워크 기본 이름 형태의 파이프 생성
+    description: 상용·공개 공격 프레임워크가 기본 설정에서 쓰는 것으로 널리 알려진 파이프 이름(MSSE-…-server, msagent_, postex_, status_ 등)이 생성됐다. 침투 도구가 PC 에서 동작 중일 가능성이 크다.
+    level: high
+    tags: [attack.command_and_control, attack.t1071, attack.t1570]
+    logsource: {product: windows, category: pipe_created}
+    detection:
+      sel:
+        - PipeName|re: '^\\MSSE-\d+-server$'
+        - PipeName|startswith: ['\msagent_', '\postex_', '\postex_ssh_', '\status_']
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 17, Channel: sysmon, Data: {EventType: CreatePipe, PipeName: '\MSSE-1234-server', Image: 'C:\Windows\System32\rundll32.exe'}}
+      nomatch:
+        - win: {EventID: 17, Channel: sysmon, Data: {EventType: CreatePipe, PipeName: '\mojo.1234.5678.123456789', Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe'}}
+
+  - key: sysmon-pipe-psexec-service
+    title: 원격 명령 실행 도구(PsExec) 서비스 파이프 생성
+    description: PsExec 의 원격 서비스(PSEXESVC)가 쓰는 파이프가 생성됐다. 관리자가 쓰기도 하지만 공격자가 다른 PC 로 퍼질 때 가장 흔히 쓰는 도구이므로 확인이 필요하다.
+    level: medium
+    tags: [attack.lateral_movement, attack.t1569.002, attack.t1021.002]
+    falsepositives: [관리자의 PsExec 사용]
+    logsource: {product: windows, category: pipe_created}
+    detection:
+      sel: {PipeName|startswith: '\PSEXESVC'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 17, Channel: sysmon, Data: {EventType: CreatePipe, PipeName: '\PSEXESVC-WS01-1234-stdin', Image: 'C:\Windows\PSEXESVC.exe'}}
+      nomatch:
+        - win: {EventID: 17, Channel: sysmon, Data: {EventType: CreatePipe, PipeName: '\srvsvc', Image: 'C:\Windows\System32\svchost.exe'}}
+
+  - key: sysmon-pipe-psexec-clones
+    title: PsExec 복제 도구(RemCom·PAExec·CSExec) 파이프 생성
+    description: RemCom·PAExec·CSExec 처럼 PsExec 를 흉내 낸 원격 실행 도구의 파이프가 생성됐다. 공격 도구 모음(Impacket 등)이 이런 도구를 내장해 측면 이동에 쓴다.
+    level: high
+    tags: [attack.lateral_movement, attack.t1569.002, attack.t1021.002]
+    logsource: {product: windows, category: pipe_created}
+    detection:
+      sel: {PipeName|startswith: ['\RemCom_communicaton', '\RemCom_stdin', '\RemCom_stdout', '\RemCom_stderr', '\PAExec', '\csexecsvc', '\winexesvc']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 17, Channel: sysmon, Data: {EventType: CreatePipe, PipeName: '\RemCom_communicaton', Image: 'C:\Windows\abcd.exe'}}
+      nomatch:
+        - win: {EventID: 17, Channel: sysmon, Data: {EventType: CreatePipe, PipeName: '\RemoteHelpPipe', Image: 'C:\Program Files\Vendor\help.exe'}}
+
+  - key: sysmon-pipe-rundll32-created
+    title: 명령줄 없는 대리 프로세스(rundll32·dllhost 등)가 파이프 생성
+    description: rundll32·regsvr32·dllhost·werfault 가 이름 있는 파이프를 만들었다. 공격 프레임워크가 후속 작업을 이런 정상 프로세스에 주입해 실행하면서 통신용 파이프를 만드는 경우가 많다.
+    level: medium
+    tags: [attack.t1055, attack.t1218.011]
+    logsource: {product: windows, category: pipe_created}
+    detection:
+      sel: {Image|endswith: ['\rundll32.exe', '\regsvr32.exe', '\dllhost.exe', '\WerFault.exe', '\gpupdate.exe', '\searchprotocolhost.exe'], EventType: CreatePipe}
+      filter_known: {PipeName|startswith: ['\PSHost.', '\Winsock2\', '\mojo.', '\chrome.', '\crashpad_', '\LOCAL\', '\Anonymous']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 17, Channel: sysmon, Data: {EventType: CreatePipe, PipeName: '\win_svc_8812', Image: 'C:\Windows\System32\rundll32.exe'}}
+      nomatch:
+        - win: {EventID: 17, Channel: sysmon, Data: {EventType: CreatePipe, PipeName: '\Winsock2\CatalogChangeListener-1a2-0', Image: 'C:\Windows\System32\rundll32.exe'}}
+
+  - key: sysmon-pipe-powershell-in-unusual-host
+    title: PowerShell 이 아닌 프로세스가 PowerShell 호스트 파이프(PSHost) 생성
+    description: PowerShell 엔진은 실행될 때 'PSHost.…' 파이프를 만든다. powershell.exe 가 아닌 프로세스가 이 파이프를 만들었다면 다른 프로세스 안에서 몰래 PowerShell 을 실행 중이라는 뜻이다.
+    level: medium
+    tags: [attack.execution, attack.t1059.001]
+    falsepositives: [PowerShell 을 내장한 관리 도구]
+    logsource: {product: windows, category: pipe_created}
+    detection:
+      sel: {PipeName|startswith: '\PSHost.'}
+      filter_ps: {Image|endswith: ['\powershell.exe', '\pwsh.exe', '\powershell_ise.exe', '\wsmprovhost.exe', '\sdiagnhost.exe', '\ServerManager.exe', '\WmiPrvSE.exe', '\svchost.exe', '\mmc.exe', '\Code.exe', '\devenv.exe']}
+      filter_pf: {Image|startswith: ['C:\Program Files\', 'C:\Program Files (x86)\']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 17, Channel: sysmon, Data: {EventType: CreatePipe, PipeName: '\PSHost.133456789012345678.4321.DefaultAppDomain.rundll32', Image: 'C:\Windows\System32\rundll32.exe'}}
+      nomatch:
+        - win: {EventID: 17, Channel: sysmon, Data: {EventType: CreatePipe, PipeName: '\PSHost.133456789012345678.4321.DefaultAppDomain.powershell', Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'}}
+
+  # ---------------------------------------------------------------- WMI 이벤트 구독 (Sysmon 19~21)
+  - key: sysmon-wmi-commandline-consumer
+    title: WMI 영구 이벤트 구독 - 명령 실행 소비자(CommandLineEventConsumer) 생성
+    description: 특정 조건이 되면 명령을 실행하는 WMI 소비자가 만들어졌다. 파일 없이 재부팅 후에도 살아남는 지속성 기법으로 공격자들이 즐겨 쓴다.
+    level: high
+    tags: [attack.persistence, attack.t1546.003]
+    logsource: {product: windows, category: wmi_event}
+    detection:
+      sel: {EventID: 20, Type: 'Command Line'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 20, Channel: sysmon, Data: {EventType: WmiConsumerEvent, Operation: Created, User: 'CORP\admin', Name: '"Updater"', Type: 'Command Line', Destination: '"C:\Windows\System32\cmd.exe /c C:\ProgramData\u.exe"'}}
+      nomatch:
+        - win: {EventID: 20, Channel: sysmon, Data: {EventType: WmiConsumerEvent, Operation: Created, User: 'NT AUTHORITY\SYSTEM', Name: '"SCM Event Log Consumer"', Type: 'Log File', Destination: '"C:\Windows\Temp\scm.log"'}}
+
+  - key: sysmon-wmi-activescript-consumer
+    title: WMI 영구 이벤트 구독 - 스크립트 실행 소비자(ActiveScriptEventConsumer) 생성
+    description: 조건이 되면 VBScript/JScript 를 실행하는 WMI 소비자가 만들어졌다. 디스크에 파일 없이 스크립트를 숨겨 두는 지속성 기법이다.
+    level: high
+    tags: [attack.persistence, attack.t1546.003]
+    logsource: {product: windows, category: wmi_event}
+    detection:
+      sel: {EventID: 20, Type: 'Script'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 20, Channel: sysmon, Data: {EventType: WmiConsumerEvent, Operation: Created, User: 'CORP\admin', Name: '"Sync"', Type: 'Script', Destination: '"Set o=CreateObject(\"WScript.Shell\"):o.Run \"powershell -enc AAA\""'}}
+      nomatch:
+        - win: {EventID: 20, Channel: sysmon, Data: {EventType: WmiConsumerEvent, Operation: Created, User: 'NT AUTHORITY\SYSTEM', Name: '"SCM Event Log Consumer"', Type: 'Log File', Destination: '"C:\Windows\Temp\scm.log"'}}
+
+  - key: sysmon-wmi-consumer-suspicious-command
+    title: WMI 이벤트 소비자 명령에 PowerShell·다운로드·임시 폴더 실행이 포함됨
+    description: WMI 소비자가 실행할 명령에 PowerShell 인코딩 명령, mshta, 인터넷 주소, 임시·공용 폴더 실행 파일이 들어 있다. 이미 악성 지속성이 심어졌을 가능성이 매우 높다.
+    level: critical
+    tags: [attack.persistence, attack.t1546.003, attack.t1059.001]
+    logsource: {product: windows, category: wmi_event}
+    detection:
+      sel_evt: {EventID: 20}
+      sel_cmd: {Destination|contains: ['powershell', ' -enc', 'mshta', 'http://', 'https://', 'rundll32', 'regsvr32', '\AppData\', '\Users\Public\', 'C:\PerfLogs\', 'FromBase64String', 'DownloadString']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 20, Channel: sysmon, Data: {EventType: WmiConsumerEvent, Operation: Created, Name: '"Updater"', Type: 'Command Line', Destination: '"powershell.exe -nop -w hidden -enc SQBFAFgA"'}}
+      nomatch:
+        - win: {EventID: 20, Channel: sysmon, Data: {EventType: WmiConsumerEvent, Operation: Created, Name: '"SCM Event Log Consumer"', Type: 'Log File', Destination: '"C:\Windows\Temp\scm.log"'}}
+
+  - key: sysmon-wmi-filter-uptime-or-logon-trigger
+    title: 부팅·로그인·프로세스 시작을 조건으로 하는 WMI 이벤트 필터 생성
+    description: 시스템이 켜진 지 몇 분 뒤, 사용자 로그인 시, 특정 프로그램 실행 시를 조건으로 하는 WMI 필터가 만들어졌다. 악성 WMI 지속성의 실행 조건으로 자주 쓰인다.
+    level: medium
+    tags: [attack.persistence, attack.t1546.003]
+    logsource: {product: windows, category: wmi_event}
+    detection:
+      sel_evt: {EventID: 19}
+      sel_q: {Query|contains: ['Win32_PerfFormattedData_PerfOS_System', 'SystemUpTime', 'Win32_LogonSession', 'Win32_ProcessStartTrace', 'Win32_LocalTime', '__InstanceCreationEvent WITHIN']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 19, Channel: sysmon, Data: {EventType: WmiFilterEvent, Operation: Created, Name: '"UptimeFilter"', EventNamespace: '"root\\cimv2"', Query: '"SELECT * FROM __InstanceModificationEvent WITHIN 60 WHERE TargetInstance ISA ''Win32_PerfFormattedData_PerfOS_System'' AND TargetInstance.SystemUpTime >= 240"'}}
+      nomatch:
+        - win: {EventID: 19, Channel: sysmon, Data: {EventType: WmiFilterEvent, Operation: Created, Name: '"SCM Event Log Filter"', EventNamespace: '"root\\cimv2"', Query: '"select * from MSFT_SCMEventLogEvent"'}}
+
+  - key: sysmon-wmi-binding-by-non-system
+    title: 시스템 계정이 아닌 사용자가 WMI 필터-소비자 연결(바인딩) 생성
+    description: WMI 이벤트 필터와 소비자를 묶는 바인딩이 일반 사용자 계정으로 만들어졌다. 관리 도구는 보통 시스템 계정으로 만들기 때문에 공격자가 지속성을 완성한 순간일 수 있다.
+    level: medium
+    tags: [attack.persistence, attack.t1546.003]
+    logsource: {product: windows, category: wmi_event}
+    detection:
+      sel: {EventID: 21}
+      filter_system: {User|contains: ['NT AUTHORITY\SYSTEM', 'SYSTEM', 'NT AUTHORITY\NETWORK SERVICE', 'NT AUTHORITY\LOCAL SERVICE']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 21, Channel: sysmon, Data: {EventType: WmiBindingEvent, Operation: Created, User: 'CORP\kim', Consumer: '"CommandLineEventConsumer.Name=\"Updater\""', Filter: '"__EventFilter.Name=\"UptimeFilter\""'}}
+      nomatch:
+        - win: {EventID: 21, Channel: sysmon, Data: {EventType: WmiBindingEvent, Operation: Created, User: 'NT AUTHORITY\SYSTEM', Consumer: '"NTEventLogEventConsumer.Name=\"SCM Event Log Consumer\""', Filter: '"__EventFilter.Name=\"SCM Event Log Filter\""'}}

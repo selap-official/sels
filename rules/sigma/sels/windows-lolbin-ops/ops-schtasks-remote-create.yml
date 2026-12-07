@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: schtasks 로 다른 PC에 예약 작업 원격 등록
+id: 9aa68a8a-66ce-5004-a176-af7fd85178c0
+status: experimental
+description: schtasks /create /s <원격PC> 로 다른 컴퓨터에 예약 작업을 만들었다. 원격 실행·랜섬웨어 배포에 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1053.005
+- attack.t1021
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \schtasks.exe
+  - OriginalFileName:
+    - schtasks.exe
+  sel_c:
+    CommandLine|contains: /create
+  sel_s:
+    CommandLine|re|i: \s/s\s+\S
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

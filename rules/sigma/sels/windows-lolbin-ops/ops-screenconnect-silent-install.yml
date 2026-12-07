@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ScreenConnect(ConnectWise) 원격 제어 클라이언트 무인 설치
+id: c453994b-63b5-50fd-8095-02ae7cf8a3ca
+status: experimental
+description: ScreenConnect 클라이언트를 msiexec 로 조용히 설치했다. 피싱 메일로 이 원격 제어 도구를 깔게 하는 공격이
+  많다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1219
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \msiexec.exe
+  - OriginalFileName:
+    - msiexec.exe
+  sel_q:
+    CommandLine|windash|contains:
+    - ' -qn'
+    - ' -quiet'
+    - ' -q '
+    - ' -passive'
+  sel_n:
+    CommandLine|contains:
+    - screenconnect
+    - connectwisecontrol
+  condition: all of sel*
+falsepositives:
+- 회사의 정식 원격 지원 도구 배포
+level: medium
+license: SelS 자체 작성 규칙

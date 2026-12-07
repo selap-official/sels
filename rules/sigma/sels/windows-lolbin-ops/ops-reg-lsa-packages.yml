@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: reg 명령으로 LSA 인증·보안 패키지에 DLL 추가
+id: e313b0ae-52fc-5303-980d-47d69d767afb
+status: experimental
+description: LSA 의 Authentication Packages 나 Security Packages 에 DLL 을 넣었다. 로그인 과정에
+  공격자 DLL 이 들어가 비밀번호를 가로채거나 지속 실행된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.002
+- attack.t1547.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \reg.exe
+  - OriginalFileName:
+    - reg.exe
+  sel_op:
+    CommandLine|contains: ' add '
+  sel_key:
+    CommandLine|contains: \control\lsa
+  sel_v:
+    CommandLine|contains:
+    - authentication packages
+    - security packages
+    - notification packages
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

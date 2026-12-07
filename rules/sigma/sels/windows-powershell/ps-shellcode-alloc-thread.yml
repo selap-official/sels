@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 에서 메모리를 할당하고 새 스레드로 코드 실행 (셸코드)
+id: f06059a0-0f37-54e9-a1f4-ab3409fe40ee
+status: experimental
+description: VirtualAlloc 으로 실행 가능한 메모리를 만들고 CreateThread 로 실행하는 행위. 셸코드를 PowerShell
+  안에서 바로 돌리는 공격 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1055
+- attack.t1620
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_alloc:
+    ScriptBlockText|contains: VirtualAlloc
+  sel_run:
+    ScriptBlockText|contains:
+    - CreateThread
+    - GetDelegateForFunctionPointer
+    - EnumWindows
+    - CallWindowProc
+  sel_copy:
+    ScriptBlockText|contains:
+    - Marshal]::Copy
+    - memset
+    - RtlMoveMemory
+    - WriteByte
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

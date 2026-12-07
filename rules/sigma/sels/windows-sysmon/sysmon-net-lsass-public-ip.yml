@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 자격 증명 프로세스(lsass)가 인터넷 주소로 연결
+id: 75b8a0a8-7718-5ee7-bed2-9a1a2f81795b
+status: experimental
+description: 로그인 정보를 관리하는 lsass 는 보통 사내 도메인 컨트롤러와만 통신한다. 인터넷 주소로 연결했다면 인증 정보 유출이나
+  주입된 코드를 의심해야 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1003.001
+- attack.exfiltration
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  sel:
+    Image|endswith: \lsass.exe
+    Initiated: 'true'
+  filter_priv:
+    DestinationIp|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - 0.0.0.0/32
+    - 224.0.0.0/4
+    - 255.255.255.255/32
+    - ::1/128
+    - fe80::/10
+    - fc00::/7
+    - ff00::/8
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

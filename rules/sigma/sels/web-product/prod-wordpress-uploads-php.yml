@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: WordPress 업로드 폴더 안의 PHP 파일 요청
+id: 8cbb654f-e432-5acd-b56e-5e58fdcc5362
+status: experimental
+description: /wp-content/uploads/ 는 이미지 등 첨부파일 폴더라 PHP 파일이 있을 이유가 없다. 이 안의 .php 를
+  요청했다면 올려 둔 웹셸을 실행하려는 것일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1505.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /wp-content/uploads/
+    cs-uri-stem|re: \.(php\d?|phtml|phar)$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

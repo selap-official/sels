@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자 계정 컨트롤(UAC) 끄기(EnableLUA=0)
+id: 721e5250-3115-5ce4-8215-a03facac353a
+status: experimental
+description: UAC 를 완전히 끄는 값이 설정됐다. 이후 모든 프로그램이 관리자 권한으로 바로 실행될 수 있어 악성코드가 권한을 얻기 쉬워진다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1548.002
+- attack.privilege_escalation
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Policies\System\EnableLUA
+    Details: DWORD (0x00000000)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

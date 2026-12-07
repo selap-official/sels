@@ -1,0 +1,468 @@
+# 계정 관리 / 그룹 변경 / 권한 할당 (Security 로그)
+area: windows-events
+defaults:
+  logsource: {product: windows, service: security}
+  tags: [attack.persistence]
+rules:
+  # ------------------------------------------------------------------ 4720 계정 생성
+  - key: winevt-user-created-dollar-suffix
+    title: 이름이 $ 로 끝나는 사용자 계정 생성 (숨김 계정 의심)
+    description: 이름 끝에 $ 를 붙여 컴퓨터 계정처럼 보이게 만든 사용자 계정이 생성됨. 'net user' 목록에 잘 보이지 않아 공격자가 뒷문 계정으로 쓴다.
+    level: high
+    tags: [attack.t1136.001, attack.t1564.002, attack.defense_evasion]
+    falsepositives: [일부 오래된 마이그레이션 도구]
+    detection:
+      selection:
+        EventID: 4720
+        TargetUserName|endswith: '$'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4720, Channel: security, Data: {SubjectUserName: admin.kim, TargetUserName: 'backup$', TargetDomainName: OFFICE-PC}}
+      nomatch:
+        - win: {EventID: 4720, Channel: security, Data: {SubjectUserName: admin.kim, TargetUserName: lee.jiyoung, TargetDomainName: OFFICE-PC}}
+
+  - key: winevt-user-created-admin-lookalike
+    title: 관리자 이름을 흉내 낸 사용자 계정 생성
+    description: admin, adm1n, administrat0r 처럼 관리자 계정과 비슷한 이름의 새 계정이 생겼다. 공격자가 눈에 띄지 않게 관리자 행세를 하려는 경우가 많다.
+    level: medium
+    tags: [attack.t1136.001, attack.t1036]
+    falsepositives: [IT 담당자가 실제로 'admin' 같은 이름의 계정을 만드는 경우]
+    detection:
+      selection:
+        EventID: 4720
+        TargetUserName|re: '(?i)^[a4@]dm[i1!l]n([i1!l]str[a4@]t[o0]r)?[0-9_.-]*$'
+      filter_real:
+        TargetUserName: administrator
+      condition: selection and not filter_real
+    tests:
+      match:
+        - win: {EventID: 4720, Channel: security, Data: {SubjectUserName: SYSTEM, TargetUserName: adm1n}}
+        - win: {EventID: 4720, Channel: security, Data: {SubjectUserName: SYSTEM, TargetUserName: administrat0r}}
+      nomatch:
+        - win: {EventID: 4720, Channel: security, Data: {SubjectUserName: admin.kim, TargetUserName: park.minsu}}
+
+  - key: winevt-user-password-not-required-enabled
+    title: 기존 계정에 '암호 필요 없음' 속성 켜기
+    description: 이미 있는 사용자 계정에 "암호 필요 없음" 속성이 새로 켜졌다. 빈 암호로 로그인 가능한 뒷문 계정이 될 수 있다. (계정 생성 직후 잠깐 켜지는 경우와 달리 나중에 따로 켜는 것은 드물다.)
+    level: medium
+    tags: [attack.t1098, attack.t1556]
+    detection:
+      selection:
+        EventID: 4738
+        UserAccountControl|contains:
+          - '%%2082'
+          - "'Password Not Required' - Enabled"
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4738, Channel: security, Data: {TargetUserName: kim.old, UserAccountControl: "
+		%%2082"}}
+      nomatch:
+        - win: {EventID: 4738, Channel: security, Data: {TargetUserName: kim.old, UserAccountControl: "
+		%%2050"}}
+
+  # ------------------------------------------------------------------ 4722 계정 활성화
+  - key: winevt-guest-account-enabled
+    title: 기본 Guest(손님) 계정 활성화
+    description: 기본으로 꺼져 있는 Guest 계정이 켜졌다. 누구나 암호 없이 접근하는 통로가 될 수 있어 공격자가 지속 접근용으로 켠다.
+    level: high
+    tags: [attack.t1078.001]
+    detection:
+      selection:
+        EventID: 4722
+      sel_guest:
+        - TargetSid|endswith: '-501'
+        - TargetUserName: Guest
+      condition: selection and sel_guest
+    tests:
+      match:
+        - win: {EventID: 4722, Channel: security, Data: {SubjectUserName: user1, TargetUserName: Guest, TargetSid: S-1-5-21-1111-2222-3333-501}}
+      nomatch:
+        - win: {EventID: 4722, Channel: security, Data: {SubjectUserName: admin.kim, TargetUserName: choi.yuna, TargetSid: S-1-5-21-1111-2222-3333-1105}}
+
+  - key: winevt-hidden-builtin-account-enabled
+    title: 숨겨진 기본 계정(DefaultAccount, WDAGUtilityAccount) 활성화
+    description: 윈도우가 내부용으로 만들고 꺼 두는 계정이 켜졌다. 사람이 잘 확인하지 않는 계정이라 공격자가 뒷문으로 쓴다.
+    level: high
+    tags: [attack.t1078.001]
+    detection:
+      selection:
+        EventID: 4722
+        TargetSid|endswith: ['-503', '-504']
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4722, Channel: security, Data: {TargetUserName: DefaultAccount, TargetSid: S-1-5-21-1111-2222-3333-503}}
+      nomatch:
+        - win: {EventID: 4722, Channel: security, Data: {TargetUserName: choi.yuna, TargetSid: S-1-5-21-1111-2222-3333-1203}}
+
+  - key: winevt-builtin-admin-enabled
+    title: 기본 Administrator 계정 활성화
+    description: 보통 꺼 두는 기본 관리자(Administrator, RID 500) 계정이 켜졌다. 이 계정은 잠금 정책이 약해 공격자가 자주 노린다.
+    level: medium
+    tags: [attack.t1078.001, attack.privilege_escalation]
+    falsepositives: [PC 설치·복구 작업 중 IT 담당자가 켜는 경우]
+    detection:
+      selection:
+        EventID: 4722
+        TargetSid|endswith: '-500'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4722, Channel: security, Data: {TargetUserName: Administrator, TargetSid: S-1-5-21-1111-2222-3333-500}}
+      nomatch:
+        - win: {EventID: 4722, Channel: security, Data: {TargetUserName: kim.sales, TargetSid: S-1-5-21-1111-2222-3333-1500}}
+
+  # ------------------------------------------------------------------ 4724 암호 재설정
+  - key: winevt-password-reset-by-system-context
+    title: SYSTEM 권한으로 다른 사용자 암호 재설정
+    description: 사람이 아닌 SYSTEM(시스템) 권한에서 사용자 암호가 재설정됐다. 원격 실행 도구나 악성코드가 계정을 가로챌 때 나타난다.
+    level: medium
+    tags: [attack.t1098, attack.t1531]
+    falsepositives: [암호 관리 에이전트(LAPS 등, 기본 관리자 계정은 제외됨)]
+    detection:
+      selection:
+        EventID: 4724
+      sel_system:
+        - SubjectUserSid: S-1-5-18
+        - SubjectUserName|endswith: '$'
+      filter_builtin_admin:
+        TargetSid|endswith: '-500'
+      filter_machine:
+        TargetUserName|endswith: '$'
+      condition: selection and sel_system and not filter_builtin_admin and not filter_machine
+    tests:
+      match:
+        - win: {EventID: 4724, Channel: security, Data: {SubjectUserSid: S-1-5-18, SubjectUserName: 'PC01$', TargetUserName: jung.hr, TargetSid: S-1-5-21-1-2-3-1108}}
+      nomatch:
+        - win: {EventID: 4724, Channel: security, Data: {SubjectUserSid: S-1-5-21-1-2-3-1001, SubjectUserName: it.admin, TargetUserName: jung.hr, TargetSid: S-1-5-21-1-2-3-1108}}
+        - win: {EventID: 4724, Channel: security, Data: {SubjectUserSid: S-1-5-18, SubjectUserName: 'PC01$', TargetUserName: Administrator, TargetSid: S-1-5-21-1-2-3-500}}
+
+  # ------------------------------------------------------------------ 4738/4742 계정 속성 변경
+  - key: winevt-user-dont-require-preauth-enabled
+    title: 계정에 Kerberos 사전 인증 해제 설정 (AS-REP 로스팅 준비)
+    description: 사용자 계정에 "Kerberos 사전 인증 필요 없음"이 켜졌다. 이렇게 되면 누구나 이 계정의 암호 해시를 받아 오프라인으로 풀 수 있다.
+    level: high
+    tags: [attack.t1558.004, attack.credential_access]
+    detection:
+      selection:
+        EventID: 4738
+        UserAccountControl|contains:
+          - '%%2096'
+          - "'Don't Require Preauth' - Enabled"
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4738, Channel: security, Data: {SubjectUserName: helpdesk1, TargetUserName: svc_backup, UserAccountControl: '%%2096'}}
+      nomatch:
+        - win: {EventID: 4738, Channel: security, Data: {SubjectUserName: helpdesk1, TargetUserName: svc_backup, UserAccountControl: '%%2064'}}
+
+  - key: winevt-user-unconstrained-delegation-enabled
+    title: 사용자 계정에 무제한 위임 권한 부여
+    description: 사용자 계정에 "위임에 대해 신뢰됨"(무제한 위임)이 켜졌다. 이 계정으로 접속한 다른 사람의 인증 티켓을 훔쳐 재사용할 수 있게 된다.
+    level: high
+    tags: [attack.t1098, attack.t1558, attack.privilege_escalation]
+    detection:
+      selection:
+        EventID: 4738
+        UserAccountControl|contains:
+          - '%%2093'
+          - "'Trusted For Delegation' - Enabled"
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4738, Channel: security, Data: {TargetUserName: svc_web, UserAccountControl: '%%2093'}}
+      nomatch:
+        - win: {EventID: 4738, Channel: security, Data: {TargetUserName: svc_web, UserAccountControl: '%%2089'}}
+
+  - key: winevt-user-sidhistory-changed
+    title: 사용자 계정의 SID 기록(SID History) 변경
+    description: 계정 속성 변경 이벤트에 SID 기록 값이 들어 있다. 다른 계정(예 관리자)의 SID 를 몰래 붙여 권한을 얻는 수법에 쓰인다.
+    level: high
+    tags: [attack.t1134.005, attack.privilege_escalation]
+    falsepositives: [도메인 이전(마이그레이션) 작업]
+    detection:
+      selection:
+        EventID: 4738
+        SidHistory|contains: 'S-1-5-'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4738, Channel: security, Data: {TargetUserName: lee.temp, SidHistory: 'S-1-5-21-9999-8888-7777-512'}}
+      nomatch:
+        - win: {EventID: 4738, Channel: security, Data: {TargetUserName: lee.temp, SidHistory: '-'}}
+
+  - key: winevt-computer-unconstrained-delegation-enabled
+    title: 컴퓨터 계정에 무제한 위임 권한 부여
+    description: 도메인 컨트롤러가 아닌 컴퓨터 계정에 무제한 위임이 켜졌다. 그 컴퓨터를 장악하면 관리자 티켓까지 훔칠 수 있게 된다.
+    level: high
+    tags: [attack.t1098, attack.t1558, attack.privilege_escalation]
+    falsepositives: [새 도메인 컨트롤러 승격]
+    detection:
+      selection:
+        EventID: 4742
+        UserAccountControl|contains:
+          - '%%2093'
+          - "'Trusted For Delegation' - Enabled"
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4742, Channel: security, Data: {TargetUserName: 'FILESRV$', UserAccountControl: '%%2093'}}
+      nomatch:
+        - win: {EventID: 4742, Channel: security, Data: {TargetUserName: 'FILESRV$', UserAccountControl: '-', DnsHostName: filesrv.corp.test}}
+
+  # ------------------------------------------------------------------ 4781 계정 이름 변경
+  - key: winevt-computer-renamed-without-dollar
+    title: 컴퓨터 계정 이름에서 $ 를 뺀 이름 변경 (noPac 공격 의심)
+    description: 컴퓨터 계정 이름이 $ 없는 이름으로 바뀌었다. 도메인 컨트롤러 이름으로 위장해 관리자 티켓을 받아내는 공격(CVE-2021-42278)의 전형적인 단계다.
+    level: high
+    tags: [attack.t1068, attack.t1078.002, attack.privilege_escalation, cve.2021-42278]
+    detection:
+      selection:
+        EventID: 4781
+        OldTargetUserName|endswith: '$'
+      filter_still_machine:
+        NewTargetUserName|endswith: '$'
+      condition: selection and not filter_still_machine
+    tests:
+      match:
+        - win: {EventID: 4781, Channel: security, Data: {SubjectUserName: low.user, OldTargetUserName: 'FAKEPC01$', NewTargetUserName: DC01}}
+      nomatch:
+        - win: {EventID: 4781, Channel: security, Data: {SubjectUserName: it.admin, OldTargetUserName: 'PC-OLD$', NewTargetUserName: 'PC-SALES01$'}}
+
+  - key: winevt-user-renamed-to-dollar
+    title: 사용자 계정 이름을 $ 로 끝나게 변경 (계정 숨기기)
+    description: 일반 사용자 계정 이름 끝에 $ 가 붙도록 바뀌었다. 계정 목록에서 숨기려는 수법이다.
+    level: high
+    tags: [attack.t1564.002, attack.defense_evasion]
+    detection:
+      selection:
+        EventID: 4781
+        NewTargetUserName|endswith: '$'
+      filter_was_machine:
+        OldTargetUserName|endswith: '$'
+      condition: selection and not filter_was_machine
+    tests:
+      match:
+        - win: {EventID: 4781, Channel: security, Data: {OldTargetUserName: support, NewTargetUserName: 'support$'}}
+      nomatch:
+        - win: {EventID: 4781, Channel: security, Data: {OldTargetUserName: kim.old, NewTargetUserName: kim.new}}
+
+  - key: winevt-dsrm-password-set
+    title: 도메인 컨트롤러 복구 모드(DSRM) 관리자 암호 설정
+    description: 도메인 컨트롤러의 비상용 복구 계정 암호가 바뀌었다. 공격자는 이 계정을 뒷문으로 만들어 도메인 장악을 유지한다.
+    level: high
+    tags: [attack.t1098, attack.t1003]
+    falsepositives: [계획된 DSRM 암호 교체]
+    detection:
+      selection:
+        EventID: 4794
+        Status: '0x0'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4794, Channel: security, Data: {SubjectUserName: someone, Workstation: DC01, Status: '0x0'}}
+      nomatch:
+        - win: {EventID: 4794, Channel: security, Data: {SubjectUserName: someone, Workstation: DC01, Status: '0xC0000022'}}
+
+  - key: winevt-sid-history-privileged-added
+    title: 계정의 SID 기록에 관리자 그룹 SID 추가
+    description: 계정에 Domain Admins·Enterprise Admins 같은 관리자 SID 가 SID 기록으로 붙었다. 그룹 가입 없이 관리자 권한을 얻는 은밀한 수법이다.
+    level: critical
+    tags: [attack.t1134.005, attack.privilege_escalation]
+    detection:
+      selection:
+        EventID: 4765
+        SidList|re: '-(500|512|516|518|519|520)(\}|\s|$)|S-1-5-32-544'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4765, Channel: security, Data: {TargetUserName: lee.temp, SidList: '%{S-1-5-21-111-222-333-512}'}}
+      nomatch:
+        - win: {EventID: 4765, Channel: security, Data: {TargetUserName: lee.temp, SidList: '%{S-1-5-21-444-555-666-1105}'}}
+
+  # ------------------------------------------------------------------ 그룹 가입
+  - key: winevt-added-to-domain-admins
+    title: Domain Admins(도메인 관리자) 그룹에 구성원 추가
+    description: 도메인 전체를 관리할 수 있는 그룹에 누군가 추가됐다. 계획된 작업이 아니라면 도메인 장악의 신호다.
+    level: high
+    tags: [attack.t1098, attack.privilege_escalation]
+    falsepositives: [계획된 관리자 추가]
+    detection:
+      selection:
+        EventID: 4728
+      sel_group:
+        - TargetSid|endswith: '-512'
+        - TargetUserName: Domain Admins
+      condition: selection and sel_group
+    tests:
+      match:
+        - win: {EventID: 4728, Channel: security, Data: {SubjectUserName: it.admin, MemberName: 'CN=hacker,CN=Users,DC=corp,DC=test', TargetUserName: Domain Admins, TargetSid: S-1-5-21-1-2-3-512}}
+      nomatch:
+        - win: {EventID: 4728, Channel: security, Data: {SubjectUserName: it.admin, MemberName: 'CN=kim,CN=Users,DC=corp,DC=test', TargetUserName: Sales, TargetSid: S-1-5-21-1-2-3-1120}}
+
+  - key: winevt-added-to-enterprise-schema-admins
+    title: Enterprise Admins·Schema Admins 그룹에 구성원 추가
+    description: 포리스트 전체 또는 AD 구조 자체를 바꿀 수 있는 최상위 관리자 그룹에 구성원이 추가됐다.
+    level: high
+    tags: [attack.t1098, attack.privilege_escalation]
+    detection:
+      selection:
+        EventID: [4728, 4756]
+      sel_group:
+        - TargetSid|endswith: ['-518', '-519']
+        - TargetUserName: [Enterprise Admins, Schema Admins]
+      condition: selection and sel_group
+    tests:
+      match:
+        - win: {EventID: 4756, Channel: security, Data: {TargetUserName: Enterprise Admins, TargetSid: S-1-5-21-1-2-3-519, MemberName: 'CN=x,DC=corp,DC=test'}}
+      nomatch:
+        - win: {EventID: 4756, Channel: security, Data: {TargetUserName: All Staff, TargetSid: S-1-5-21-1-2-3-2201, MemberName: 'CN=x,DC=corp,DC=test'}}
+
+  - key: winevt-added-to-local-administrators
+    title: 로컬 Administrators(관리자) 그룹에 구성원 추가
+    description: 이 PC/서버의 관리자 그룹에 계정이 추가됐다. 공격자가 권한을 높이거나 유지할 때 가장 흔히 하는 일이다.
+    level: medium
+    tags: [attack.t1098, attack.privilege_escalation]
+    falsepositives: [IT 담당자의 계획된 관리자 권한 부여]
+    detection:
+      selection:
+        EventID: 4732
+        TargetSid: S-1-5-32-544
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4732, Channel: security, Data: {SubjectUserName: user1, MemberSid: S-1-5-21-1-2-3-1301, TargetUserName: Administrators, TargetSid: S-1-5-32-544}}
+      nomatch:
+        - win: {EventID: 4732, Channel: security, Data: {SubjectUserName: it.admin, MemberSid: S-1-5-21-1-2-3-1301, TargetUserName: Users, TargetSid: S-1-5-32-545}}
+
+  - key: winevt-added-to-remote-desktop-users
+    title: 원격 데스크톱 사용자 그룹에 구성원 추가
+    description: 원격 데스크톱(RDP)으로 접속할 수 있는 그룹에 계정이 추가됐다. 공격자가 원격 접속 통로를 만들 때 쓴다.
+    level: medium
+    tags: [attack.t1098, attack.t1021.001, attack.lateral_movement]
+    falsepositives: [재택근무용 원격 접속 허용]
+    detection:
+      selection:
+        EventID: 4732
+        TargetSid: S-1-5-32-555
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4732, Channel: security, Data: {MemberSid: S-1-5-21-1-2-3-1301, TargetUserName: Remote Desktop Users, TargetSid: S-1-5-32-555}}
+      nomatch:
+        - win: {EventID: 4732, Channel: security, Data: {MemberSid: S-1-5-21-1-2-3-1301, TargetUserName: Performance Log Users, TargetSid: S-1-5-32-559}}
+
+  - key: winevt-added-to-backup-operators
+    title: Backup Operators(백업 운영자) 그룹에 구성원 추가
+    description: 백업 운영자는 모든 파일을 읽을 수 있어 암호 데이터베이스(SAM·NTDS)까지 빼낼 수 있다. 관리자 그룹 대신 은밀하게 쓰이는 그룹이다.
+    level: high
+    tags: [attack.t1098, attack.t1003, attack.privilege_escalation]
+    detection:
+      selection:
+        EventID: 4732
+        TargetSid: S-1-5-32-551
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4732, Channel: security, Data: {MemberSid: S-1-5-21-1-2-3-1301, TargetUserName: Backup Operators, TargetSid: S-1-5-32-551}}
+      nomatch:
+        - win: {EventID: 4732, Channel: security, Data: {MemberSid: S-1-5-21-1-2-3-1301, TargetUserName: Users, TargetSid: S-1-5-32-545}}
+
+  - key: winevt-added-to-account-server-operators
+    title: Account Operators·Server Operators 그룹에 구성원 추가
+    description: 계정 운영자·서버 운영자 그룹은 계정 생성이나 서비스 변경으로 관리자 권한까지 올라갈 수 있는 위험한 그룹이다.
+    level: high
+    tags: [attack.t1098, attack.privilege_escalation]
+    detection:
+      selection:
+        EventID: 4732
+        TargetSid: [S-1-5-32-548, S-1-5-32-549]
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4732, Channel: security, Data: {MemberSid: S-1-5-21-1-2-3-1301, TargetUserName: Server Operators, TargetSid: S-1-5-32-549}}
+      nomatch:
+        - win: {EventID: 4732, Channel: security, Data: {MemberSid: S-1-5-21-1-2-3-1301, TargetUserName: Event Log Readers, TargetSid: S-1-5-32-573}}
+
+  - key: winevt-added-to-dnsadmins
+    title: DnsAdmins 그룹에 구성원 추가
+    description: DnsAdmins 구성원은 DNS 서비스에 임의의 DLL 을 올려 도메인 컨트롤러에서 SYSTEM 권한으로 코드를 실행할 수 있다.
+    level: high
+    tags: [attack.t1098, attack.t1574, attack.privilege_escalation]
+    detection:
+      selection:
+        EventID: [4728, 4732, 4756]
+        TargetUserName: DnsAdmins
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4732, Channel: security, Data: {MemberName: 'CN=lee,CN=Users,DC=corp,DC=test', TargetUserName: DnsAdmins, TargetSid: S-1-5-21-1-2-3-1101}}
+      nomatch:
+        - win: {EventID: 4732, Channel: security, Data: {MemberName: 'CN=lee,CN=Users,DC=corp,DC=test', TargetUserName: Printers-Floor2, TargetSid: S-1-5-21-1-2-3-1150}}
+
+  - key: winevt-everyone-added-to-privileged-group
+    title: Everyone·익명·인증된 사용자 전체를 관리자/원격 접속 그룹에 추가
+    description: '"모든 사람" 같은 광범위한 그룹이 관리자나 원격 접속 그룹에 들어갔다. 사실상 누구에게나 권한을 준 것으로 매우 위험하다.'
+    level: critical
+    tags: [attack.t1098, attack.privilege_escalation]
+    detection:
+      selection:
+        EventID: 4732
+        MemberSid: [S-1-1-0, S-1-5-7, S-1-5-11]
+        TargetSid: [S-1-5-32-544, S-1-5-32-555, S-1-5-32-580, S-1-5-32-551]
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4732, Channel: security, Data: {MemberSid: S-1-1-0, TargetUserName: Remote Desktop Users, TargetSid: S-1-5-32-555}}
+      nomatch:
+        - win: {EventID: 4732, Channel: security, Data: {MemberSid: S-1-5-11, TargetUserName: Users, TargetSid: S-1-5-32-545}}
+
+  # ------------------------------------------------------------------ 권한
+  - key: winevt-tcb-privilege-ordinary-account
+    title: 일반 계정에 '운영체제의 일부로 작동'(SeTcb) 특수 권한 부여된 로그인
+    description: 관리자에게도 기본으로 없는 최고 수준 권한(SeTcbPrivilege)을 가진 일반 계정이 로그인했다. 권한 정책이 조작됐을 가능성이 있다.
+    level: medium
+    tags: [attack.t1134, attack.privilege_escalation]
+    falsepositives: [이 권한을 요구하는 오래된 업무 프로그램용 서비스 계정]
+    detection:
+      selection:
+        EventID: 4672
+        PrivilegeList|contains: SeTcbPrivilege
+      filter_builtin:
+        SubjectUserSid: [S-1-5-18, S-1-5-19, S-1-5-20]
+      filter_machine:
+        SubjectUserName|endswith: '$'
+      condition: selection and not filter_builtin and not filter_machine
+    tests:
+      match:
+        - win: {EventID: 4672, Channel: security, Data: {SubjectUserSid: S-1-5-21-1-2-3-1301, SubjectUserName: park.acct, PrivilegeList: "SeTcbPrivilege\n\t\t\tSeDebugPrivilege"}}
+      nomatch:
+        - win: {EventID: 4672, Channel: security, Data: {SubjectUserSid: S-1-5-18, SubjectUserName: SYSTEM, PrivilegeList: "SeAssignPrimaryTokenPrivilege\n\t\t\tSeTcbPrivilege"}}
+        - win: {EventID: 4672, Channel: security, Data: {SubjectUserSid: S-1-5-21-1-2-3-1001, SubjectUserName: it.admin, PrivilegeList: "SeSecurityPrivilege\n\t\t\tSeDebugPrivilege"}}
+
+  - key: winevt-dangerous-user-right-assigned
+    title: 위험한 사용자 권한(디버그·백업·드라이버 로드 등) 할당
+    description: 디버그, 백업/복원, 드라이버 로드, 소유권 가져오기 같은 강력한 권한이 계정에 새로 할당됐다. 암호 탈취나 보안 우회의 준비 단계일 수 있다.
+    level: medium
+    tags: [attack.t1134, attack.t1098, attack.privilege_escalation]
+    falsepositives: [백업 소프트웨어 설치 시 서비스 계정에 백업 권한 부여]
+    detection:
+      selection:
+        EventID: 4704
+        PrivilegeList|contains:
+          - SeDebugPrivilege
+          - SeTcbPrivilege
+          - SeBackupPrivilege
+          - SeRestorePrivilege
+          - SeLoadDriverPrivilege
+          - SeTakeOwnershipPrivilege
+          - SeCreateTokenPrivilege
+          - SeEnableDelegationPrivilege
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4704, Channel: security, Data: {SubjectUserName: user1, TargetSid: S-1-5-21-1-2-3-1301, PrivilegeList: SeDebugPrivilege}}
+      nomatch:
+        - win: {EventID: 4704, Channel: security, Data: {SubjectUserName: it.admin, TargetSid: S-1-5-21-1-2-3-1401, PrivilegeList: SeServiceLogonRight}}

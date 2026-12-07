@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PAM 설정에 pam_permit/pam_exec 줄을 명령으로 추가
+id: 5482bf9f-ce3b-5d3b-8b0c-1329394513fb
+status: experimental
+description: echo·sed 로 /etc/pam.d 설정에 pam_permit.so(무조건 통과)나 pam_exec.so(로그인 때 프로그램
+  실행)를 넣었다. 비밀번호 확인을 무력화하거나 로그인 정보를 빼돌리는 백도어다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1556.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: /etc/pam.d/
+  sel_m:
+    CommandLine|contains:
+    - pam_permit.so
+    - pam_exec.so
+  sel_w:
+    CommandLine|contains:
+    - '>>'
+    - '> /etc'
+    - sed -i
+    - 'tee '
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

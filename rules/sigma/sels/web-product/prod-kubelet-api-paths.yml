@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Kubernetes kubelet API 경로 요청
+id: 0f3e5d04-5be4-5b6b-96b8-9ab468ef2b89
+status: experimental
+description: kubelet 의 /pods, /runningpods, /exec, /run 경로는 노드 안 컨테이너를 보고 명령을 실행할
+  수 있다. 외부에서 요청되면 매우 위험하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1609
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: ^/(runningpods/?|pods/?|exec/[^/]+/[^/]+/[^/]+|run/[^/]+/[^/]+/[^/]+|containerLogs/[^/]+/[^/]+/[^/]+|configz|debug/pprof/?)$
+  sel_ua:
+    c-useragent|contains:
+    - Go-http-client
+    - kube
+    - python
+    - curl
+    - zgrab
+  condition: sel and sel_ua
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

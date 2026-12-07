@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 네트워크 공유 폴더·민감 파일 탐색 공격 함수 사용
+id: 37e19bbe-039a-50f5-b659-4a2414868495
+status: experimental
+description: Invoke-ShareFinder, Find-DomainShare, Find-InterestingDomainShareFile
+  등으로 도메인 내 공유 폴더와 민감 파일을 뒤지는 행위.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.discovery
+- attack.t1135
+- attack.t1083
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|contains:
+    - Invoke-ShareFinder
+    - Find-DomainShare
+    - Find-InterestingDomainShareFile
+    - Invoke-FileFinder
+    - Find-InterestingFile
+    - Get-NetShare
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

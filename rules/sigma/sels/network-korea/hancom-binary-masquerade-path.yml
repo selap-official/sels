@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한컴오피스 프로그램 이름을 흉내 낸 파일이 한컴 설치 폴더 밖에서 실행됨
+id: 4ac383c5-14a7-5845-b331-1da3f0943a21
+status: experimental
+description: Hwp.exe·HCell.exe·HncUpdate.exe·gbb.exe 같은 한컴오피스 프로그램 이름의 파일이 HNC 설치
+  폴더가 아닌 곳에서 실행됐다. 익숙한 이름으로 위장한 악성코드다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.defense_evasion
+- attack.t1036.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - \Hwp.exe
+    - \HwpViewer.exe
+    - \Hword.exe
+    - \HCell.exe
+    - \HShow.exe
+    - \HncUpdate.exe
+    - \HncUpdateTray.exe
+    - \gbb.exe
+  filter_hnc:
+    Image|contains:
+    - \HNC\
+    - \Hancom
+  condition: sel and not filter_hnc
+falsepositives:
+- 한컴오피스를 기본 경로가 아닌 곳에 설치한 경우
+level: high
+license: SelS 자체 작성 규칙

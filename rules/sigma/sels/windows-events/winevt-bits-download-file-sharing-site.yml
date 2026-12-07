@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: BITS 로 파일 공유·붙여넣기·터널 사이트에서 다운로드
+id: 20fe7fbc-469c-5573-98bc-8997d0caa252
+status: experimental
+description: BITS 가 pastebin, GitHub raw, Discord CDN, transfer.sh, ngrok 같은 누구나 파일을
+  올릴 수 있는 사이트에서 파일을 받았다. 악성코드 배포에 흔히 쓰이는 곳들이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1197
+- attack.t1105
+- attack.defense_evasion
+logsource:
+  product: windows
+  service: bits-client
+detection:
+  selection:
+    EventID: 59
+    url|contains:
+    - pastebin.com
+    - paste.ee
+    - raw.githubusercontent.com
+    - gist.githubusercontent.com
+    - cdn.discordapp.com
+    - transfer.sh
+    - temp.sh
+    - file.io
+    - gofile.io
+    - ngrok
+    - trycloudflare.com
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

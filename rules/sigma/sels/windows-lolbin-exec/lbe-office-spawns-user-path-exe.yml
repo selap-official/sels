@@ -1,0 +1,44 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 오피스 문서가 임시·공용 폴더의 실행 파일 실행
+id: 1b053488-9cd3-5f7b-8ea4-87343025d7bd
+status: experimental
+description: 오피스 프로그램이 Temp·AppData·Public·ProgramData 에 있는 실행 파일을 바로 실행했다. 매크로가 떨어뜨린
+  악성 파일을 실행하는 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \WINWORD.EXE
+    - \EXCEL.EXE
+    - \POWERPNT.EXE
+    - \MSACCESS.EXE
+    - \MSPUB.EXE
+    - \VISIO.EXE
+    - \WORDPAD.EXE
+    - \EQNEDT32.EXE
+  sel_child:
+    Image|contains:
+    - \AppData\Local\Temp\
+    - \AppData\Roaming\
+    - \Users\Public\
+    - \ProgramData\
+    - \Windows\Temp\
+    - \Downloads\
+  filter_office:
+    Image|contains:
+    - \Microsoft\Office\
+    - \Microsoft Office\
+    - \Microsoft\OneDrive\
+    - \Microsoft\Teams\
+  condition: all of sel_* and not filter_office
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

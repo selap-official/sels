@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: LSA 인증 패키지(Authentication Packages) 목록 변경
+id: 08a34ce5-c4a4-538a-92db-4a0882725363
+status: experimental
+description: 인증 패키지 목록에 DLL 이 추가되면 부팅할 때마다 lsass 가 그 DLL 을 불러온다. 정상 환경에서는 거의 바뀌지 않는
+  값이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.002
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Control\Lsa\Authentication Packages
+  filter_default:
+    Details:
+    - msv1_0
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

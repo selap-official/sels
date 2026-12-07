@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: forfiles 가 cmd 가 아닌 프로그램을 직접 실행
+id: bcfa008d-59e5-5d20-a96d-f73bc72f2263
+status: experimental
+description: forfiles 가 cmd 를 거치지 않고 다른 프로그램을 직접 자식으로 실행했다. 정상적인 파일 정리 작업은 대부분 cmd
+  /c 를 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1202
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith: \forfiles.exe
+  filter_ok:
+    Image|endswith:
+    - \cmd.exe
+    - \conhost.exe
+  condition: sel_parent and not filter_ok
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

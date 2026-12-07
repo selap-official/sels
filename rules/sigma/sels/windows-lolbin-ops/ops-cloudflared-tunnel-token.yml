@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: cloudflared 로 토큰 기반 터널 실행
+id: 62a0108f-3edf-5644-b334-4df98b257140
+status: experimental
+description: cloudflared tunnel run --token 으로 이 PC를 외부 터널에 연결했다. 회사가 쓰지 않는다면 공격자가
+  만든 원격 접속 통로일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1572
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith: \cloudflared.exe
+  sel_cmd:
+    CommandLine|contains|all:
+    - tunnel
+    - --token
+  condition: all of sel*
+falsepositives:
+- 회사에서 정식으로 쓰는 Cloudflare Tunnel
+level: medium
+license: SelS 자체 작성 규칙

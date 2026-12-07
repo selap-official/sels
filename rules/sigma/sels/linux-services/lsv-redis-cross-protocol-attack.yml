@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Redis 가 웹 요청 형태의 공격을 감지 (SECURITY ATTACK)
+id: db918bea-6caa-583c-86a2-5337c26b36b2
+status: experimental
+description: Redis 포트에 웹 요청(POST/Host:)이 들어와 Redis 가 스스로 '보안 공격 가능성'으로 기록했다. SSRF
+  등으로 Redis 를 조종하려는 시도다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - redis-server
+    - redis
+    - redis-sentinel
+    message|contains: Possible SECURITY ATTACK detected
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

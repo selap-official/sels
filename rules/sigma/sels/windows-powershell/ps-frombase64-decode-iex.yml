@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Base64 로 숨긴 스크립트를 풀어서 실행
+id: b8878229-0ff4-57e8-84be-8985419fd42b
+status: experimental
+description: FromBase64String 으로 문자열을 풀고 그 결과를 Invoke-Expression 으로 실행하는 행위. 악성 명령을
+  읽기 어렵게 숨기는 흔한 방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1027
+- attack.t1140
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_b64:
+    ScriptBlockText|contains: FromBase64String
+  sel_str:
+    ScriptBlockText|contains:
+    - GetString(
+    - ToString(
+  sel_iex:
+    ScriptBlockText|re: (?i)\biex\b|invoke-expression|scriptblock\]::create
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 'DB 감사 기록: 외부 라이브러리 함수 등록 (UDF)'
+id: f97496ce-93fb-564c-95a0-352aafea2182
+status: experimental
+description: SQL 로 서버의 공유 라이브러리(.so)를 DB 함수로 등록했다. DB 권한으로 운영체제 명령을 실행하려는 공격 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: mysql-server_auditing
+    message|contains|all:
+    - FUNCTION
+    - SONAME
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

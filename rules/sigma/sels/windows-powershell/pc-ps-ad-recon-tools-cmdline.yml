@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령줄에서 AD 정찰 공격 도구 함수 실행
+id: b1f23ab4-704c-5c04-9bec-2c8b0916e6be
+status: experimental
+description: powershell 명령줄에 Invoke-BloodHound, Find-LocalAdminAccess, Get-DomainUser
+  같은 공격 도구 함수 이름이 보이는 경우. 도메인 장악을 위한 정찰이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.discovery
+- attack.t1087.002
+- attack.t1069.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel:
+    CommandLine|contains:
+    - Invoke-BloodHound
+    - SharpHound
+    - Find-LocalAdminAccess
+    - Invoke-UserHunter
+    - Get-DomainUser
+    - Get-DomainComputer
+    - Get-NetSession
+    - Invoke-ShareFinder
+    - Get-DomainObjectAcl
+    - Find-InterestingDomainAcl
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

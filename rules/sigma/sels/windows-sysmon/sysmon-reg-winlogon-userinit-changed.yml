@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그인 초기화 프로그램(Winlogon Userinit) 값 변경
+id: 38c96660-90d7-5737-8b07-1987af395d0f
+status: experimental
+description: 로그인 직후 실행되는 Userinit 값에 다른 프로그램이 추가됐다. 기본값(userinit.exe) 뒤에 악성 파일을 덧붙여
+  매 로그인마다 실행시키는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.004
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Microsoft\Windows NT\CurrentVersion\Winlogon\Userinit
+  filter_default:
+    Details:
+    - C:\Windows\system32\userinit.exe,
+    - C:\Windows\system32\userinit.exe
+    - userinit.exe,
+    - userinit.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

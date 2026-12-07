@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 오류 보고 기능이 아닌 프로그램이 임시 폴더에 메모리 덤프(.dmp) 생성
+id: a3b32b89-b04a-531e-897d-67edf9ce9d38
+status: experimental
+description: Windows 오류 보고(WER)가 아닌 프로그램이 임시·공용 폴더에 .dmp 파일을 만들었다. 자격 증명 탈취 도구가 프로세스
+  메모리를 덤프한 흔적일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.credential_access
+- attack.t1003
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel:
+    TargetFilename|endswith:
+    - .dmp
+    - .mdmp
+    TargetFilename|contains:
+    - \AppData\Local\Temp\
+    - \Windows\Temp\
+    - \Users\Public\
+    - C:\PerfLogs\
+    - \Downloads\
+  filter_wer:
+    Image|endswith:
+    - \WerFault.exe
+    - \WerFaultSecure.exe
+    - \wermgr.exe
+    - \taskmgr.exe
+    - \svchost.exe
+  filter_pf:
+    Image|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 자체 크래시 덤프를 남기는 일부 프로그램
+level: medium
+license: SelS 자체 작성 규칙

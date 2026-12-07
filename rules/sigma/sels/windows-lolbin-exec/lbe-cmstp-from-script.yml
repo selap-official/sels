@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스크립트·WMI 가 cmstp 실행
+id: 74faaf4e-6a55-5470-bcc1-f8f9d975d6c2
+status: experimental
+description: VBS/JS·mshta·WMI 가 VPN 프로필 설치 도구 cmstp 를 실행했다. 정상 VPN 설치와 달리 악성 INF 로
+  코드를 실행하려는 시도일 가능성이 크다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \cmstp.exe
+  - OriginalFileName: CMSTP.EXE
+  sel_parent:
+    ParentImage|endswith:
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \wmiprvse.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

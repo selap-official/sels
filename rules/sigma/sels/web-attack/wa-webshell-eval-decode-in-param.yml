@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 파라미터 안의 eval(base64_decode(...)) 코드
+id: 86bb2bff-1426-5f8e-8fa3-06a893f6eb96
+status: experimental
+description: eval(base64_decode(...)), assert($_POST[...]) 처럼 숨긴 PHP 코드를 실행하는 문구를
+  요청에 담은 것. 웹셸 설치·실행 시도다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.persistence
+- attack.t1505.003
+- attack.execution
+- attack.t1059
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)\b(eval|assert|system|passthru|shell_exec|exec|popen|proc_open|create_function|preg_replace)\s*\(\s*(@?\s*(base64_decode|gzinflate|gzuncompress|str_rot13|hex2bin|urldecode|strrev)\s*\(|\$_(post|get|request|cookie|server)\b)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

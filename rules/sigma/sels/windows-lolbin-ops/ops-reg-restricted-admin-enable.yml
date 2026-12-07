@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: reg 명령으로 RDP RestrictedAdmin 모드 켜기
+id: ff708032-badc-5375-8d72-3512806f6b59
+status: experimental
+description: DisableRestrictedAdmin 을 0 으로 설정해 해시만으로 원격 데스크톱 접속이 가능하게 했다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1550.002
+- attack.t1112
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \reg.exe
+  - OriginalFileName:
+    - reg.exe
+  sel_op:
+    CommandLine|contains: ' add '
+  sel_v:
+    CommandLine|contains: disablerestrictedadmin
+  sel_d:
+    CommandLine|re|i: /d\s+"?0\b
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Citrix NetScaler 내부 경로(/vpns/) 직접 요청
+id: d53cdfa4-225c-500c-899a-2618b9c3b070
+status: experimental
+description: Citrix Gateway 의 /vpns/ 아래는 장비 내부 스크립트·설정 경로다. 외부에서 직접 요청되면 CVE-2019-19781
+  등으로 남겨진 파일을 확인하거나 취약점을 찾는 행동이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith:
+    - /vpns/portal/
+    - /vpns/cfg/
+    - /vpns/portal/scripts/
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

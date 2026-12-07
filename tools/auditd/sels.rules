@@ -1,0 +1,131 @@
+## SelS auditd 감사 규칙 (Apache-2.0, SelS)
+## 설치 위치: /etc/audit/rules.d/sels.rules  ->  augenrules --load 로 적용
+## 목적: 소규모 서버에서 "누가 무엇을 실행했고, 계정·권한·자동실행 설정을 바꿨는지"를 남긴다.
+## 키(-k) 이름은 모두 sels_ 로 시작한다. 검색: ausearch -k sels_exec
+##
+## 주의
+##  - 이 파일은 다른 규칙 파일을 지우지 않는다(-D 없음). 기존 규칙과 함께 동작한다.
+##  - 실행 기록(execve)은 사람이 로그인해 실행한 것(auid>=1000)과 root 권한 실행만 남겨 양을 줄인다.
+##  - 마지막 줄의 -e 2(변경 잠금)는 기본으로 꺼 두었다. 켜면 재부팅 전까지 규칙을 바꿀 수 없어
+##    공격자가 감사를 끄기 어렵지만, 관리자도 규칙을 고치려면 재부팅해야 한다.
+
+## ---------------------------------------------------------------- 기본 설정
+## 커널 버퍼 (바쁜 서버에서 기록 유실 방지)
+-b 8192
+## 버퍼가 넘칠 때: 1 = 커널 로그에 경고만 (2 로 두면 시스템이 멈출 수 있어 쓰지 않음)
+-f 1
+## 같은 내용 폭주 시 대기 시간
+--backlog_wait_time 60000
+
+## ---------------------------------------------------------------- 감사 설정 변조 (T1562.012)
+-w /etc/audit/ -p wa -k sels_audit_config
+-w /etc/libaudit.conf -p wa -k sels_audit_config
+-w /sbin/auditctl -p x -k sels_audit_tools
+-w /sbin/auditd -p x -k sels_audit_tools
+-w /usr/sbin/auditctl -p x -k sels_audit_tools
+-w /usr/sbin/auditd -p x -k sels_audit_tools
+
+## ---------------------------------------------------------------- 계정·그룹·비밀번호 (T1136, T1098)
+-w /etc/passwd -p wa -k sels_identity
+-w /etc/shadow -p wa -k sels_identity
+-w /etc/group -p wa -k sels_identity
+-w /etc/gshadow -p wa -k sels_identity
+-w /etc/security/opasswd -p wa -k sels_identity
+-w /usr/sbin/useradd -p x -k sels_identity_tools
+-w /usr/sbin/usermod -p x -k sels_identity_tools
+-w /usr/sbin/userdel -p x -k sels_identity_tools
+-w /usr/sbin/groupadd -p x -k sels_identity_tools
+-w /usr/sbin/groupmod -p x -k sels_identity_tools
+-w /usr/bin/passwd -p x -k sels_identity_tools
+-w /usr/bin/chpasswd -p x -k sels_identity_tools
+-w /usr/sbin/chpasswd -p x -k sels_identity_tools
+
+## ---------------------------------------------------------------- 관리자 권한 (sudo, su) (T1548)
+-w /etc/sudoers -p wa -k sels_priv_config
+-w /etc/sudoers.d/ -p wa -k sels_priv_config
+-w /usr/bin/sudo -p x -k sels_priv_exec
+-w /bin/su -p x -k sels_priv_exec
+-w /usr/bin/su -p x -k sels_priv_exec
+-w /etc/pam.d/ -p wa -k sels_pam
+
+## ---------------------------------------------------------------- 원격 접속 설정 (T1098.004)
+-w /etc/ssh/sshd_config -p wa -k sels_ssh
+-w /etc/ssh/sshd_config.d/ -p wa -k sels_ssh
+-w /root/.ssh/ -p wa -k sels_ssh_keys
+
+## ---------------------------------------------------------------- 자동 실행·지속성 (T1053, T1543, T1037)
+-w /etc/crontab -p wa -k sels_persist_cron
+-w /etc/cron.d/ -p wa -k sels_persist_cron
+-w /etc/cron.hourly/ -p wa -k sels_persist_cron
+-w /etc/cron.daily/ -p wa -k sels_persist_cron
+-w /etc/cron.weekly/ -p wa -k sels_persist_cron
+-w /etc/cron.monthly/ -p wa -k sels_persist_cron
+-w /var/spool/cron/ -p wa -k sels_persist_cron
+-w /etc/anacrontab -p wa -k sels_persist_cron
+-w /etc/systemd/system/ -p wa -k sels_persist_systemd
+-w /usr/lib/systemd/system/ -p wa -k sels_persist_systemd
+-w /lib/systemd/system/ -p wa -k sels_persist_systemd
+-w /etc/rc.local -p wa -k sels_persist_init
+-w /etc/init.d/ -p wa -k sels_persist_init
+-w /etc/profile -p wa -k sels_persist_shell
+-w /etc/profile.d/ -p wa -k sels_persist_shell
+-w /etc/bash.bashrc -p wa -k sels_persist_shell
+-w /etc/bashrc -p wa -k sels_persist_shell
+
+## ---------------------------------------------------------------- 라이브러리 바꿔치기·루트킷 (T1574.006, T1014)
+-w /etc/ld.so.preload -p wa -k sels_preload
+-w /etc/ld.so.conf -p wa -k sels_preload
+-w /etc/ld.so.conf.d/ -p wa -k sels_preload
+-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k sels_kmod
+-a always,exit -F arch=b32 -S init_module,finit_module,delete_module -k sels_kmod
+-w /sbin/insmod -p x -k sels_kmod
+-w /sbin/rmmod -p x -k sels_kmod
+-w /sbin/modprobe -p x -k sels_kmod
+-w /usr/sbin/insmod -p x -k sels_kmod
+-w /usr/sbin/rmmod -p x -k sels_kmod
+-w /usr/sbin/modprobe -p x -k sels_kmod
+
+## ---------------------------------------------------------------- 시간·호스트 이름 변경 (흔적 흐리기)
+-a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k sels_time
+-a always,exit -F arch=b32 -S adjtimex,settimeofday,clock_settime -k sels_time
+-a always,exit -F arch=b64 -S sethostname,setdomainname -k sels_hostname
+-a always,exit -F arch=b32 -S sethostname,setdomainname -k sels_hostname
+
+## ---------------------------------------------------------------- 다른 프로세스 메모리 조작 (T1055.008)
+-a always,exit -F arch=b64 -S ptrace -F a0=0x4 -k sels_ptrace
+-a always,exit -F arch=b64 -S ptrace -F a0=0x5 -k sels_ptrace
+-a always,exit -F arch=b64 -S ptrace -F a0=0x6 -k sels_ptrace
+-a always,exit -F arch=b64 -S ptrace -F a0=0x10 -k sels_ptrace
+
+## ---------------------------------------------------------------- 마운트 (컨테이너 탈출·USB 반출)
+-a always,exit -F arch=b64 -S mount,umount2 -F auid>=1000 -F auid!=unset -k sels_mount
+-a always,exit -F arch=b32 -S mount,umount,umount2 -F auid>=1000 -F auid!=unset -k sels_mount
+
+## ---------------------------------------------------------------- 정찰·내려받기 도구 실행
+-w /usr/bin/wget -p x -k sels_download
+-w /usr/bin/curl -p x -k sels_download
+-w /usr/bin/nc -p x -k sels_netcat
+-w /bin/nc -p x -k sels_netcat
+-w /usr/bin/ncat -p x -k sels_netcat
+-w /usr/bin/socat -p x -k sels_netcat
+-w /usr/bin/base64 -p x -k sels_encode
+-w /usr/bin/whoami -p x -k sels_recon
+-w /usr/bin/id -p x -k sels_recon
+
+## ---------------------------------------------------------------- 실행 기록 (프로세스 생성)
+## 사람이 로그인해서 실행한 모든 명령 (auid = 처음 로그인한 사용자, sudo 를 써도 유지됨)
+-a always,exit -F arch=b64 -S execve,execveat -F auid>=1000 -F auid!=unset -k sels_exec
+-a always,exit -F arch=b32 -S execve,execveat -F auid>=1000 -F auid!=unset -k sels_exec
+## 로그인 없이 root 로 실행된 명령 (서비스 침투 뒤 셸, 크론 악용 등)
+-a always,exit -F arch=b64 -S execve,execveat -F euid=0 -F auid=unset -k sels_exec_root
+-a always,exit -F arch=b32 -S execve,execveat -F euid=0 -F auid=unset -k sels_exec_root
+## 웹 서버 계정이 프로그램을 실행 (웹셸 의심). 계정이 없으면 auditctl 이 이 줄만 건너뜀
+-a always,exit -F arch=b64 -S execve -F uid=www-data -k sels_web_exec
+-a always,exit -F arch=b64 -S execve -F uid=apache -k sels_web_exec
+-a always,exit -F arch=b64 -S execve -F uid=nginx -k sels_web_exec
+
+## ---------------------------------------------------------------- 권한 상승 실패 (T1068)
+-a always,exit -F arch=b64 -S setuid,setgid,setreuid,setregid -F a0=0 -F exit=-EPERM -k sels_priv_fail
+
+## 규칙 변경 잠금 (필요하면 주석 해제, 해제 후에는 재부팅해야 규칙 수정 가능)
+## -e 2

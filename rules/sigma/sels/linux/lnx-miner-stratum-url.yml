@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 암호화폐 채굴 풀 접속 주소(stratum) 사용
+id: 0466f25d-86c5-53ae-923c-222832aac51f
+status: experimental
+description: 명령줄에 stratum+tcp:// 같은 채굴 풀 접속 주소가 들어 있다. 서버 자원을 몰래 써서 암호화폐를 캐는 채굴 악성코드의
+  확실한 표시다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1496
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - stratum+tcp://
+    - stratum+ssl://
+    - stratum+tls://
+    - stratum2+tcp://
+    - stratum1+tcp://
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

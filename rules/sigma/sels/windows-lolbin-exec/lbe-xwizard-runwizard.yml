@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: xwizard 로 COM 개체 실행 (RunWizard)
+id: 0a3b639e-9e7f-5879-81e2-baa700a4ce7a
+status: experimental
+description: 확장 마법사 도구 xwizard 의 RunWizard 로 지정한 COM 개체(CLSID)를 실행한다. 레지스트리에 등록한 악성
+  COM 을 서명된 도구로 실행하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith: \xwizard.exe
+  sel_cmd:
+    CommandLine|contains|all:
+    - RunWizard
+    - '{'
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

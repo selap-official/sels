@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SSH 역방향 터널을 백그라운드로 열기
+id: 3e440f37-7a27-59ea-9971-0c867c82730d
+status: experimental
+description: ssh -R 을 -N(명령 없음)·-f(백그라운드) 와 함께 써서 외부에서 내부로 들어오는 통로를 만들었다. 방화벽을 우회해
+  내부망에 접근하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.lateral_movement
+- attack.t1572
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /ssh
+    CommandLine|re: \s-[A-Za-z]*R\s*\S
+  sel_n:
+    CommandLine|re: \s-[A-Za-z]*[Nf]
+  condition: sel and sel_n
+falsepositives:
+- 원격 지원용 역방향 터널
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: mshta 가 임시·다운로드·공용 폴더의 파일 실행
+id: f131f370-0aff-5477-8ecd-15a86d2c21cf
+status: experimental
+description: mshta 가 Temp·Downloads·Public 같은 폴더에 있는 HTA 파일을 연다. 이메일이나 웹에서 받은 악성 HTA
+  를 사용자가 열었을 가능성이 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \mshta.exe
+  - OriginalFileName: MSHTA.EXE
+  sel_path:
+    CommandLine|contains:
+    - \AppData\Local\Temp\
+    - \Users\Public\
+    - \Downloads\
+    - \PerfLogs\
+    - \Windows\Temp\
+    - '%TEMP%'
+    - '%PUBLIC%'
+    - \$Recycle.Bin\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

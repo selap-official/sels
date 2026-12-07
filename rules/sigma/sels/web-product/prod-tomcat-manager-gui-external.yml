@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 외부에서 Tomcat 관리자 페이지 접근
+id: 6f9b601b-38d0-5393-aead-0ab212d1a940
+status: experimental
+description: 인터넷 쪽 IP 가 Tomcat 관리자(/manager/html, /manager/status) 페이지를 요청했다. 이 페이지에서
+  프로그램(WAR)을 올릴 수 있어 공격자가 기본 비밀번호를 노리고 자주 찾는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith:
+    - /manager/html
+    - /manager/status
+  filter_internal:
+    c-ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - ::1/128
+    - fc00::/7
+  condition: sel and not filter_internal
+falsepositives:
+- 회사 밖에서 관리하는 운영자
+level: medium
+license: SelS 자체 작성 규칙

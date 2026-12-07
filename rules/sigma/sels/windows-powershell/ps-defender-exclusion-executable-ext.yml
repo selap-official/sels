@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 실행 파일 확장자를 Defender 검사 예외로 추가
+id: 0aa73d9e-87fa-598f-98c2-755d7839ac1a
+status: experimental
+description: .exe, .ps1, .dll 같은 실행 가능한 확장자를 통째로 검사 예외로 넣는 행위. 해당 종류의 악성 파일이 전부 검사를
+  피하게 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)(add|set)-mppreference[^\r\n]*-exclusionextension\s+[^\r\n]*\b(exe|dll|ps1|bat|cmd|vbs|js|hta|scr|lnk|msi)\b
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

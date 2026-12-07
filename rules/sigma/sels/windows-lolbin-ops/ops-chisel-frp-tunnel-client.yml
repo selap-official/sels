@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: chisel·frp 같은 터널 도구 클라이언트 실행
+id: ec575607-c378-5938-9d7e-05dffa14ffaa
+status: experimental
+description: '역방향 터널 도구(chisel 의 R: 옵션, frp 클라이언트 frpc)가 실행됐다. 공격자가 내부망으로 들어오는 비밀
+  통로를 만들 때 쓴다.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1572
+- attack.t1090
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+  - CommandLine|contains|all:
+    - ' client '
+    - ' r:'
+  - Image|endswith:
+    - \frpc.exe
+    - \chisel.exe
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

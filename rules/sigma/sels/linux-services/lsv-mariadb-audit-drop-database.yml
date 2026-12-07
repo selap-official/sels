@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 'DB 감사 기록: 데이터베이스 통째로 삭제 (DROP DATABASE)'
+id: 453175d3-98f2-58bc-8dd9-e2b483686256
+status: experimental
+description: 데이터베이스 전체가 삭제됐다. 랜섬 협박범이 DB 를 지우고 몸값을 요구하는 공격에서 흔히 보인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1485
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: mysql-server_auditing
+    message|contains:
+    - DROP DATABASE
+    - drop database
+  condition: sel
+falsepositives:
+- 개발 서버에서 시험 DB 정리
+level: medium
+license: SelS 자체 작성 규칙

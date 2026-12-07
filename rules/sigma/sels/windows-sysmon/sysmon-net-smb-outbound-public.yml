@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷 주소로 SMB(445·139) 파일 공유 연결
+id: 1aa2731c-0ec7-52a0-a41d-a594352d7ae8
+status: experimental
+description: 외부 인터넷 주소의 파일 공유 포트로 연결했다. 악성 문서·링크가 Windows 로그인 해시를 외부로 보내게 만드는 공격(NTLM
+  유출)에서 나타난다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.credential_access
+- attack.t1187
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  sel:
+    DestinationPort:
+    - 445
+    - 139
+    Initiated: 'true'
+  filter_priv:
+    DestinationIp|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - 0.0.0.0/32
+    - 224.0.0.0/4
+    - 255.255.255.255/32
+    - ::1/128
+    - fe80::/10
+    - fc00::/7
+    - ff00::/8
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 컴퓨터 계정 이름에서 $ 를 뺀 이름 변경 (noPac 공격 의심)
+id: 673d7b9f-e664-5a28-afd7-0f506c6fad3c
+status: experimental
+description: 컴퓨터 계정 이름이 $ 없는 이름으로 바뀌었다. 도메인 컨트롤러 이름으로 위장해 관리자 티켓을 받아내는 공격(CVE-2021-42278)의
+  전형적인 단계다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1068
+- attack.t1078.002
+- attack.privilege_escalation
+- cve.2021-42278
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4781
+    OldTargetUserName|endswith: $
+  filter_still_machine:
+    NewTargetUserName|endswith: $
+  condition: selection and not filter_still_machine
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

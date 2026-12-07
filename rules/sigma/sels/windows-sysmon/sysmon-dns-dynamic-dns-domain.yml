@@ -1,0 +1,56 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 무료 동적 DNS(DDNS) 도메인 조회
+id: 986f2ba8-fd8c-5ccb-9342-50bdd91c4bf3
+status: experimental
+description: duckdns·no-ip 같은 무료 동적 DNS 는 공격자가 명령 서버 주소를 자주 바꾸기 위해 즐겨 쓴다. 업무 프로그램이
+  이런 도메인을 조회하는 경우는 드물다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1568
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  sel:
+    QueryName|endswith:
+    - .duckdns.org
+    - .no-ip.org
+    - .no-ip.biz
+    - .no-ip.info
+    - .ddns.net
+    - .hopto.org
+    - .zapto.org
+    - .sytes.net
+    - .serveftp.com
+    - .servehttp.com
+    - .myftp.biz
+    - .redirectme.net
+    - .dynu.net
+    - .freedns.afraid.org
+    - .mooo.com
+    - .dynv6.net
+    - .ddnsfree.com
+    - .3utilities.com
+    - .bounceme.net
+    - .chickenkiller.com
+    - .linkpc.net
+    - .publicvm.com
+    - .kozow.com
+  filter_browser:
+    Image|endswith:
+    - \chrome.exe
+    - \msedge.exe
+    - \firefox.exe
+    - \iexplore.exe
+    - \opera.exe
+    - \brave.exe
+    - \whale.exe
+    - \msedgewebview2.exe
+    - \vivaldi.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 회사가 DDNS 로 운영하는 NAS·CCTV 접속
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Defender 가 악성코드 제거에 실패
+id: 91cc52f6-b1df-5f77-be40-6b9d90ad9c6e
+status: experimental
+description: Defender 가 악성코드를 찾았지만 격리·삭제에 실패했다. 악성코드가 여전히 PC 에 남아 동작 중일 수 있어 즉시 조치가
+  필요하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  service: windefend
+detection:
+  selection:
+    EventID:
+    - 1118
+    - 1119
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스크립트 도구가 로그인 페이지에 POST 요청
+id: 67551b19-7c61-59f3-95a4-98458d8f2bc4
+status: experimental
+description: 브라우저가 아닌 python-requests, curl, Go 기본 클라이언트 등이 로그인 주소에 POST 하는 기록. 자격증명
+  대입·크리덴셜 스터핑 도구의 전형적인 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.credential_access
+- attack.t1110.004
+logsource:
+  category: webserver
+detection:
+  sel_m:
+    cs-method: POST
+  sel_p:
+    cs-uri-stem|re: (?i)/(login|log-in|signin|sign-in|logon|wp-login\.php|user/login|users/sign_in|account/login|auth|authenticate|session|j_security_check|xmlrpc\.php)(\.\w{2,4})?/?$
+  sel_ua:
+    c-useragent|re: (?i)^(python-requests|python-urllib|python-httpx|aiohttp|go-http-client|curl/|wget/|libwww-perl|lwp::simple|mechanize|httpie|scrapy|-$)
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

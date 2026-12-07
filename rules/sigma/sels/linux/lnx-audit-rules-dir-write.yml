@@ -1,0 +1,46 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 감사 규칙 설정 폴더(/etc/audit/rules.d) 수정
+id: 1110dde6-79c7-52b7-9c7e-05c531925b06
+status: experimental
+description: auditd 규칙 파일을 패키지 관리자·편집기가 아닌 프로그램이 고쳤다. 감시 규칙을 지우거나 약하게 만들어 다음 재시작 후
+  기록을 피하려는 것일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.012
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+  - TargetFilename|startswith: /etc/audit/rules.d/
+  - TargetFilename: /etc/audit/auditd.conf
+  filter:
+    Image|endswith:
+    - /dpkg
+    - /rpm
+    - /apt
+    - /apt-get
+    - /yum
+    - /dnf
+    - /zypper
+    - /unattended-upgrade
+    - /packagekitd
+    - /snapd
+    - /microdnf
+    - /pacman
+    - /vim
+    - /vi
+    - /vim.basic
+    - /vim.tiny
+    - /nvim
+    - /nano
+    - /emacs
+    - /mcedit
+    - /sudo
+  condition: sel and not filter
+falsepositives:
+- 구성 관리 도구(Ansible 등)의 배포
+level: medium
+license: SelS 자체 작성 규칙

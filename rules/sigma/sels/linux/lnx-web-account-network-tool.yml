@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 계정이 nc/socat/telnet 실행
+id: 09f660dd-9177-581d-988f-b79dd4ecdc3f
+status: experimental
+description: 웹 서버 계정이 nc, ncat, socat, telnet 같은 네트워크 연결 도구를 실행했다. 웹셸에서 리버스 셸을 만들거나
+  내부망으로 접속하는 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.command_and_control
+- attack.t1059.004
+- attack.t1505.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /nc
+    - /ncat
+    - /netcat
+    - /nc.openbsd
+    - /nc.traditional
+    - /socat
+    - /telnet
+    User:
+    - '33'
+    - '48'
+    - www-data
+    - apache
+    - nginx
+    - httpd
+    - lighttpd
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

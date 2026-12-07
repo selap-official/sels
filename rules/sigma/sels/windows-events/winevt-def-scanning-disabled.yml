@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Defender 악성코드·바이러스 검사 기능 꺼짐
+id: 642af8ab-80ad-580a-aa12-08250b1f1a40
+status: experimental
+description: Defender 의 악성코드 검사(5010) 또는 바이러스 검사(5012) 기능이 꺼졌다. 백신을 무력화하려는 행위일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  service: windefend
+detection:
+  selection:
+    EventID:
+    - 5010
+    - 5012
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

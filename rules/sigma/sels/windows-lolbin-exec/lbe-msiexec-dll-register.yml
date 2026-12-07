@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: msiexec /y·/z 로 DLL 등록 함수 실행
+id: f92c3b86-ece0-5b07-a356-975b8d907397
+status: experimental
+description: msiexec 의 /y(또는 /z) 옵션으로 DLL 의 등록 함수를 호출해 임의 코드를 실행한다. 설치와 무관하게 DLL 을
+  실행하는 우회 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.007
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \msiexec.exe
+  - OriginalFileName: msiexec.exe
+  sel_opt:
+    CommandLine|re: (?i)\s[/-][yz]\s*"?[a-z]:\\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

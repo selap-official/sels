@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 알 수 없는 비표준 HTTP 메서드 요청
+id: 131feabe-d63f-5cb8-95d3-0423ce04f5f3
+status: experimental
+description: 'GET/POST 등 표준이 아닌 임의의 메서드(예: GPOST, FOO, DEBUG)를 보내 서버·방화벽의 처리 차이를 떠보거나
+  요청 밀반입을 시도한 흔적.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.reconnaissance
+- attack.t1595.002
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-method|re: ^(?!(GET|POST|HEAD|PUT|DELETE|OPTIONS|PATCH|TRACE|TRACK|CONNECT|PROPFIND|PROPPATCH|MKCOL|COPY|MOVE|LOCK|UNLOCK|SEARCH|REPORT|MKCALENDAR|ACL|PURGE|BPROPFIND|SUBSCRIBE|UNSUBSCRIBE|POLL|NOTIFY|VERSION-CONTROL|CHECKOUT|CHECKIN|UPDATE|LABEL|MERGE|BASELINE-CONTROL|MKACTIVITY|MKWORKSPACE|ORDERPATCH|BIND|UNBIND|REBIND|LINK|UNLINK|PRI)$)[A-Za-z0-9_-]{1,20}$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

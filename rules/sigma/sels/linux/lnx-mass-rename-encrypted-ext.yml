@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 파일 이름이 짧은 시간에 암호화 확장자로 대량 변경
+id: 7ee76d36-dc5f-5339-b797-a528b779adc9
+status: experimental
+description: 한 프로그램이 1분 안에 20개 넘는 파일 이름을 .locked, .encrypted 같은 확장자로 바꿨다. 랜섬웨어가 파일을
+  암호화하는 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1486
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+    TargetFilename|endswith:
+    - .locked
+    - .encrypted
+    - .crypt
+    - .crypted
+    - .enc
+    - .lock
+    - .cry
+    - .ransom
+  timeframe: 1m
+  condition: sel | count() by Image > 20
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

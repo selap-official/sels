@@ -1,0 +1,292 @@
+# WMI·BITS·DNS 클라이언트·방화벽·AppLocker·코드 무결성 운영 로그
+area: windows-events
+defaults:
+  logsource: {product: windows, service: dns-client}
+  tags: [attack.command_and_control]
+rules:
+  # ------------------------------------------------------------------ WMI-Activity 5861 / 5857
+  - key: winevt-wmi-commandline-consumer
+    title: 명령을 실행하는 WMI 영구 이벤트 구독 등록
+    description: 특정 조건(부팅, 시간 등)이 되면 명령을 실행하는 WMI 구독(CommandLineEventConsumer)이 등록됐다. 파일 없이 PC 에 숨어 계속 살아남는 악성코드의 대표적인 지속 방법이다.
+    level: high
+    tags: [attack.t1546.003, attack.persistence]
+    falsepositives: [일부 서버 관리·모니터링 제품]
+    logsource: {product: windows, service: wmi}
+    detection:
+      selection:
+        EventID: 5861
+        CONSUMER|contains: CommandLineEventConsumer
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5861, Channel: wmi, Data: {Namespace: '//./root/subscription', ESS: Updater, CONSUMER: 'CommandLineEventConsumer="Updater"', PossibleCause: 'Binding EventFilter: ... CommandLineTemplate = "powershell.exe -nop -c ..."'}}
+      nomatch:
+        - win: {EventID: 5861, Channel: wmi, Data: {Namespace: '//./root/subscription', ESS: SCM Event Log Filter, CONSUMER: 'NTEventLogEventConsumer="SCM Event Log Consumer"', PossibleCause: 'Binding EventFilter: ...'}}
+
+  - key: winevt-wmi-activescript-consumer
+    title: 스크립트를 실행하는 WMI 영구 이벤트 구독 등록
+    description: 조건이 되면 VBScript·JScript 를 실행하는 WMI 구독(ActiveScriptEventConsumer)이 등록됐다. 정상 업무에서는 거의 쓰이지 않는 은밀한 지속 수법이다.
+    level: high
+    tags: [attack.t1546.003, attack.persistence]
+    logsource: {product: windows, service: wmi}
+    detection:
+      selection:
+        EventID: 5861
+        CONSUMER|contains: ActiveScriptEventConsumer
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5861, Channel: wmi, Data: {Namespace: '//./root/subscription', ESS: x, CONSUMER: 'ActiveScriptEventConsumer="x"', PossibleCause: 'ScriptingEngine = "VBScript"'}}
+      nomatch:
+        - win: {EventID: 5861, Channel: wmi, Data: {Namespace: '//./root/subscription', ESS: SCM Event Log Filter, CONSUMER: 'NTEventLogEventConsumer="SCM Event Log Consumer"', PossibleCause: 'Binding EventFilter: ...'}}
+
+  - key: winevt-wmi-provider-user-path
+    title: 사용자·임시 폴더의 DLL 이 WMI 공급자로 로드됨
+    description: WMI 가 사용자 폴더나 임시 폴더에 있는 DLL 을 공급자로 불러왔다. 악성 DLL 을 WMI 에 등록해 SYSTEM 권한으로 실행시키는 수법일 수 있다.
+    level: medium
+    tags: [attack.t1546.003, attack.t1047, attack.persistence]
+    logsource: {product: windows, service: wmi}
+    detection:
+      selection:
+        EventID: 5857
+        ProviderPath|contains: ['\AppData\', '\Temp\', '\Users\Public\', '\PerfLogs\', '\Downloads\']
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5857, Channel: wmi, Data: {ProviderName: EvilProv, Code: '0x0', HostProcess: wmiprvse.exe, ProcessID: '2210', ProviderPath: 'C:\Users\Public\prov.dll'}}
+      nomatch:
+        - win: {EventID: 5857, Channel: wmi, Data: {ProviderName: CIMWin32, Code: '0x0', HostProcess: wmiprvse.exe, ProcessID: '2210', ProviderPath: '%systemroot%\system32\wbem\cimwin32.dll'}}
+
+  # ------------------------------------------------------------------ BITS 59
+  - key: winevt-bits-download-raw-ip
+    title: BITS 백그라운드 전송으로 IP 주소에서 직접 다운로드
+    description: Windows 백그라운드 전송 서비스(BITS)가 도메인 이름 없이 IP 주소에서 파일을 받기 시작했다. 정상 업데이트는 도메인을 쓰므로 악성 파일 다운로드를 의심해야 한다.
+    level: medium
+    tags: [attack.t1197, attack.t1105, attack.defense_evasion]
+    logsource: {product: windows, service: bits-client}
+    detection:
+      selection:
+        EventID: 59
+        url|re: '(?i)^https?://\d{1,3}(\.\d{1,3}){3}([:/]|$)'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 59, Channel: bits, Data: {name: update, url: 'http://198.51.100.12/payload.exe', fileLength: '102400'}}
+      nomatch:
+        - win: {EventID: 59, Channel: bits, Data: {name: 'Microsoft Outlook Offline Address Book', url: 'http://msedge.b.tlu.dl.delivery.mp.microsoft.test/filestreamingservice/files/abc', fileLength: '1048576'}}
+
+  - key: winevt-bits-download-file-sharing-site
+    title: BITS 로 파일 공유·붙여넣기·터널 사이트에서 다운로드
+    description: BITS 가 pastebin, GitHub raw, Discord CDN, transfer.sh, ngrok 같은 누구나 파일을 올릴 수 있는 사이트에서 파일을 받았다. 악성코드 배포에 흔히 쓰이는 곳들이다.
+    level: medium
+    tags: [attack.t1197, attack.t1105, attack.defense_evasion]
+    logsource: {product: windows, service: bits-client}
+    detection:
+      selection:
+        EventID: 59
+        url|contains:
+          - 'pastebin.com'
+          - 'paste.ee'
+          - 'raw.githubusercontent.com'
+          - 'gist.githubusercontent.com'
+          - 'cdn.discordapp.com'
+          - 'transfer.sh'
+          - 'temp.sh'
+          - 'file.io'
+          - 'gofile.io'
+          - 'ngrok'
+          - 'trycloudflare.com'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 59, Channel: bits, Data: {name: job1, url: 'https://cdn.discordapp.com/attachments/1/2/loader.exe', fileLength: '0'}}
+      nomatch:
+        - win: {EventID: 59, Channel: bits, Data: {name: 'Google Update', url: 'https://update.googleapis.test/service/update2', fileLength: '1048576'}}
+
+  # ------------------------------------------------------------------ DNS 클라이언트 3008
+  - key: winevt-dns-dynamic-dns-provider
+    title: 무료 동적 DNS 주소 조회 (duckdns, no-ip 등)
+    description: 누구나 무료로 만들 수 있는 동적 DNS 도메인을 조회했다. 원격 조종 악성코드(RAT)가 공격자 서버 주소로 자주 쓰는 서비스다.
+    level: low
+    tags: [attack.t1568, attack.t1071.004]
+    falsepositives: [집·지점의 NAS·CCTV 에 동적 DNS 로 접속하는 경우]
+    detection:
+      selection:
+        EventID: 3008
+        QueryName|endswith:
+          - '.duckdns.org'
+          - '.no-ip.org'
+          - '.no-ip.biz'
+          - '.ddns.net'
+          - '.hopto.org'
+          - '.zapto.org'
+          - '.sytes.net'
+          - '.serveftp.com'
+          - '.dynu.net'
+          - '.freedns.afraid.org'
+          - '.chickenkiller.com'
+          - '.myftp.biz'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 3008, Channel: dns-client, Data: {QueryName: 'c2server.duckdns.org', QueryType: '1', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 3008, Channel: dns-client, Data: {QueryName: 'www.example.com', QueryType: '1', QueryStatus: '0'}}
+
+  - key: winevt-dns-tunneling-service
+    title: 외부 터널링 서비스 주소 조회 (ngrok, trycloudflare 등)
+    description: 내부 PC 를 인터넷에 몰래 노출시키거나 방화벽을 우회하는 터널 서비스 도메인을 조회했다. 공격자의 원격 접속 통로로 자주 악용된다.
+    level: medium
+    tags: [attack.t1572, attack.t1090]
+    falsepositives: [개발자의 테스트용 터널 사용]
+    detection:
+      selection:
+        EventID: 3008
+        QueryName|endswith:
+          - '.ngrok.io'
+          - '.ngrok-free.app'
+          - '.ngrok.app'
+          - '.trycloudflare.com'
+          - '.loca.lt'
+          - '.serveo.net'
+          - '.localhost.run'
+          - '.portmap.io'
+          - '.bore.pub'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 3008, Channel: dns-client, Data: {QueryName: 'abcd-1234.ngrok-free.app', QueryType: '1', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 3008, Channel: dns-client, Data: {QueryName: 'login.microsoftonline.com', QueryType: '1', QueryStatus: '0'}}
+
+  - key: winevt-dns-tor-domain
+    title: Tor(익명 네트워크) 관련 주소 조회
+    description: Tor 익명 네트워크 주소(.onion)나 Tor 프로젝트 도메인을 조회했다. 랜섬웨어 협상 사이트 접속이나 추적을 피한 통신에 쓰인다.
+    level: medium
+    tags: [attack.t1090.003]
+    falsepositives: [사용자의 Tor 브라우저 설치]
+    detection:
+      selection:
+        EventID: 3008
+      sel_name:
+        - QueryName|endswith: ['.onion', '.torproject.org']
+        - QueryName: torproject.org
+      condition: selection and sel_name
+    tests:
+      match:
+        - win: {EventID: 3008, Channel: dns-client, Data: {QueryName: 'dist.torproject.org', QueryType: '1', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 3008, Channel: dns-client, Data: {QueryName: 'www.naver.com', QueryType: '1', QueryStatus: '0'}}
+
+  - key: winevt-dns-mining-pool
+    title: 암호화폐 채굴 풀 주소 조회
+    description: 모네로 등 암호화폐 채굴 서버 주소를 조회했다. 회사 PC 자원을 몰래 쓰는 채굴 악성코드에 감염됐을 가능성이 높다.
+    level: medium
+    tags: [attack.t1496, attack.impact]
+    detection:
+      selection:
+        EventID: 3008
+        QueryName|contains:
+          - 'xmrpool'
+          - 'supportxmr.com'
+          - 'moneroocean.stream'
+          - 'nanopool.org'
+          - 'minexmr.com'
+          - 'hashvault.pro'
+          - '2miners.com'
+          - 'f2pool.com'
+          - 'c3pool.com'
+          - 'herominers.com'
+          - 'minergate.com'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 3008, Channel: dns-client, Data: {QueryName: 'gulf.moneroocean.stream', QueryType: '1', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 3008, Channel: dns-client, Data: {QueryName: 'pool.ntp.org', QueryType: '1', QueryStatus: '0'}}
+
+  - key: winevt-dns-oob-testing-domain
+    title: 취약점 공격 확인용 외부 콜백 도메인 조회 (interactsh, Burp Collaborator 등)
+    description: 취약점 스캐너나 공격자가 '공격이 먹혔는지' 확인할 때 쓰는 콜백 도메인을 서버가 조회했다. 서버가 원격 코드 실행 등 취약점 공격을 받았을 수 있다.
+    level: medium
+    tags: [attack.t1190, attack.t1071.004, attack.initial_access]
+    falsepositives: [허가된 취약점 점검]
+    detection:
+      selection:
+        EventID: 3008
+        QueryName|endswith:
+          - '.oast.pro'
+          - '.oast.live'
+          - '.oast.site'
+          - '.oast.online'
+          - '.oast.fun'
+          - '.oast.me'
+          - '.interact.sh'
+          - '.burpcollaborator.net'
+          - '.oastify.com'
+          - '.dnslog.cn'
+          - '.requestbin.net'
+          - '.canarytokens.com'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 3008, Channel: dns-client, Data: {QueryName: 'cs3k1m2n0abc.oast.fun', QueryType: '1', QueryStatus: '0'}}
+      nomatch:
+        - win: {EventID: 3008, Channel: dns-client, Data: {QueryName: 'update.example.com', QueryType: '1', QueryStatus: '0'}}
+
+  # ------------------------------------------------------------------ 방화벽 / AppLocker / 코드 무결성
+  - key: winevt-firewall-rule-added-user-path
+    title: 사용자·임시 폴더의 프로그램에 대한 방화벽 허용 규칙 추가
+    description: Windows 방화벽에 Temp·AppData·공용 폴더의 프로그램을 위한 규칙이 추가됐다. 악성코드가 외부와 통신하거나 원격 접속을 받으려고 스스로 규칙을 만든 것일 수 있다.
+    level: medium
+    tags: [attack.t1562.004, attack.defense_evasion]
+    falsepositives: [사용자 폴더에 설치되는 메신저·화상회의 프로그램]
+    logsource: {product: windows, service: firewall-as}
+    detection:
+      selection:
+        EventID: [2004, 2097]
+        ApplicationPath|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', '\PerfLogs\', '\Downloads\', '\AppData\Roaming\']
+      filter_known:
+        ApplicationPath|contains: ['\AppData\Roaming\Zoom\', '\AppData\Local\Microsoft\Teams\', '\AppData\Roaming\Spotify\']
+      condition: selection and not filter_known
+    tests:
+      match:
+        - win: {EventID: 2004, Channel: Microsoft-Windows-Windows Firewall With Advanced Security/Firewall, Data: {RuleName: svchost, ApplicationPath: 'C:\Users\lee\AppData\Roaming\svc\svchost.exe', Direction: '1', ModifyingApplication: 'C:\Windows\System32\netsh.exe'}}
+      nomatch:
+        - win: {EventID: 2004, Channel: Microsoft-Windows-Windows Firewall With Advanced Security/Firewall, Data: {RuleName: Zoom Video Meetings, ApplicationPath: 'C:\Users\lee\AppData\Roaming\Zoom\bin\Zoom.exe', Direction: '1', ModifyingApplication: 'C:\Windows\System32\svchost.exe'}}
+
+  - key: winevt-applocker-exe-blocked-user-path
+    title: AppLocker 가 사용자·임시 폴더의 프로그램 실행 차단
+    description: 실행 허용 목록(AppLocker) 정책이 AppData·Temp·다운로드 폴더의 프로그램 실행을 막았다. 사용자가 악성 첨부파일이나 다운로드 파일을 실행하려 했을 가능성이 있다.
+    level: medium
+    tags: [attack.t1204.002, attack.execution]
+    falsepositives: [사용자가 허가되지 않은 일반 프로그램을 설치하려 한 경우]
+    logsource: {product: windows, service: applocker}
+    detection:
+      selection:
+        EventID: 8004
+        FullFilePath|contains: ['\APPDATA\', '\TEMP\', '\DOWNLOADS\', '\USERS\PUBLIC\']
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 8004, Channel: Microsoft-Windows-AppLocker/EXE and DLL, Data: {PolicyName: EXE, FilePath: '%OSDRIVE%\USERS\KIM\APPDATA\LOCAL\TEMP\INVOICE.EXE', FullFilePath: 'C:\Users\kim\AppData\Local\Temp\invoice.exe', TargetUser: S-1-5-21-1-2-3-1105}}
+      nomatch:
+        - win: {EventID: 8004, Channel: Microsoft-Windows-AppLocker/EXE and DLL, Data: {PolicyName: EXE, FilePath: '%OSDRIVE%\GAMES\GAME.EXE', FullFilePath: 'C:\Games\game.exe', TargetUser: S-1-5-21-1-2-3-1105}}
+
+  - key: winevt-codeintegrity-lsass-unsigned-load
+    title: LSASS 보호 기능이 서명 안 된 모듈 로드 차단
+    description: 로그인 암호를 관리하는 lsass.exe 에 서명 요건을 만족하지 못한 DLL 을 넣으려는 시도가 막혔다. 암호를 가로채는 악성 인증 모듈(SSP) 설치 시도일 수 있다.
+    level: high
+    tags: [attack.t1547.008, attack.t1003.001, attack.credential_access]
+    falsepositives: [LSA 보호와 호환되지 않는 오래된 보안·스마트카드 모듈]
+    logsource: {product: windows, service: codeintegrity-operational}
+    detection:
+      selection:
+        EventID: [3033, 3063]
+        Process Name|endswith: '\lsass.exe'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 3033, Channel: Microsoft-Windows-CodeIntegrity/Operational, Data: {File Name: '\Device\HarddiskVolume3\Windows\System32\mimilib.dll', Process Name: '\Device\HarddiskVolume3\Windows\System32\lsass.exe', Requested Signing Level: '8', Validated Signing Level: '1'}}
+      nomatch:
+        - win: {EventID: 3033, Channel: Microsoft-Windows-CodeIntegrity/Operational, Data: {File Name: '\Device\HarddiskVolume3\Program Files\Vendor\hook.dll', Process Name: '\Device\HarddiskVolume3\Program Files\Microsoft Office\root\Office16\WINWORD.EXE', Requested Signing Level: '8', Validated Signing Level: '1'}}

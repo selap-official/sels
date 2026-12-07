@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: bash /dev/tcp 반복문으로 포트 스캔
+id: b062f0b1-b107-5358-9ffc-24bc7d36cfd7
+status: experimental
+description: for 반복문과 /dev/tcp 를 써서 여러 포트·주소에 차례로 접속을 시도했다. 별도 도구 없이 내부망을 훑는 정찰이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1046
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: /dev/tcp/
+  sel_l:
+    CommandLine|contains:
+    - 'for '
+    - 'seq '
+    - '{1..'
+    - 'while '
+  condition: sel and sel_l
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

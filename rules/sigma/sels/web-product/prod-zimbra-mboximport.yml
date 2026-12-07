@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Zimbra mboximport 경로 요청 (CVE-2022-27925 대상)
+id: 39cf4101-e53d-5fe5-8a1f-7269563839de
+status: experimental
+description: Zimbra 의 /service/extension/backup/mboximport 는 메일함 가져오기 관리 기능으로, CVE-2022-27925
+  로 웹셸 업로드에 악용됐다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2022-27925
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /service/extension/backup/mboximport
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

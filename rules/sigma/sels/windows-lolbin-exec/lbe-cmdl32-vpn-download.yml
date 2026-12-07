@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: cmdl32 로 원격 파일 받기 (/vpn /lan)
+id: b81ca058-449c-58f7-a855-e74e79bfbc41
+status: experimental
+description: VPN 연결 관리자 구성 도구 cmdl32 를 조작한 설정 파일과 함께 실행해 임의 파일을 받는다. 일반 사용자가 직접 실행할
+  일은 거의 없다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \cmdl32.exe
+  - OriginalFileName: CMDL32.EXE
+  sel_vpn:
+    CommandLine|contains|windash: -vpn
+  sel_lan:
+    CommandLine|contains|windash: -lan
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

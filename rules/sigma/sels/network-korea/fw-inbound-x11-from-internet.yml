@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 X11 원격 화면(6000~6005) 접속이 허용됨
+id: 01b5eb8f-1120-5fbb-be17-070e9e1a3f4f
+status: experimental
+description: 외부 주소가 리눅스 X 윈도 포트에 접속했다. 접근 제어가 없으면 화면 엿보기와 키 입력 가로채기가 가능하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.collection
+- attack.t1056.001
+- attack.initial_access
+- attack.t1133
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port|gte: 6000
+  sel2:
+    dst_port|lte: 6005
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and sel2 and not src_internal and not blocked
+falsepositives:
+- 알려진 오탐 거의 없음
+level: medium
+license: SelS 자체 작성 규칙

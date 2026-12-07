@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Redis 설정 파일을 명령으로 다시 씀 (CONFIG REWRITE)
+id: a068ec97-057e-5d26-a1d1-444d644f6f55
+status: experimental
+description: Redis 설정이 명령으로 바뀐 뒤 설정 파일에 저장됐다. 공격자가 바꾼 저장 위치·복제 설정을 재시작 후에도 유지하려는 것일
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1505
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - redis-server
+    - redis
+    - redis-sentinel
+    message|contains: CONFIG REWRITE executed with success
+  condition: sel
+falsepositives:
+- 관리자의 설정 변경
+level: low
+license: SelS 자체 작성 규칙

@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 디버그 콘솔(/console, h2-console 등) 접근
+id: a41c751c-c1df-5441-bd02-796f02a73bdf
+status: experimental
+description: 개발용 디버그 콘솔(Werkzeug /console, H2 DB 콘솔 등)이 외부에 열려 있으면 그 자리에서 코드를 실행할
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)^/(console|h2-console|_debugger|debug/console|werkzeug|__debugger__|jmx-console|web-console|admin/console|groovyconsole)(/|$)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

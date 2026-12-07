@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 모든 프로세스 강제 종료 (kill -9 -1)
+id: cd6838a9-e021-55c0-bdcb-aaf8a7502078
+status: experimental
+description: kill -9 -1 로 실행 권한이 닿는 모든 프로세스를 한꺼번에 죽였다. 서비스를 마비시키거나, 랜섬웨어가 파일을 잠그기
+  전에 쓰는 행동이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1489
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|re: ^(?:\S*/)?(?:kill)(?=\s|$)\s+(?:-9|-KILL|-SIGKILL|-s\s+(?:9|KILL))\s+-1(?:\s|$)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

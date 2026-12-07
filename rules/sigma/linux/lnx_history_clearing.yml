@@ -1,0 +1,28 @@
+title: 셸 명령 기록(history) 삭제
+id: c5dcd816-ccf2-42c7-8d9e-74822c714ae8
+status: experimental
+description: history -c, .bash_history 삭제/무효화, HISTFILE 해제 등 명령 흔적을 지우는 행위.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.defense-evasion
+- attack.t1070.003
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_hist:
+    CommandLine|contains:
+    - history -c
+    - history -w /dev/null
+    - unset HISTFILE
+    - HISTFILE=/dev/null
+    - HISTSIZE=0
+    - export HISTFILESIZE=0
+  selection_file:
+    CommandLine|contains: .bash_history
+    CommandLine|re: \b(rm|shred|truncate|ln\s+-sf?\s+/dev/null)\b|>\s*\S*\.bash_history
+  condition: 1 of selection_*
+falsepositives:
+- 알려진 오탐 없음
+level: high

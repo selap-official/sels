@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 터널링 도구 실행 (chisel/ligolo/frp/gost)
+id: 1a3fc676-41a5-5951-9dcc-c2a4f9fc5ab6
+status: experimental
+description: chisel·ligolo·frpc·gost 같은 터널 도구가 실행됐다. 침입자가 내부망으로 드나드는 통로를 만들 때 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1572
+- attack.t1090
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+  - Image|endswith:
+    - /chisel
+    - /ligolo-ng
+    - /ligolo
+    - /frpc
+    - /gost
+    - /agent_ligolo
+  - CommandLine|contains:
+    - ' client 203.'
+    - chisel client
+    - chisel server
+    - ligolo
+    - frpc -c
+    - gost -L
+  filter:
+    CommandLine|re: \s(?:--version|-v|--help|-h)$
+  condition: sel and not filter
+falsepositives:
+- 관리자가 원격 접속용으로 frp 를 설치한 경우
+level: high
+license: SelS 자체 작성 규칙

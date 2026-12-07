@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SSH 설정상 금지된 root 접속 시도
+id: f9466871-f821-5eaf-9e6d-cace44a9a54a
+status: experimental
+description: root 로그인이 금지된 서버에 root 로 접속을 시도했다. 설정은 잘 막고 있지만 누군가 root 를 노리고 있다는 뜻이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110.001
+logsource:
+  product: linux
+  service: sshd
+detection:
+  sel:
+    program: sshd
+    message|contains:
+    - User root from
+    - ROOT LOGIN REFUSED
+  sel2:
+    message|contains:
+    - not allowed because
+    - ROOT LOGIN REFUSED
+  condition: sel and sel2
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

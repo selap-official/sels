@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: reg 명령으로 작업 관리자·레지스트리 편집기 사용 막기
+id: 66641ee9-176e-5f3c-9a81-eb569188498d
+status: experimental
+description: DisableTaskMgr·DisableRegistryTools 를 켜서 사용자가 작업 관리자나 regedit 로 악성 프로세스를
+  찾거나 끄지 못하게 했다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1112
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \reg.exe
+  - OriginalFileName:
+    - reg.exe
+  sel_op:
+    CommandLine|contains: ' add '
+  sel_v:
+    CommandLine|contains:
+    - disabletaskmgr
+    - disableregistrytools
+    - disablecmd
+  sel_d:
+    CommandLine|re|i: /d\s+"?[12]\b
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

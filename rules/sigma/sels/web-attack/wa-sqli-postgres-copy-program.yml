@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PostgreSQL COPY ... PROGRAM 으로 명령을 실행하는 SQL 인젝션
+id: 126f49fd-92f7-53af-9cec-bb250ac9edb6
+status: experimental
+description: PostgreSQL 의 COPY TO/FROM PROGRAM 기능을 이용해 DB 서버에서 운영체제 명령을 실행하려는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.execution
+- attack.t1059.004
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)\bcopy\s+\(?.{0,80}\b(to|from)\s+program\s+'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

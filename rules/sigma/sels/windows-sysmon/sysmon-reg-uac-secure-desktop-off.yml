@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: UAC 확인 창의 보안 데스크톱 끄기(PromptOnSecureDesktop=0)
+id: 234f8013-80fd-509a-838c-88c12e1bd758
+status: experimental
+description: UAC 확인 창이 일반 화면에 뜨게 바꾸면 악성 프로그램이 확인 버튼을 대신 누를 수 있다. 공격자가 UAC 를 약하게 만드는
+  설정이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1548.002
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Policies\System\PromptOnSecureDesktop
+    Details: DWORD (0x00000000)
+  filter_ui:
+    Image|endswith: \UserAccountControlSettings.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,689 @@
+# 서버 데몬 syslog 기반 규칙 (4/4): systemd, 로그 억제(journald/rsyslog), sshd 데몬 수준, PAM 잠금, 네트워크, cron 데몬, 시간 동기화
+# 직접 작성한 SelS 규칙 (공개 자료: 각 데몬 공식 문서·man 페이지, 공개 취약점 공지, MITRE ATT&CK). 다른 규칙 저장소를 베끼지 않음.
+area: linux-services
+defaults:
+  logsource: {product: linux, service: syslog}
+  tags: []
+rules:
+- key: lsv-systemd-start-limit-hit
+  title: 서비스가 너무 자주 재시작되다 시작 금지됨
+  description: 어떤 서비스가 짧은 시간에 계속 죽고 다시 켜지다가 systemd 가 더 이상 시작하지 않게 막았다. 공격으로 서비스가 죽거나 실행 파일이 바뀌어 망가졌을 수 있다.
+  level: low
+  tags: [attack.impact, attack.t1499.004]
+  detection:
+    sel:
+      program: systemd
+      message|contains: [Start request repeated too quickly, Failed with result 'start-limit-hit']
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 systemd[1]: php8.1-fpm.service: Start request repeated too quickly.'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 systemd[1]: Started A high performance web server and a reverse proxy server.'}
+    - {syslog: 'Dec  4 10:00:00 web01 systemd[1]: php8.1-fpm.service: Scheduled restart job, restart counter is at 1.'}
+- key: lsv-systemd-security-service-failed
+  title: 보안·로그 서비스 실행 실패
+  description: 백신·방화벽·감사·로그 같은 보안 서비스가 실패 상태로 멈췄다. 공격자가 설정을 망가뜨리거나 강제로 종료시켜 감시를 끈 것일 수 있다.
+  level: medium
+  tags: [attack.defense_evasion, attack.t1562.001]
+  detection:
+    sel: {program: systemd, message|contains: Failed with result}
+    sel_unit:
+      message|startswith: [fail2ban.service, clamav-daemon.service, clamav-freshclam.service, auditd.service, apparmor.service, ufw.service, firewalld.service, nftables.service, crowdsec.service, wazuh-agent.service,
+        rsyslog.service, systemd-journald.service, suricata.service, osqueryd.service, falco.service]
+    condition: sel and sel_unit
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 systemd[1]: fail2ban.service: Failed with result ''exit-code''.'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 systemd[1]: fail2ban.service: Deactivated successfully.'}
+    - {syslog: 'Dec  4 10:00:00 web01 systemd[1]: certbot.service: Failed with result ''exit-code''.'}
+- key: lsv-systemd-transient-timer
+  title: 임시 예약 타이머(systemd-run)로 명령 예약
+  description: systemd-run 으로 만든 임시 타이머가 시작됐다. 파일을 남기지 않고 명령을 나중에 실행하도록 예약하는 수법으로, 관리자가 쓴 게 아니면 의심해야 한다.
+  level: medium
+  tags: [attack.persistence, attack.t1053.006]
+  falsepositives: [관리자의 일회성 예약 작업]
+  detection:
+    sel: {program: systemd, message|startswith: Started run-, message|contains: .timer}
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 systemd[1]: Started run-u1234.timer - /bin/sh -c ''sh /var/tmp/.u''.'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 systemd[1]: Started A high performance web server and a reverse proxy server.'}
+    - {syslog: 'Dec  4 10:00:00 web01 systemd[1]: Started run-u1235.service - /usr/bin/apt-get update.'}
+- key: lsv-systemd-coredump-privileged
+  title: root 권한 프로그램(sudo/pkexec 등) 비정상 종료 (코어 덤프)
+  description: sudo, pkexec 같은 root 권한 프로그램이 비정상 종료돼 코어 덤프가 남았다. 권한 상승 취약점 공격 코드가 실행되다 실패한 흔적일 수 있다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1068]
+  detection:
+    sel: {program: systemd-coredump, message|contains: dumped core, message|re: 'Process \d+ \((?:sudo|sudoedit|su|pkexec|passwd|chsh|chfn|newgrp|gpasswd|mount|umount|polkitd|fusermount3?)\)'}
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 systemd-coredump[5000]: Process 4440 (pkexec) of user 1001 dumped core.'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 systemd-coredump[5000]: Process 4441 (node) of user 1001 dumped core.'}
+- key: lsv-journald-messages-suppressed
+  title: 로그 대량 발생으로 시스템 로그가 버려짐 (journald)
+  description: 한 프로그램이 너무 많은 로그를 쏟아내 journald 가 수천 건 이상을 기록하지 않고 버렸다. 공격자가 로그를 넘치게 해 중요한 기록을 숨기는 수법일 수 있다.
+  level: medium
+  tags: [attack.defense_evasion, attack.t1562.006]
+  detection:
+    sel: {program: systemd-journald, message|contains: 'Suppressed ', message|re: 'Suppressed \d{4,} messages from'}
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 systemd-journald[300]: Suppressed 24871 messages from nginx.service'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 systemd-journald[300]: Suppressed 12 messages from nginx.service'}
+- key: lsv-rsyslog-ratelimit-drop
+  title: 로그 속도 제한으로 시스템 로그가 버려짐 (rsyslog)
+  description: rsyslog 가 한 프로그램의 로그가 너무 많아 기록을 버리기 시작했다. 로그 홍수로 침입 흔적이 묻힐 수 있다.
+  level: low
+  tags: [attack.defense_evasion, attack.t1562.006]
+  detection:
+    sel:
+      program: [rsyslogd, rsyslog]
+      message|contains: begins to drop messages from pid
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 rsyslogd[600]: imuxsock[pid: 600]: begins to drop messages from pid 4450 due to rate-limiting'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 rsyslogd[600]: [origin software="rsyslogd" swVersion="8.2112.0" x-pid="600" x-info="https://www.rsyslog.com"] rsyslogd was HUPed'}
+- key: lsv-rsyslog-exiting
+  title: 시스템 로그 프로그램(rsyslogd) 종료
+  description: rsyslogd 가 종료 신호를 받고 멈췄다. 이후 기록이 남지 않으므로 공격자가 흔적을 숨기려고 끈 것인지 확인해야 한다.
+  level: medium
+  tags: [attack.defense_evasion, attack.t1562.006]
+  falsepositives: [재부팅·업데이트 중 재시작]
+  detection:
+    sel:
+      program: [rsyslogd, rsyslog]
+      message|contains: '] exiting on signal'
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 rsyslogd[600]: [origin software="rsyslogd" swVersion="8.2112.0" x-pid="600" x-info="https://www.rsyslog.com"] exiting on signal 15.'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 rsyslogd[600]: [origin software="rsyslogd" swVersion="8.2112.0" x-pid="600" x-info="https://www.rsyslog.com"] start'}
+- key: lsv-rsyslog-forwarding-suspended
+  title: 원격 로그 전송(rsyslog) 중단
+  description: 다른 서버로 로그를 보내는 rsyslog 전송이 멈췄다. 중앙 로그 수집이 끊기면 침입 흔적을 지워도 알 수 없게 된다.
+  level: low
+  tags: [attack.defense_evasion, attack.t1562.006]
+  falsepositives: [로그 수집 서버 점검]
+  detection:
+    sel:
+      program: [rsyslogd, rsyslog]
+      message|contains|all: [omfwd, suspended]
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 rsyslogd[600]: action ''action-1-builtin:omfwd'' suspended (module ''builtin:omfwd''), retry 0. There should be messages before this one giving the reason for suspension.
+        [v8.2112.0 try https://www.rsyslog.com/e/2007 ]'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 rsyslogd[600]: action ''action-1-builtin:omfwd'' resumed (module ''builtin:omfwd'') [v8.2112.0 try https://www.rsyslog.com/e/2359 ]'}
+- key: lsv-journald-file-corrupted
+  title: 시스템 로그 파일(journal) 손상
+  description: journald 로그 파일이 손상되어 새 파일로 교체됐다. 갑작스러운 전원 차단일 수도 있지만, 로그 파일을 직접 조작한 흔적일 수도 있다.
+  level: low
+  tags: [attack.defense_evasion, attack.t1070.002]
+  falsepositives: [정전·강제 재부팅]
+  detection:
+    sel: {program: systemd-journald, message|contains: corrupted or uncleanly shut down}
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 systemd-journald[300]: File /var/log/journal/0f1e2d3c4b5a/system.journal corrupted or uncleanly shut down, renaming and replacing.'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 systemd-journald[300]: Journal started'}
+- key: lsv-sshd-no-identification-burst
+  title: SSH 포트를 두드리고 끊는 접속 급증
+  description: SSH 서버에 접속만 하고 아무 말 없이 끊는 연결이 짧은 시간에 많다. 열린 SSH 포트를 찾는 포트 스캐너의 흔적이다.
+  level: low
+  tags: [attack.reconnaissance, attack.t1595.001]
+  detection:
+    sel:
+      program: sshd
+      message|contains: [Did not receive identification string from, 'kex_exchange_identification: Connection closed by remote host']
+    timeframe: 10m
+    condition: sel | count() by hostname > 20
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: Did not receive identification string from 198.51.100.10 port 51012'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: Accepted publickey for deploy from 192.168.10.21 port 51234 ssh2: ED25519 SHA256:AbCdEf'}
+    match_sequence:
+    - - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: Did not receive identification string from 198.51.100.10 port 51012'}
+      - {syslog: 'Dec  4 10:00:01 web01 sshd[5100]: Did not receive identification string from 198.51.100.11 port 51112'}
+      - {syslog: 'Dec  4 10:00:02 web01 sshd[5100]: Did not receive identification string from 198.51.100.12 port 51212'}
+      - {syslog: 'Dec  4 10:00:03 web01 sshd[5100]: Did not receive identification string from 198.51.100.13 port 51312'}
+      - {syslog: 'Dec  4 10:00:04 web01 sshd[5100]: Did not receive identification string from 198.51.100.14 port 51412'}
+      - {syslog: 'Dec  4 10:00:05 web01 sshd[5100]: Did not receive identification string from 198.51.100.15 port 51512'}
+      - {syslog: 'Dec  4 10:00:06 web01 sshd[5100]: Did not receive identification string from 198.51.100.16 port 51612'}
+      - {syslog: 'Dec  4 10:00:07 web01 sshd[5100]: Did not receive identification string from 198.51.100.17 port 51712'}
+      - {syslog: 'Dec  4 10:00:08 web01 sshd[5100]: Did not receive identification string from 198.51.100.18 port 51812'}
+      - {syslog: 'Dec  4 10:00:09 web01 sshd[5100]: Did not receive identification string from 198.51.100.19 port 51912'}
+      - {syslog: 'Dec  4 10:00:10 web01 sshd[5100]: Did not receive identification string from 198.51.100.20 port 52012'}
+      - {syslog: 'Dec  4 10:00:11 web01 sshd[5100]: Did not receive identification string from 198.51.100.21 port 52112'}
+      - {syslog: 'Dec  4 10:00:12 web01 sshd[5100]: Did not receive identification string from 198.51.100.22 port 52212'}
+      - {syslog: 'Dec  4 10:00:13 web01 sshd[5100]: Did not receive identification string from 198.51.100.23 port 52312'}
+      - {syslog: 'Dec  4 10:00:14 web01 sshd[5100]: Did not receive identification string from 198.51.100.24 port 52412'}
+      - {syslog: 'Dec  4 10:00:15 web01 sshd[5100]: Did not receive identification string from 198.51.100.25 port 52512'}
+      - {syslog: 'Dec  4 10:00:16 web01 sshd[5100]: Did not receive identification string from 198.51.100.26 port 52612'}
+      - {syslog: 'Dec  4 10:00:17 web01 sshd[5100]: Did not receive identification string from 198.51.100.27 port 52712'}
+      - {syslog: 'Dec  4 10:00:18 web01 sshd[5100]: Did not receive identification string from 198.51.100.28 port 52812'}
+      - {syslog: 'Dec  4 10:00:19 web01 sshd[5100]: Did not receive identification string from 198.51.100.29 port 52912'}
+      - {syslog: 'Dec  4 10:00:20 web01 sshd[5100]: Did not receive identification string from 198.51.100.30 port 53012'}
+    nomatch_sequence:
+    - - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: Did not receive identification string from 198.51.100.10 port 51012'}
+      - {syslog: 'Dec  4 10:00:01 web01 sshd[5100]: Did not receive identification string from 198.51.100.11 port 51112'}
+      - {syslog: 'Dec  4 10:00:02 web01 sshd[5100]: Did not receive identification string from 198.51.100.12 port 51212'}
+      - {syslog: 'Dec  4 10:00:03 web01 sshd[5100]: Did not receive identification string from 198.51.100.13 port 51312'}
+      - {syslog: 'Dec  4 10:00:04 web01 sshd[5100]: Did not receive identification string from 198.51.100.14 port 51412'}
+      - {syslog: 'Dec  4 10:00:05 web01 sshd[5100]: Did not receive identification string from 198.51.100.15 port 51512'}
+      - {syslog: 'Dec  4 10:00:06 web01 sshd[5100]: Did not receive identification string from 198.51.100.16 port 51612'}
+      - {syslog: 'Dec  4 10:00:07 web01 sshd[5100]: Did not receive identification string from 198.51.100.17 port 51712'}
+      - {syslog: 'Dec  4 10:00:08 web01 sshd[5100]: Did not receive identification string from 198.51.100.18 port 51812'}
+      - {syslog: 'Dec  4 10:00:09 web01 sshd[5100]: Did not receive identification string from 198.51.100.19 port 51912'}
+      - {syslog: 'Dec  4 10:00:10 web01 sshd[5100]: Did not receive identification string from 198.51.100.20 port 52012'}
+      - {syslog: 'Dec  4 10:00:11 web01 sshd[5100]: Did not receive identification string from 198.51.100.21 port 52112'}
+      - {syslog: 'Dec  4 10:00:12 web01 sshd[5100]: Did not receive identification string from 198.51.100.22 port 52212'}
+      - {syslog: 'Dec  4 10:00:13 web01 sshd[5100]: Did not receive identification string from 198.51.100.23 port 52312'}
+      - {syslog: 'Dec  4 10:00:14 web01 sshd[5100]: Did not receive identification string from 198.51.100.24 port 52412'}
+      - {syslog: 'Dec  4 10:00:15 web01 sshd[5100]: Did not receive identification string from 198.51.100.25 port 52512'}
+      - {syslog: 'Dec  4 10:00:16 web01 sshd[5100]: Did not receive identification string from 198.51.100.26 port 52612'}
+      - {syslog: 'Dec  4 10:00:17 web01 sshd[5100]: Did not receive identification string from 198.51.100.27 port 52712'}
+      - {syslog: 'Dec  4 10:00:18 web01 sshd[5100]: Did not receive identification string from 198.51.100.28 port 52812'}
+      - {syslog: 'Dec  4 10:00:19 web01 sshd[5100]: Did not receive identification string from 198.51.100.29 port 52912'}
+- key: lsv-sshd-banner-error-burst
+  title: SSH 포트에 잘못된 형식의 접속 급증
+  description: SSH 규칙에 맞지 않는 인사말·버전으로 접속하는 연결이 짧은 시간에 많다. 여러 서비스를 한꺼번에 찔러 보는 스캐너의 흔적이다.
+  level: low
+  tags: [attack.reconnaissance, attack.t1595]
+  detection:
+    sel:
+      program: sshd
+      message|contains: ['banner exchange: Connection from', Protocol major versions differ]
+    timeframe: 10m
+    condition: sel | count() by hostname > 20
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: banner exchange: Connection from 198.51.100.10 port 51012: invalid format'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: Accepted publickey for deploy from 192.168.10.21 port 51234 ssh2: ED25519 SHA256:AbCdEf'}
+    match_sequence:
+    - - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: banner exchange: Connection from 198.51.100.10 port 51012: invalid format'}
+      - {syslog: 'Dec  4 10:00:01 web01 sshd[5100]: banner exchange: Connection from 198.51.100.11 port 51112: invalid format'}
+      - {syslog: 'Dec  4 10:00:02 web01 sshd[5100]: banner exchange: Connection from 198.51.100.12 port 51212: invalid format'}
+      - {syslog: 'Dec  4 10:00:03 web01 sshd[5100]: banner exchange: Connection from 198.51.100.13 port 51312: invalid format'}
+      - {syslog: 'Dec  4 10:00:04 web01 sshd[5100]: banner exchange: Connection from 198.51.100.14 port 51412: invalid format'}
+      - {syslog: 'Dec  4 10:00:05 web01 sshd[5100]: banner exchange: Connection from 198.51.100.15 port 51512: invalid format'}
+      - {syslog: 'Dec  4 10:00:06 web01 sshd[5100]: banner exchange: Connection from 198.51.100.16 port 51612: invalid format'}
+      - {syslog: 'Dec  4 10:00:07 web01 sshd[5100]: banner exchange: Connection from 198.51.100.17 port 51712: invalid format'}
+      - {syslog: 'Dec  4 10:00:08 web01 sshd[5100]: banner exchange: Connection from 198.51.100.18 port 51812: invalid format'}
+      - {syslog: 'Dec  4 10:00:09 web01 sshd[5100]: banner exchange: Connection from 198.51.100.19 port 51912: invalid format'}
+      - {syslog: 'Dec  4 10:00:10 web01 sshd[5100]: banner exchange: Connection from 198.51.100.20 port 52012: invalid format'}
+      - {syslog: 'Dec  4 10:00:11 web01 sshd[5100]: banner exchange: Connection from 198.51.100.21 port 52112: invalid format'}
+      - {syslog: 'Dec  4 10:00:12 web01 sshd[5100]: banner exchange: Connection from 198.51.100.22 port 52212: invalid format'}
+      - {syslog: 'Dec  4 10:00:13 web01 sshd[5100]: banner exchange: Connection from 198.51.100.23 port 52312: invalid format'}
+      - {syslog: 'Dec  4 10:00:14 web01 sshd[5100]: banner exchange: Connection from 198.51.100.24 port 52412: invalid format'}
+      - {syslog: 'Dec  4 10:00:15 web01 sshd[5100]: banner exchange: Connection from 198.51.100.25 port 52512: invalid format'}
+      - {syslog: 'Dec  4 10:00:16 web01 sshd[5100]: banner exchange: Connection from 198.51.100.26 port 52612: invalid format'}
+      - {syslog: 'Dec  4 10:00:17 web01 sshd[5100]: banner exchange: Connection from 198.51.100.27 port 52712: invalid format'}
+      - {syslog: 'Dec  4 10:00:18 web01 sshd[5100]: banner exchange: Connection from 198.51.100.28 port 52812: invalid format'}
+      - {syslog: 'Dec  4 10:00:19 web01 sshd[5100]: banner exchange: Connection from 198.51.100.29 port 52912: invalid format'}
+      - {syslog: 'Dec  4 10:00:20 web01 sshd[5100]: banner exchange: Connection from 198.51.100.30 port 53012: invalid format'}
+    nomatch_sequence:
+    - - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: banner exchange: Connection from 198.51.100.10 port 51012: invalid format'}
+      - {syslog: 'Dec  4 10:00:01 web01 sshd[5100]: banner exchange: Connection from 198.51.100.11 port 51112: invalid format'}
+      - {syslog: 'Dec  4 10:00:02 web01 sshd[5100]: banner exchange: Connection from 198.51.100.12 port 51212: invalid format'}
+      - {syslog: 'Dec  4 10:00:03 web01 sshd[5100]: banner exchange: Connection from 198.51.100.13 port 51312: invalid format'}
+      - {syslog: 'Dec  4 10:00:04 web01 sshd[5100]: banner exchange: Connection from 198.51.100.14 port 51412: invalid format'}
+      - {syslog: 'Dec  4 10:00:05 web01 sshd[5100]: banner exchange: Connection from 198.51.100.15 port 51512: invalid format'}
+      - {syslog: 'Dec  4 10:00:06 web01 sshd[5100]: banner exchange: Connection from 198.51.100.16 port 51612: invalid format'}
+      - {syslog: 'Dec  4 10:00:07 web01 sshd[5100]: banner exchange: Connection from 198.51.100.17 port 51712: invalid format'}
+      - {syslog: 'Dec  4 10:00:08 web01 sshd[5100]: banner exchange: Connection from 198.51.100.18 port 51812: invalid format'}
+      - {syslog: 'Dec  4 10:00:09 web01 sshd[5100]: banner exchange: Connection from 198.51.100.19 port 51912: invalid format'}
+      - {syslog: 'Dec  4 10:00:10 web01 sshd[5100]: banner exchange: Connection from 198.51.100.20 port 52012: invalid format'}
+      - {syslog: 'Dec  4 10:00:11 web01 sshd[5100]: banner exchange: Connection from 198.51.100.21 port 52112: invalid format'}
+      - {syslog: 'Dec  4 10:00:12 web01 sshd[5100]: banner exchange: Connection from 198.51.100.22 port 52212: invalid format'}
+      - {syslog: 'Dec  4 10:00:13 web01 sshd[5100]: banner exchange: Connection from 198.51.100.23 port 52312: invalid format'}
+      - {syslog: 'Dec  4 10:00:14 web01 sshd[5100]: banner exchange: Connection from 198.51.100.24 port 52412: invalid format'}
+      - {syslog: 'Dec  4 10:00:15 web01 sshd[5100]: banner exchange: Connection from 198.51.100.25 port 52512: invalid format'}
+      - {syslog: 'Dec  4 10:00:16 web01 sshd[5100]: banner exchange: Connection from 198.51.100.26 port 52612: invalid format'}
+      - {syslog: 'Dec  4 10:00:17 web01 sshd[5100]: banner exchange: Connection from 198.51.100.27 port 52712: invalid format'}
+      - {syslog: 'Dec  4 10:00:18 web01 sshd[5100]: banner exchange: Connection from 198.51.100.28 port 52812: invalid format'}
+      - {syslog: 'Dec  4 10:00:19 web01 sshd[5100]: banner exchange: Connection from 198.51.100.29 port 52912: invalid format'}
+- key: lsv-sshd-max-auth-exceeded-burst
+  title: SSH 인증 시도 횟수 초과 급증
+  description: 한 번의 접속에서 허용된 비밀번호 시도 횟수를 넘긴 SSH 연결이 짧은 시간에 많다. 비밀번호 대입 공격 도구의 흔적이다.
+  level: medium
+  tags: [attack.credential_access, attack.t1110.001]
+  detection:
+    sel: {program: sshd, message|contains: maximum authentication attempts exceeded for}
+    timeframe: 10m
+    condition: sel | count() by hostname > 10
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.10 port 41022 ssh2 [preauth]'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: Accepted publickey for deploy from 192.168.10.21 port 51234 ssh2: ED25519 SHA256:AbCdEf'}
+    match_sequence:
+    - - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.10 port 41022 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:01 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.11 port 41122 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:02 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.12 port 41222 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:03 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.13 port 41322 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:04 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.14 port 41422 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:05 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.15 port 41522 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:06 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.16 port 41622 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:07 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.17 port 41722 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:08 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.18 port 41822 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:09 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.19 port 41922 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:10 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.20 port 42022 ssh2 [preauth]'}
+    nomatch_sequence:
+    - - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.10 port 41022 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:01 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.11 port 41122 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:02 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.12 port 41222 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:03 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.13 port 41322 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:04 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.14 port 41422 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:05 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.15 port 41522 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:06 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.16 port 41622 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:07 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.17 port 41722 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:08 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.18 port 41822 ssh2 [preauth]'}
+      - {syslog: 'Dec  4 10:00:09 web01 sshd[5100]: error: maximum authentication attempts exceeded for admin from 203.0.113.19 port 41922 ssh2 [preauth]'}
+- key: lsv-sshd-kex-negotiation-fail-burst
+  title: SSH 암호 방식 협상 실패 급증
+  description: 서로 맞는 암호 방식이 없어 SSH 연결이 실패한 경우가 짧은 시간에 많다. 오래된 장비를 노리는 자동 스캐너가 서버를 훑는 흔적이다.
+  level: low
+  tags: [attack.reconnaissance, attack.t1595]
+  detection:
+    sel: {program: sshd, message|contains: Unable to negotiate with}
+    timeframe: 10m
+    condition: sel | count() by hostname > 20
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: Unable to negotiate with 198.51.100.10 port 51012: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: Accepted publickey for deploy from 192.168.10.21 port 51234 ssh2: ED25519 SHA256:AbCdEf'}
+    match_sequence:
+    - - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: Unable to negotiate with 198.51.100.10 port 51012: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:01 web01 sshd[5100]: Unable to negotiate with 198.51.100.11 port 51112: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:02 web01 sshd[5100]: Unable to negotiate with 198.51.100.12 port 51212: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:03 web01 sshd[5100]: Unable to negotiate with 198.51.100.13 port 51312: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:04 web01 sshd[5100]: Unable to negotiate with 198.51.100.14 port 51412: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:05 web01 sshd[5100]: Unable to negotiate with 198.51.100.15 port 51512: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:06 web01 sshd[5100]: Unable to negotiate with 198.51.100.16 port 51612: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:07 web01 sshd[5100]: Unable to negotiate with 198.51.100.17 port 51712: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:08 web01 sshd[5100]: Unable to negotiate with 198.51.100.18 port 51812: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:09 web01 sshd[5100]: Unable to negotiate with 198.51.100.19 port 51912: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:10 web01 sshd[5100]: Unable to negotiate with 198.51.100.20 port 52012: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:11 web01 sshd[5100]: Unable to negotiate with 198.51.100.21 port 52112: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:12 web01 sshd[5100]: Unable to negotiate with 198.51.100.22 port 52212: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:13 web01 sshd[5100]: Unable to negotiate with 198.51.100.23 port 52312: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:14 web01 sshd[5100]: Unable to negotiate with 198.51.100.24 port 52412: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:15 web01 sshd[5100]: Unable to negotiate with 198.51.100.25 port 52512: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:16 web01 sshd[5100]: Unable to negotiate with 198.51.100.26 port 52612: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:17 web01 sshd[5100]: Unable to negotiate with 198.51.100.27 port 52712: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:18 web01 sshd[5100]: Unable to negotiate with 198.51.100.28 port 52812: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:19 web01 sshd[5100]: Unable to negotiate with 198.51.100.29 port 52912: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:20 web01 sshd[5100]: Unable to negotiate with 198.51.100.30 port 53012: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+    nomatch_sequence:
+    - - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: Unable to negotiate with 198.51.100.10 port 51012: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:01 web01 sshd[5100]: Unable to negotiate with 198.51.100.11 port 51112: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:02 web01 sshd[5100]: Unable to negotiate with 198.51.100.12 port 51212: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:03 web01 sshd[5100]: Unable to negotiate with 198.51.100.13 port 51312: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:04 web01 sshd[5100]: Unable to negotiate with 198.51.100.14 port 51412: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:05 web01 sshd[5100]: Unable to negotiate with 198.51.100.15 port 51512: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:06 web01 sshd[5100]: Unable to negotiate with 198.51.100.16 port 51612: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:07 web01 sshd[5100]: Unable to negotiate with 198.51.100.17 port 51712: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:08 web01 sshd[5100]: Unable to negotiate with 198.51.100.18 port 51812: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:09 web01 sshd[5100]: Unable to negotiate with 198.51.100.19 port 51912: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:10 web01 sshd[5100]: Unable to negotiate with 198.51.100.20 port 52012: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:11 web01 sshd[5100]: Unable to negotiate with 198.51.100.21 port 52112: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:12 web01 sshd[5100]: Unable to negotiate with 198.51.100.22 port 52212: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:13 web01 sshd[5100]: Unable to negotiate with 198.51.100.23 port 52312: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:14 web01 sshd[5100]: Unable to negotiate with 198.51.100.24 port 52412: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:15 web01 sshd[5100]: Unable to negotiate with 198.51.100.25 port 52512: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:16 web01 sshd[5100]: Unable to negotiate with 198.51.100.26 port 52612: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:17 web01 sshd[5100]: Unable to negotiate with 198.51.100.27 port 52712: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:18 web01 sshd[5100]: Unable to negotiate with 198.51.100.28 port 52812: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+      - {syslog: 'Dec  4 10:00:19 web01 sshd[5100]: Unable to negotiate with 198.51.100.29 port 52912: no matching host key type found. Their offer: ssh-rsa,ssh-dss [preauth]'}
+- key: lsv-sshd-preauth-timeout-burst
+  title: 로그인 전 시간 초과 SSH 연결 급증 (regreSSHion 공격 의심)
+  description: 로그인하지 않고 제한 시간을 꽉 채운 뒤 끊기는 SSH 연결이 짧은 시간에 많다. OpenSSH 원격 취약점(CVE-2024-6387, regreSSHion) 공격이 이런 연결을 수없이 반복한다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190, cve.2024-6387]
+  detection:
+    sel: {program: sshd, message|contains: Timeout before authentication for}
+    timeframe: 10m
+    condition: sel | count() by hostname > 30
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.10 port 51012'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: Accepted publickey for deploy from 192.168.10.21 port 51234 ssh2: ED25519 SHA256:AbCdEf'}
+    match_sequence:
+    - - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.10 port 51012'}
+      - {syslog: 'Dec  4 10:00:01 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.11 port 51112'}
+      - {syslog: 'Dec  4 10:00:02 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.12 port 51212'}
+      - {syslog: 'Dec  4 10:00:03 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.13 port 51312'}
+      - {syslog: 'Dec  4 10:00:04 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.14 port 51412'}
+      - {syslog: 'Dec  4 10:00:05 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.15 port 51512'}
+      - {syslog: 'Dec  4 10:00:06 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.16 port 51612'}
+      - {syslog: 'Dec  4 10:00:07 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.17 port 51712'}
+      - {syslog: 'Dec  4 10:00:08 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.18 port 51812'}
+      - {syslog: 'Dec  4 10:00:09 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.19 port 51912'}
+      - {syslog: 'Dec  4 10:00:10 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.20 port 52012'}
+      - {syslog: 'Dec  4 10:00:11 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.21 port 52112'}
+      - {syslog: 'Dec  4 10:00:12 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.22 port 52212'}
+      - {syslog: 'Dec  4 10:00:13 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.23 port 52312'}
+      - {syslog: 'Dec  4 10:00:14 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.24 port 52412'}
+      - {syslog: 'Dec  4 10:00:15 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.25 port 52512'}
+      - {syslog: 'Dec  4 10:00:16 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.26 port 52612'}
+      - {syslog: 'Dec  4 10:00:17 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.27 port 52712'}
+      - {syslog: 'Dec  4 10:00:18 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.28 port 52812'}
+      - {syslog: 'Dec  4 10:00:19 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.29 port 52912'}
+      - {syslog: 'Dec  4 10:00:20 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.30 port 53012'}
+      - {syslog: 'Dec  4 10:00:21 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.31 port 53112'}
+      - {syslog: 'Dec  4 10:00:22 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.32 port 53212'}
+      - {syslog: 'Dec  4 10:00:23 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.33 port 53312'}
+      - {syslog: 'Dec  4 10:00:24 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.34 port 53412'}
+      - {syslog: 'Dec  4 10:00:25 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.35 port 53512'}
+      - {syslog: 'Dec  4 10:00:26 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.36 port 53612'}
+      - {syslog: 'Dec  4 10:00:27 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.37 port 53712'}
+      - {syslog: 'Dec  4 10:00:28 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.38 port 53812'}
+      - {syslog: 'Dec  4 10:00:29 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.39 port 53912'}
+      - {syslog: 'Dec  4 10:00:30 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.40 port 54012'}
+    nomatch_sequence:
+    - - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.10 port 51012'}
+      - {syslog: 'Dec  4 10:00:01 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.11 port 51112'}
+      - {syslog: 'Dec  4 10:00:02 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.12 port 51212'}
+      - {syslog: 'Dec  4 10:00:03 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.13 port 51312'}
+      - {syslog: 'Dec  4 10:00:04 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.14 port 51412'}
+      - {syslog: 'Dec  4 10:00:05 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.15 port 51512'}
+      - {syslog: 'Dec  4 10:00:06 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.16 port 51612'}
+      - {syslog: 'Dec  4 10:00:07 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.17 port 51712'}
+      - {syslog: 'Dec  4 10:00:08 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.18 port 51812'}
+      - {syslog: 'Dec  4 10:00:09 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.19 port 51912'}
+      - {syslog: 'Dec  4 10:00:10 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.20 port 52012'}
+      - {syslog: 'Dec  4 10:00:11 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.21 port 52112'}
+      - {syslog: 'Dec  4 10:00:12 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.22 port 52212'}
+      - {syslog: 'Dec  4 10:00:13 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.23 port 52312'}
+      - {syslog: 'Dec  4 10:00:14 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.24 port 52412'}
+      - {syslog: 'Dec  4 10:00:15 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.25 port 52512'}
+      - {syslog: 'Dec  4 10:00:16 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.26 port 52612'}
+      - {syslog: 'Dec  4 10:00:17 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.27 port 52712'}
+      - {syslog: 'Dec  4 10:00:18 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.28 port 52812'}
+      - {syslog: 'Dec  4 10:00:19 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.29 port 52912'}
+      - {syslog: 'Dec  4 10:00:20 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.30 port 53012'}
+      - {syslog: 'Dec  4 10:00:21 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.31 port 53112'}
+      - {syslog: 'Dec  4 10:00:22 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.32 port 53212'}
+      - {syslog: 'Dec  4 10:00:23 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.33 port 53312'}
+      - {syslog: 'Dec  4 10:00:24 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.34 port 53412'}
+      - {syslog: 'Dec  4 10:00:25 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.35 port 53512'}
+      - {syslog: 'Dec  4 10:00:26 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.36 port 53612'}
+      - {syslog: 'Dec  4 10:00:27 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.37 port 53712'}
+      - {syslog: 'Dec  4 10:00:28 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.38 port 53812'}
+      - {syslog: 'Dec  4 10:00:29 web01 sshd[5100]: fatal: Timeout before authentication for 203.0.113.39 port 53912'}
+- key: lsv-sshd-authorized-keys-bad-ownership
+  title: SSH 허용 키 파일의 소유자·권한이 비정상
+  description: SSH 가 authorized_keys 파일의 소유자나 권한이 이상해 키 로그인을 거부했다. 다른 계정(웹 서버 등)이 키 파일을 만들거나 고친 흔적일 수 있다.
+  level: low
+  tags: [attack.persistence, attack.t1098.004]
+  falsepositives: [관리자의 권한 설정 실수]
+  detection:
+    sel: {program: sshd, message|contains: 'Authentication refused: bad ownership or modes for'}
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: Authentication refused: bad ownership or modes for file /root/.ssh/authorized_keys'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: Accepted publickey for deploy from 192.168.10.21 port 51234 ssh2: ED25519 SHA256:AbCdEf'}
+- key: lsv-sshd-host-key-load-failed
+  title: SSH 서버 호스트 키를 불러오지 못함
+  description: SSH 서버가 자신의 신원 키(호스트 키)를 읽지 못했다. 키 파일이 지워지거나 바꿔치기됐을 수 있어 중간자 공격 준비일 가능성도 있다.
+  level: low
+  tags: [attack.credential_access, attack.t1557]
+  detection:
+    sel:
+      program: sshd
+      message|contains: ['Could not load host key:', Unable to load host key]
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: error: Could not load host key: /etc/ssh/ssh_host_ed25519_key'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: Server listening on 0.0.0.0 port 22.'}
+- key: lsv-pam-su-auth-fail-burst
+  title: su 로 계정 전환 비밀번호 실패 반복
+  description: su 명령의 비밀번호 확인이 짧은 시간에 여러 번 실패했다. 서버에 들어온 공격자가 root 비밀번호를 맞혀 보는 중일 수 있다.
+  level: medium
+  tags: [attack.privilege_escalation, attack.t1110.001]
+  detection:
+    sel:
+      program: [su, su-l]
+      message|contains: ':auth): authentication failure'
+    timeframe: 10m
+    condition: sel | count() by hostname > 5
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 su[5200]: pam_unix(su:auth): authentication failure; logname=www-data uid=33 euid=0 tty=pts/10 ruser=www-data rhost=  user=root'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 su[5200]: pam_unix(su-l:session): session opened for user root(uid=0) by admin(uid=1001)'}
+    match_sequence:
+    - - {syslog: 'Dec  4 10:00:00 web01 su[5200]: pam_unix(su:auth): authentication failure; logname=www-data uid=33 euid=0 tty=pts/10 ruser=www-data rhost=  user=root'}
+      - {syslog: 'Dec  4 10:00:01 web01 su[5200]: pam_unix(su:auth): authentication failure; logname=www-data uid=33 euid=0 tty=pts/11 ruser=www-data rhost=  user=root'}
+      - {syslog: 'Dec  4 10:00:02 web01 su[5200]: pam_unix(su:auth): authentication failure; logname=www-data uid=33 euid=0 tty=pts/12 ruser=www-data rhost=  user=root'}
+      - {syslog: 'Dec  4 10:00:03 web01 su[5200]: pam_unix(su:auth): authentication failure; logname=www-data uid=33 euid=0 tty=pts/13 ruser=www-data rhost=  user=root'}
+      - {syslog: 'Dec  4 10:00:04 web01 su[5200]: pam_unix(su:auth): authentication failure; logname=www-data uid=33 euid=0 tty=pts/14 ruser=www-data rhost=  user=root'}
+      - {syslog: 'Dec  4 10:00:05 web01 su[5200]: pam_unix(su:auth): authentication failure; logname=www-data uid=33 euid=0 tty=pts/15 ruser=www-data rhost=  user=root'}
+    nomatch_sequence:
+    - - {syslog: 'Dec  4 10:00:00 web01 su[5200]: pam_unix(su:auth): authentication failure; logname=www-data uid=33 euid=0 tty=pts/10 ruser=www-data rhost=  user=root'}
+      - {syslog: 'Dec  4 10:00:01 web01 su[5200]: pam_unix(su:auth): authentication failure; logname=www-data uid=33 euid=0 tty=pts/11 ruser=www-data rhost=  user=root'}
+      - {syslog: 'Dec  4 10:00:02 web01 su[5200]: pam_unix(su:auth): authentication failure; logname=www-data uid=33 euid=0 tty=pts/12 ruser=www-data rhost=  user=root'}
+      - {syslog: 'Dec  4 10:00:03 web01 su[5200]: pam_unix(su:auth): authentication failure; logname=www-data uid=33 euid=0 tty=pts/13 ruser=www-data rhost=  user=root'}
+      - {syslog: 'Dec  4 10:00:04 web01 su[5200]: pam_unix(su:auth): authentication failure; logname=www-data uid=33 euid=0 tty=pts/14 ruser=www-data rhost=  user=root'}
+- key: lsv-pam-faillock-account-locked
+  title: 로그인 실패가 반복되어 계정 잠김 (faillock)
+  description: 연속 로그인 실패로 계정이 일시 잠겼다. 해당 계정을 노린 비밀번호 대입 공격이 있었을 가능성이 크다.
+  level: medium
+  tags: [attack.credential_access, attack.t1110]
+  detection:
+    sel: {message|contains: pam_faillock(, message|re: Consecutive login failures for user \S+ account temporarily locked}
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: pam_faillock(sshd:auth): Consecutive login failures for user root account temporarily locked'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: pam_unix(sshd:session): session opened for user deploy(uid=1001) by (uid=0)'}
+- key: lsv-pam-tally-deny
+  title: 로그인 실패 횟수 초과로 접근 거부 (pam_tally2)
+  description: pam_tally2 가 실패 횟수 한도를 넘은 계정의 로그인을 막았다. 해당 계정을 노린 비밀번호 대입 공격이 있었을 수 있다.
+  level: medium
+  tags: [attack.credential_access, attack.t1110]
+  detection:
+    sel: {message|contains: pam_tally, message|re: 'pam_tally2?\([^)]*\): user \S+ \(\d+\) tally \d+, deny \d+'}
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: pam_tally2(sshd:auth): user root (0) tally 6, deny 5'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 sshd[5100]: pam_unix(sshd:session): session opened for user deploy(uid=1001) by (uid=0)'}
+- key: lsv-pam-auth-fail-burst-non-ssh
+  title: SSH 이외 서비스의 로그인 실패 급증 (PAM)
+  description: FTP·메일·콘솔 등 SSH 가 아닌 서비스에서 계정 인증 실패가 짧은 시간에 많다. 리눅스 계정 비밀번호를 다른 서비스로 맞혀 보는 공격일 수 있다.
+  level: medium
+  tags: [attack.credential_access, attack.t1110.001]
+  detection:
+    sel: {message|contains: pam_unix(, message|re: 'pam_unix\([^)]*:auth\): authentication failure'}
+    filter:
+      program: [sshd, sudo, su, su-l]
+    timeframe: 10m
+    condition: sel and not filter | count() by hostname > 30
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.10'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 nas01 vsftpd[2400]: pam_unix(vsftpd:session): session opened for user deploy(uid=1001) by (uid=0)'}
+    match_sequence:
+    - - {syslog: 'Dec  4 10:00:00 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.10'}
+      - {syslog: 'Dec  4 10:00:01 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.11'}
+      - {syslog: 'Dec  4 10:00:02 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.12'}
+      - {syslog: 'Dec  4 10:00:03 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.13'}
+      - {syslog: 'Dec  4 10:00:04 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.14'}
+      - {syslog: 'Dec  4 10:00:05 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.15'}
+      - {syslog: 'Dec  4 10:00:06 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.16'}
+      - {syslog: 'Dec  4 10:00:07 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.17'}
+      - {syslog: 'Dec  4 10:00:08 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.18'}
+      - {syslog: 'Dec  4 10:00:09 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.19'}
+      - {syslog: 'Dec  4 10:00:10 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.20'}
+      - {syslog: 'Dec  4 10:00:11 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.21'}
+      - {syslog: 'Dec  4 10:00:12 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.22'}
+      - {syslog: 'Dec  4 10:00:13 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.23'}
+      - {syslog: 'Dec  4 10:00:14 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.24'}
+      - {syslog: 'Dec  4 10:00:15 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.25'}
+      - {syslog: 'Dec  4 10:00:16 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.26'}
+      - {syslog: 'Dec  4 10:00:17 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.27'}
+      - {syslog: 'Dec  4 10:00:18 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.28'}
+      - {syslog: 'Dec  4 10:00:19 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.29'}
+      - {syslog: 'Dec  4 10:00:20 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.30'}
+      - {syslog: 'Dec  4 10:00:21 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.31'}
+      - {syslog: 'Dec  4 10:00:22 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.32'}
+      - {syslog: 'Dec  4 10:00:23 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.33'}
+      - {syslog: 'Dec  4 10:00:24 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.34'}
+      - {syslog: 'Dec  4 10:00:25 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.35'}
+      - {syslog: 'Dec  4 10:00:26 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.36'}
+      - {syslog: 'Dec  4 10:00:27 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.37'}
+      - {syslog: 'Dec  4 10:00:28 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.38'}
+      - {syslog: 'Dec  4 10:00:29 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.39'}
+      - {syslog: 'Dec  4 10:00:30 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.40'}
+    nomatch_sequence:
+    - - {syslog: 'Dec  4 10:00:00 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.10'}
+      - {syslog: 'Dec  4 10:00:01 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.11'}
+      - {syslog: 'Dec  4 10:00:02 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.12'}
+      - {syslog: 'Dec  4 10:00:03 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.13'}
+      - {syslog: 'Dec  4 10:00:04 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.14'}
+      - {syslog: 'Dec  4 10:00:05 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.15'}
+      - {syslog: 'Dec  4 10:00:06 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.16'}
+      - {syslog: 'Dec  4 10:00:07 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.17'}
+      - {syslog: 'Dec  4 10:00:08 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.18'}
+      - {syslog: 'Dec  4 10:00:09 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.19'}
+      - {syslog: 'Dec  4 10:00:10 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.20'}
+      - {syslog: 'Dec  4 10:00:11 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.21'}
+      - {syslog: 'Dec  4 10:00:12 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.22'}
+      - {syslog: 'Dec  4 10:00:13 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.23'}
+      - {syslog: 'Dec  4 10:00:14 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.24'}
+      - {syslog: 'Dec  4 10:00:15 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.25'}
+      - {syslog: 'Dec  4 10:00:16 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.26'}
+      - {syslog: 'Dec  4 10:00:17 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.27'}
+      - {syslog: 'Dec  4 10:00:18 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.28'}
+      - {syslog: 'Dec  4 10:00:19 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.29'}
+      - {syslog: 'Dec  4 10:00:20 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.30'}
+      - {syslog: 'Dec  4 10:00:21 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.31'}
+      - {syslog: 'Dec  4 10:00:22 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.32'}
+      - {syslog: 'Dec  4 10:00:23 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.33'}
+      - {syslog: 'Dec  4 10:00:24 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.34'}
+      - {syslog: 'Dec  4 10:00:25 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.35'}
+      - {syslog: 'Dec  4 10:00:26 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.36'}
+      - {syslog: 'Dec  4 10:00:27 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.37'}
+      - {syslog: 'Dec  4 10:00:28 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.38'}
+      - {syslog: 'Dec  4 10:00:29 nas01 vsftpd[2400]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=admin rhost=203.0.113.39'}
+- key: lsv-dhcpd-no-free-leases
+  title: DHCP 주소가 바닥남 (주소 고갈 공격 의심)
+  description: DHCP 서버가 나눠 줄 IP 주소가 남지 않았다. 가짜 장비 주소로 주소를 모두 받아 가는 DHCP 고갈 공격 뒤에 가짜 DHCP 서버를 세우는 수법이 있다.
+  level: medium
+  tags: [attack.credential_access, attack.t1557.003]
+  falsepositives: [주소 범위가 실제로 작게 잡힌 네트워크]
+  detection:
+    sel:
+      program: [dhcpd, isc-dhcp-server, dnsmasq-dhcp, dnsmasq]
+      message|contains: [no free leases, no address available]
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 gw01 dhcpd[5300]: DHCPDISCOVER from 02:00:5e:10:20:30 via eth1: network 192.168.10.0/24: no free leases'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 gw01 dhcpd[5300]: DHCPACK on 192.168.10.40 to 00:11:22:33:44:55 (pc01) via eth1'}
+- key: lsv-networkmanager-default-route-change
+  title: 서버의 기본 경로(인터넷 출구)가 다른 연결로 바뀜
+  description: NetworkManager 가 기본 인터넷 출구를 다른 네트워크 연결로 바꿨다. 서버에서는 드문 일로, 무선·USB 모뎀 연결이나 경로 조작으로 통신을 우회시키는 것일 수 있다.
+  level: low
+  tags: [attack.command_and_control, attack.t1599]
+  falsepositives: [노트북형 서버·이중화 회선 전환]
+  detection:
+    sel: {program: NetworkManager, message|contains: 'policy: set ''', message|re: 'as default for IPv[46] routing'}
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 db01 NetworkManager[5400]: <info>  [1733270400.1234] policy: set ''Wired connection 2'' (usb0) as default for IPv4 routing and DNS'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 db01 NetworkManager[5400]: <info>  [1733270400.1234] device (eth0): state change: activated -> activated (reason ''none'', sys-iface-state: ''managed'')'}
+- key: lsv-cron-orphan-crontab
+  title: 삭제된 계정의 예약 작업(crontab)이 남아 있음
+  description: 계정은 지워졌는데 그 계정의 예약 작업 파일이 남아 있다. 공격자가 쓰던 계정을 지운 뒤에도 실행되도록 남긴 흔적일 수 있다.
+  level: medium
+  tags: [attack.persistence, attack.t1053.003]
+  detection:
+    sel:
+      program: [cron, CRON, crond]
+      message|contains: ORPHAN (no passwd entry)
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 cron[800]: (sysupd) ORPHAN (no passwd entry)'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 cron[800]: (CRON) INFO (Running @reboot jobs)'}
+- key: lsv-cron-insecure-crontab-file
+  title: 권한이 잘못된 예약 작업 파일 발견 (cron 이 거부)
+  description: cron 이 누구나 고칠 수 있거나 소유자가 잘못된 예약 작업 파일을 발견했다. 침입자가 몰래 넣은 예약 작업 파일일 수 있다.
+  level: medium
+  tags: [attack.persistence, attack.t1053.003]
+  detection:
+    sel:
+      program: [cron, CRON, crond]
+      message|contains: [INSECURE MODE (, WRONG FILE OWNER, BAD FILE MODE]
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 cron[800]: (*system*sysupd) INSECURE MODE (group/other writable) (/etc/cron.d/sysupd)'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 cron[800]: (CRON) INFO (Running @reboot jobs)'}
+- key: lsv-cron-root-crontab-reload
+  title: root·시스템 예약 작업이 바뀌어 다시 읽힘
+  description: root 계정이나 시스템 전체 예약 작업 파일이 바뀌어 cron 이 다시 읽었다. 공격자가 root 권한으로 계속 실행될 작업을 심었을 수 있다.
+  level: low
+  tags: [attack.persistence, attack.t1053.003]
+  falsepositives: [관리자의 정상 예약 작업 수정]
+  detection:
+    sel:
+      program: [cron, CRON, crond]
+      message|contains: [(root) RELOAD (, (*system*) RELOAD (]
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 web01 crond[800]: (root) RELOAD (/var/spool/cron/root)'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 web01 crond[800]: (deploy) RELOAD (/var/spool/cron/deploy)'}
+- key: lsv-ntp-large-time-step
+  title: 서버 시계가 크게(100초 이상) 바뀜
+  description: 시간 동기화 프로그램이 서버 시계를 100초 이상 한 번에 옮겼다. 시계를 조작하면 로그 시간이 뒤섞여 침입 시점 추적이 어려워진다.
+  level: medium
+  tags: [attack.defense_evasion, attack.t1070]
+  falsepositives: [오래 꺼져 있던 서버의 첫 부팅]
+  detection:
+    sel:
+      program: [chronyd, chrony, ntpd, ntpdate, systemd-timesyncd]
+      message|re: (?:wrong by|stepped by|step time server \S+ offset|time reset) [+-]?\d{3,}\.
+    condition: sel
+  tests:
+    match:
+    - {syslog: 'Dec  4 10:00:00 db01 chronyd[900]: System clock wrong by -7200.512331 seconds'}
+    - {syslog: 'Dec  4 10:00:00 db01 ntpd[901]: step time server 192.168.10.5 offset +3600.123456 sec'}
+    nomatch:
+    - {syslog: 'Dec  4 10:00:00 db01 chronyd[900]: System clock wrong by 1.512331 seconds'}
+    - {syslog: 'Dec  4 10:00:00 db01 chronyd[900]: Selected source 192.168.10.5 (ntp.corp.example.com)'}

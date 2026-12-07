@@ -1,0 +1,51 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 브라우저가 아닌 프로그램이 공인 IP 확인 서비스 조회
+id: 62669207-a6c2-5b5e-9ccd-789d68b62169
+status: experimental
+description: 감염된 PC 가 자신의 공인 IP 를 확인하는 것은 악성코드가 피해자 위치를 파악하거나 공격자에게 보고할 때 흔히 하는 동작이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.discovery
+- attack.t1016
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  sel:
+    QueryName|endswith:
+    - api.ipify.org
+    - api64.ipify.org
+    - ifconfig.me
+    - icanhazip.com
+    - ipinfo.io
+    - checkip.amazonaws.com
+    - myexternalip.com
+    - wtfismyip.com
+    - ip-api.com
+    - ipecho.net
+    - checkip.dyndns.org
+    - ident.me
+    - myip.dnsomatic.com
+    - ip.seeip.org
+    - freegeoip.app
+    - ipwho.is
+    - ifconfig.co
+    - whatismyipaddress.com
+  filter_browser:
+    Image|endswith:
+    - \chrome.exe
+    - \msedge.exe
+    - \firefox.exe
+    - \iexplore.exe
+    - \opera.exe
+    - \brave.exe
+    - \whale.exe
+    - \msedgewebview2.exe
+    - \vivaldi.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

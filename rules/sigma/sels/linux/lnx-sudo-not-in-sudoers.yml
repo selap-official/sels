@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: sudo 권한이 없는 계정의 sudo 시도
+id: 67231483-754b-5c31-89e6-63f81f276521
+status: experimental
+description: sudoers 에 없는 계정이 sudo 를 시도했다. 탈취한 일반 계정으로 권한 상승이 가능한지 떠보는 행위일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1548.003
+logsource:
+  product: linux
+  service: sudo
+detection:
+  sel:
+    program: sudo
+    message|contains: user NOT in sudoers
+  condition: sel
+falsepositives:
+- 권한 없는 직원의 실수
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 바로가기(LNK) 파일 안에 숨긴 내용을 PowerShell 이 꺼내 실행함
+id: 0fcd0f2f-574a-51eb-83a9-764858e3f22b
+status: experimental
+description: PowerShell·cmd 명령줄이 .lnk 파일을 바이트 단위로 읽거나 찾아(findstr) 내용을 꺼낸다. 용량이 큰 악성
+  바로가기 안에 문서와 악성코드를 숨겨 두고 임시 폴더에 풀어 실행하는 국내 표적 공격의 대표 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.execution
+- attack.t1204.002
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1027.009
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_lnk:
+    CommandLine|contains: .lnk
+  sel_read:
+    CommandLine|contains:
+    - ReadAllBytes
+    - -Encoding Byte
+    - -AsByteStream
+    - FileStream
+    - .Seek(
+    - Get-Content
+    - findstr
+    - Skip(
+    - SubArray
+  sel_img:
+    Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+    - \cmd.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,26 @@
+title: crontab/cron 설정 변경
+id: 0e1d8c2d-b4c1-45eb-926d-7bc30edee354
+status: experimental
+description: crontab 편집·교체 또는 /etc/cron* 경로에 쓰기. 공격자의 지속성 확보 수단.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.persistence
+- attack.execution
+- attack.t1053.003
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_crontab:
+    Image|endswith: /crontab
+    CommandLine|re: 'crontab\s+(-u\s+\S+\s+)?(-[er]\b|-\s*$|[^-\s])'
+  selection_etc:
+    CommandLine|contains:
+    - /etc/cron
+    - /var/spool/cron
+    CommandLine|re: (>>?|\btee\b|\bcp\b|\bmv\b|\bsed\s+-i|\bvi\b|\bvim\b|\bnano\b)
+  condition: 1 of selection_*
+falsepositives:
+- 관리자의 정상적인 작업 스케줄 변경
+level: medium

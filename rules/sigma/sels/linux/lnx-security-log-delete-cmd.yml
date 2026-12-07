@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 보안 로그 파일 삭제 명령
+id: ec1ce279-6611-549e-ab5a-af6f9436e503
+status: experimental
+description: rm/shred/unlink 로 auth.log, secure, wtmp, audit 로그처럼 접속·감사 기록이 담긴 로그를
+  지웠다. 침입 흔적을 지우는 행동이다. (압축된 오래된 로그 정리는 제외)
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /rm
+    - /shred
+    - /unlink
+    - /srm
+    - /wipe
+    CommandLine|contains: /var/log/
+  sel_n:
+    CommandLine|contains:
+    - auth.log
+    - /var/log/secure
+    - /var/log/syslog
+    - /var/log/messages
+    - wtmp
+    - btmp
+    - lastlog
+    - /var/log/audit
+    - kern.log
+  filter:
+    CommandLine|re: \.(gz|xz|bz2|zst|\d+)(\s|$)
+  condition: sel and sel_n and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

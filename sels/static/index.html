@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SelS 통합 관제 대시보드</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="hud-top">
+    <div class="hud-left">
+      <span id="hud-clock" class="hud-clock">--:--:--</span>
+      <span class="brand-badge"><span class="pulse-dot"></span>LIVE TELEMETRY</span>
+    </div>
+
+    <a href="/" class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+      </span>
+      <span>SelS</span>
+      <span class="sub">AI-SOC</span>
+    </a>
+
+    <div class="user-bar">
+      <a href="/account" class="user-chip" title="계정 관리">
+        <span class="user-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </span>
+        <span id="me">계정</span>
+      </a>
+      <button id="logout-btn" class="ghost small">로그아웃</button>
+    </div>
+  </div>
+
+  <div class="hud-nav-row">
+    <nav class="nav" aria-label="주 메뉴">
+      <a href="/" class="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+        통합 관제 대시보드
+      </a>
+      <a href="/soc">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="3" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="21"/><line x1="3" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="21" y2="12"/></svg>
+        위협 관제
+      </a>
+      <a href="/soc/wall" class="nav-wall">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        3D 상황판
+      </a>
+      <a href="/stats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-7"/></svg>
+        보안 통계
+      </a>
+      <a href="/search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        로그 검색
+      </a>
+      <a href="/report">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        보고서
+      </a>
+      <a href="/ops">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        운영 관리
+      </a>
+    </nav>
+  </div>
+</header>
+
+<div class="telemetry-bar">
+  <div class="telemetry-inner">
+    <div class="telemetry-group">
+      <span id="llm-pill" class="pill">LLM 확인 중</span>
+      <span id="mail-pill" class="pill">메일 확인 중</span>
+      <span class="t-divider" aria-hidden="true"></span>
+      <label class="ips">IPS
+        <select id="ips-mode">
+          <option value="off">끔</option>
+          <option value="manual">수동</option>
+          <option value="approval">승인 후 차단</option>
+          <option value="auto">자동 차단</option>
+        </select>
+      </label>
+      <span id="ips-info" class="muted small"></span>
+    </div>
+    <span id="sources" class="muted small"></span>
+  </div>
+</div>
+
+<main>
+  <!-- Row 1: Executive Command Bento (Funnel + Threat Gauge/Matrix + EPM Wave) -->
+  <div class="bento-3">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          인시던트 · 대응 현황
+        </h2>
+        <span class="muted small">최근 24시간</span>
+      </div>
+      <div class="card-fill">
+        <div class="funnel">
+          <div class="funnel-node f1">
+            <div class="funnel-n" id="fn-events">0</div>
+            <div class="funnel-l">탐지 이벤트</div>
+          </div>
+          <div class="funnel-node f2">
+            <div class="funnel-n" id="fn-alerts">0</div>
+            <div class="funnel-l">보안 경보</div>
+          </div>
+          <div class="funnel-node f3">
+            <div class="funnel-n" id="fn-blocks">0</div>
+            <div class="funnel-l">차단 IP</div>
+          </div>
+        </div>
+        <div class="pipeline">
+          <div class="pipe-step p-crit"><span class="pipe-dot" id="pp-crit">0</span><span class="pipe-lbl">심각·높음</span></div>
+          <div class="pipe-step p-warn"><span class="pipe-dot" id="pp-pending">0</span><span class="pipe-lbl">승인 대기</span></div>
+          <div class="pipe-step"><span class="pipe-dot" id="pp-inc">0</span><span class="pipe-lbl">진행 사건</span></div>
+          <div class="pipe-step p-ok"><span class="pipe-dot" id="pp-blocked">0</span><span class="pipe-lbl">방화벽 차단</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 12l6-4"/></svg>
+          위협 지수 · 등급별 경보
+        </h2>
+        <span class="muted small">24시간 누적</span>
+      </div>
+      <div class="gauge-split">
+        <div class="gauge-box">
+          <canvas id="threat-gauge" class="gauge-canvas"></canvas>
+          <div class="gauge-readout">
+            <b id="threat-score">0</b>
+            <span id="threat-label">정상</span>
+          </div>
+        </div>
+        <div class="sev-matrix">
+          <div class="sev-box sev4"><div class="sev-box-top"><span>Critical</span><span>심각</span></div><div class="n" id="c4">0</div></div>
+          <div class="sev-box sev3"><div class="sev-box-top"><span>High</span><span>높음</span></div><div class="n" id="c3">0</div></div>
+          <div class="sev-box sev2"><div class="sev-box-top"><span>Medium</span><span>보통</span></div><div class="n" id="c2">0</div></div>
+          <div class="sev-box sev1"><div class="sev-box-top"><span>Low</span><span>낮음</span></div><div class="n" id="c1">0</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          실시간 수집 이벤트 추이
+        </h2>
+        <span id="epm-peak" class="mono small muted">최근 60분</span>
+      </div>
+      <div class="card-fill">
+        <div class="wave-stage">
+          <canvas id="epm-wave" class="viz-canvas"></canvas>
+        </div>
+        <div class="wave-stats">
+          <div class="wave-stat"><span>평균 / 분</span><b id="epm-avg">0</b></div>
+          <div class="wave-stat"><span>최대 / 분</span><b id="epm-max">0</b></div>
+          <div class="wave-stat"><span>최근 1분</span><b id="epm-now">0</b></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Row 2: Global Threat Intelligence Bento (3D Earth Globe + Top Attackers Rank + Source Donut) -->
+  <div class="bento-intel">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          글로벌 공격 분포
+        </h2>
+        <a href="/soc/wall" class="link">3D 상황판 크게 보기 →</a>
+      </div>
+      <div class="map-stage">
+        <canvas id="mini-map" class="map-canvas"></canvas>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          공격 출발지 TOP 8
+        </h2>
+        <span class="muted small">24시간 경보 기준</span>
+      </div>
+      <div id="top-rank" class="rank-list"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+          수집원별 로그 비중
+        </h2>
+        <span class="muted small">24시간</span>
+      </div>
+      <div class="donut-wrap">
+        <canvas id="src-donut" class="donut-canvas"></canvas>
+        <div id="src-legend" class="donut-legend"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Row 3: Live Alert Queue + AI Triage Drawer -->
+  <div class="grid">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          실시간 보안 경보 <span class="muted small">(최근 24시간 · 미처리 기준)</span>
+        </h2>
+        <div class="filters">
+          <select id="f-sev" aria-label="위험 등급 필터">
+            <option value="1">전체 등급</option>
+            <option value="2">보통 이상</option>
+            <option value="3">높음 이상</option>
+            <option value="4">심각만</option>
+          </select>
+          <select id="f-status" aria-label="처리 상태 필터">
+            <option value="open">미처리</option>
+            <option value="ack">확인함</option>
+            <option value="all">전체</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap tall">
+        <table class="alerts">
+          <thead><tr><th>마지막 발생</th><th>등급</th><th>경보</th><th>출발지</th><th class="num">횟수</th><th>AI 분석</th></tr></thead>
+          <tbody id="alert-rows"></tbody>
+        </table>
+      </div>
+      <div id="empty" class="muted center hidden">표시할 경보가 없습니다.</div>
+    </section>
+
+    <section class="panel" id="detail">
+      <div class="muted center">왼쪽 목록에서 경보를 선택하면 상세 정보와 로컬 AI 분석 결과가 표시됩니다.</div>
+    </section>
+  </div>
+
+  <!-- Row 4: Pending Approvals & Incidents -->
+  <section class="panel hidden" id="pending-panel">
+    <div class="panel-head">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        차단 승인 대기 <span id="pending-count" class="muted small"></span>
+      </h2>
+      <span class="muted small">룰 엔진이 차단을 요청한 IP 입니다. 승인해야 차단됩니다.</span>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>요청 시각</th><th>IP</th><th>등급</th><th>사유</th><th></th></tr></thead>
+        <tbody id="pending-rows"></tbody></table>
+    </div>
+  </section>
+
+  <section class="panel hidden" id="incident-panel">
+    <div class="panel-head">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        진행 중인 사건 <span class="muted small">(같은 공격자의 경보 묶음 · 최근 72시간)</span>
+      </h2>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>마지막</th><th>등급</th><th>사건 / 공격 단계</th><th>공격 주체</th><th class="num">경보</th><th>상관 분석</th><th></th></tr></thead>
+        <tbody id="incident-rows"></tbody></table>
+    </div>
+  </section>
+
+  <!-- Row 5: Blocked IPs & AI Report -->
+  <div class="grid">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+          차단 IP (IPS)
+        </h2>
+        <form id="block-form" class="inline">
+          <input id="block-ip" placeholder="IP 직접 차단 (예: 203.0.113.5)" autocomplete="off">
+          <button type="submit">차단</button>
+        </form>
+      </div>
+      <div class="table-wrap">
+        <table><thead><tr><th>IP</th><th>시각</th><th>만료</th><th>사유</th><th>방식</th><th>결과</th><th></th></tr></thead>
+          <tbody id="block-rows"></tbody></table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          AI 일일 보안 보고서
+        </h2>
+        <div class="inline">
+          <button id="report-btn">최근 24시간 보고서 생성</button>
+          <button id="mail-daily-btn" class="ghost">일일 메일</button>
+          <button id="mail-test-btn" class="ghost">테스트 메일</button>
+        </div>
+      </div>
+      <div id="report" class="report muted">버튼을 누르면 로컬 LLM 이 최근 경보를 종합해 보고서를 작성합니다. (CPU 환경에서는 수 분 걸릴 수 있습니다)</div>
+    </section>
+  </div>
+</main>
+<div id="toast" class="toast hidden"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

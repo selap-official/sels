@@ -1,0 +1,28 @@
+title: PHP 코드 삽입/원격 실행 함수 호출
+id: 10f6a1c2-5b41-4aa8-b3ae-8b352aeb25fd
+status: experimental
+description: 요청에 system(), passthru(), eval(), base64_decode() 등 PHP 실행 함수나 ThinkPHP RCE 패턴이 포함됨.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.initial-access
+- attack.t1190
+- attack.execution
+- attack.t1059
+logsource:
+  category: webserver
+detection:
+  selection_fn:
+    c-uri|re|i: \b(system|passthru|shell_exec|exec|popen|proc_open|assert|eval|base64_decode|file_put_contents|call_user_func(_array)?)\s*\(
+  selection_think:
+    c-uri|contains|all:
+    - invokefunction
+    - call_user_func_array
+  selection_info:
+    c-uri|contains:
+    - phpinfo()
+    - <?php
+  condition: 1 of selection_*
+falsepositives:
+- 알려진 오탐 없음
+level: high

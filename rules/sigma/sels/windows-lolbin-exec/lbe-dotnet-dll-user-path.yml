@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: dotnet.exe 가 임시·공용 폴더의 DLL 실행
+id: 66cd319c-3d1c-5005-9fd5-6e5474b20e6f
+status: experimental
+description: .NET 실행기 dotnet 으로 Temp·Public·Downloads 의 DLL 을 실행한다. 서명된 실행기를 이용해 악성
+  .NET 코드를 돌리는 방식이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith: \dotnet.exe
+  sel_dll:
+    CommandLine|contains: .dll
+  sel_path:
+    CommandLine|contains:
+    - \AppData\Local\Temp\
+    - \Users\Public\
+    - \Downloads\
+    - \PerfLogs\
+    - \Windows\Temp\
+    - '%TEMP%'
+    - '%PUBLIC%'
+    - \$Recycle.Bin\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: JBoss JMX 콘솔 요청
+id: 2a562ee0-6a8a-5a37-8944-536350284606
+status: experimental
+description: JBoss 의 jmx-console 은 서버 내부를 조작할 수 있는 관리 화면이다. 외부에서 요청됐다면 오래된 JBoss 를
+  찾는 스캔이거나 공격이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /jmx-console
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

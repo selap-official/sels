@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Suricata 가 암호화폐 채굴 통신을 탐지함
+id: 55304824-6549-54b2-b682-1bb2f020d111
+status: experimental
+description: 채굴 프로그램이 채굴 풀과 통신하는 특징(stratum 프로토콜 등)이 잡혔다. 서버·PC 자원을 몰래 쓰는 채굴 악성코드
+  감염일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1496
+logsource:
+  product: suricata
+  category: ids
+detection:
+  sel_type:
+    event_type: alert
+  sel_cat:
+    category: Crypto Currency Mining Activity Detected
+  sel_sig:
+    signature|contains:
+    - CoinMiner
+    - Coin Miner
+    - Stratum
+    - XMRig
+    - Monero Mining
+    - Mining Pool
+  condition: sel_type and (sel_cat or sel_sig)
+falsepositives:
+- 직원이 회사 PC 로 개인 채굴을 하는 경우 (정책 위반)
+level: medium
+license: SelS 자체 작성 규칙

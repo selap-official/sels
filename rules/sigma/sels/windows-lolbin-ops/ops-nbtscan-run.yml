@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: nbtscan 으로 내부망 NetBIOS 스캔
+id: c685876d-83af-5379-9840-0d46ac495e3e
+status: experimental
+description: nbtscan 으로 내부망 대역의 컴퓨터 이름과 로그인 사용자를 훑었다. 공격 도구 묶음에 자주 포함되는 스캐너다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1018
+- attack.t1046
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith:
+    - \nbtscan.exe
+    - \nbtscan-1.0.35.exe
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

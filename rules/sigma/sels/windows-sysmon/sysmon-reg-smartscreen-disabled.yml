@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SmartScreen 끄기(정책·탐색기 설정)
+id: d9c29c18-5d2f-53f5-ac2a-b6a40e5b7864
+status: experimental
+description: 인터넷에서 받은 파일을 실행할 때 경고하는 SmartScreen 이 꺼졌다. 사용자가 악성 파일을 경고 없이 실행하게 만드는
+  설정이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_policy:
+    TargetObject|endswith: \Policies\Microsoft\Windows\System\EnableSmartScreen
+    Details: DWORD (0x00000000)
+  sel_explorer:
+    TargetObject|endswith: \Microsoft\Windows\CurrentVersion\Explorer\SmartScreenEnabled
+    Details: 'Off'
+  condition: 1 of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

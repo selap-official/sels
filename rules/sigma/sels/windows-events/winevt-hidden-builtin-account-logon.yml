@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 숨겨진 기본 계정(DefaultAccount, WDAGUtilityAccount)으로 로그인
+id: a224b3fa-2ed8-5f54-94d1-42d0f39743f9
+status: experimental
+description: 윈도우 내부용으로 꺼져 있어야 할 계정이 실제 로그인에 쓰였다. 공격자가 뒷문으로 되살린 계정일 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1078.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4624
+    TargetUserSid|endswith:
+    - '-503'
+    - '-504'
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

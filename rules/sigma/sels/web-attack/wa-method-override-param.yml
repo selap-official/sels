@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: _method 파라미터로 HTTP 메서드를 몰래 바꾸는 시도
+id: 996ac78e-9be1-5f8a-ae7d-46c40c5165ea
+status: experimental
+description: _method=DELETE, X-HTTP-Method-Override=PUT 같은 파라미터로 방화벽이 허용한 GET/POST
+  를 위험한 메서드처럼 처리하게 하려는 우회.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.defense_evasion
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-query|re: (?i)(^|&)(_method|x-http-method-override|x-http-method|x-method-override)=(put|delete|patch|trace|connect|propfind|move)\b
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

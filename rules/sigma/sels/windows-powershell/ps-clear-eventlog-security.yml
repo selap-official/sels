@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 로 보안·시스템 이벤트 로그 삭제
+id: 98d36f2f-05aa-5904-894e-45c2abe9f13b
+status: experimental
+description: Clear-EventLog/Remove-EventLog 으로 Security, System, PowerShell 로그를 지우는
+  행위. 침입 흔적을 없애려는 전형적인 행동이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_cmd:
+    ScriptBlockText|re: (?i)\b(clear-eventlog|remove-eventlog)\b
+  sel_log:
+    ScriptBlockText|re: (?i)\b(security|system|windows powershell|microsoft-windows-powershell|sysmon)\b
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

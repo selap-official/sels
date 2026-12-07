@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: conhost 로 다른 프로그램을 감싸 실행
+id: 443b5b78-c4dd-5cfa-a5f5-9f9946ff3328
+status: experimental
+description: conhost.exe 뒤에 cmd·powershell·스크립트 같은 프로그램 경로를 넣어 실행한다. 실행 흐름을 끊어 부모-자식
+  관계 탐지를 피하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1202
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \conhost.exe
+  - OriginalFileName: CONHOST.EXE
+  sel_tgt:
+    CommandLine|re: (?i)conhost(\.exe)?"?\s+(--headless\s+)?"?[^-0\s][^"\s]*\.(exe|bat|cmd|vbs|js|ps1)
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

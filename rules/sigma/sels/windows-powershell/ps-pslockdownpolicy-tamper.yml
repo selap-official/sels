@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 제한 언어 모드 설정값(__PSLockdownPolicy) 변경
+id: e50fa04c-9e4b-5188-bf3a-73254a83ba70
+status: experimental
+description: 제한 언어 모드를 강제하는 __PSLockdownPolicy 환경 변수를 바꾸거나 지우는 행위. 보안 제한을 풀고 위험한 기능을
+  쓰려는 우회 시도다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_name:
+    ScriptBlockText|contains: __PSLockdownPolicy
+  sel_set:
+    ScriptBlockText|re: (?i)set-itemproperty|new-itemproperty|remove-itemproperty|setenvironmentvariable|reg(\.exe)?\s+(add|delete)|\$env:__pslockdownpolicy\s*=
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

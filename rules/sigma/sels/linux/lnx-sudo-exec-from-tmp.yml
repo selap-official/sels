@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: sudo 로 임시 폴더의 프로그램을 root 권한 실행
+id: 4c074b5b-5215-56f7-ae65-62028581a2d1
+status: experimental
+description: /tmp, /dev/shm 같은 누구나 쓸 수 있는 폴더의 파일을 sudo 로 실행했다. 내려받은 공격 도구를 관리자 권한으로
+  돌리는 흔한 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1548.003
+logsource:
+  product: linux
+  service: sudo
+detection:
+  sel:
+    program: sudo
+    Image|startswith:
+    - /tmp/
+    - /dev/shm/
+    - /var/tmp/
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

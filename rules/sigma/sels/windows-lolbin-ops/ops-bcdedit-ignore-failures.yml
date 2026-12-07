@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: bcdedit 로 부팅 실패 무시 설정
+id: d1392711-248b-5497-81c0-90bb41e5b2b8
+status: experimental
+description: bootstatuspolicy 를 ignoreallfailures 로 바꿔 부팅 문제가 생겨도 복구 화면이 뜨지 않게 했다.
+  랜섬웨어의 복구 방해 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.impact
+- attack.t1490
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \bcdedit.exe
+  - OriginalFileName:
+    - bcdedit.exe
+  sel_cmd:
+    CommandLine|contains|all:
+    - bootstatuspolicy
+    - ignoreallfailures
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

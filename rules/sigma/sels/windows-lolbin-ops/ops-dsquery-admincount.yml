@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: dsquery 로 관리자 표시(adminCount) 계정 검색
+id: 6e6c8782-b1da-59e4-8d7d-0999bad6b93d
+status: experimental
+description: dsquery 필터로 adminCount=1 인 계정, 즉 관리 권한을 가졌거나 가졌던 계정만 골라냈다. 탈취할 고급 계정을
+  찾는 행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1087.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \dsquery.exe
+  - OriginalFileName:
+    - dsquery.exe
+  sel_cmd:
+    CommandLine|contains: admincount=1
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

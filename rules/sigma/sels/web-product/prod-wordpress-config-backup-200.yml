@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: WordPress 설정 파일 백업본이 내려감 (200 응답)
+id: eeade43f-4a38-559a-9cd4-6f9081c737e5
+status: experimental
+description: wp-config 백업본 요청에 200 으로 응답했다. DB 계정과 보안 키가 유출됐을 수 있어 즉시 파일 삭제와 비밀번호
+  변경이 필요하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1552.001
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: wp-config(\.php)?(\.(bak|old|orig|save|swp|swo|txt|dist|tmp|zip|tar|gz|1)|~|_bak|-backup|\.php_)$
+  sel_status:
+    sc-status: 200
+  condition: sel and sel_status
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

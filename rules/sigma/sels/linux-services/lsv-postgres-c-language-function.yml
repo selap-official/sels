@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PostgreSQL 에 C 언어 외부 함수 등록
+id: 7c025e1b-e7bc-56de-ab92-f00f52e72d7d
+status: experimental
+description: DB 에 C 언어로 된 외부 라이브러리 함수가 등록됐다. 서버에 올린 악성 라이브러리로 운영체제 명령을 실행하려는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - postgres
+    - postgresql
+    message|re: (?i)CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b.*\bLANGUAGE\s+'?C'?\b
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

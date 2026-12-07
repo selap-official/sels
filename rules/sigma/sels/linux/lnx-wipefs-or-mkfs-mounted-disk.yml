@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 디스크 서명 지우기 (wipefs -a)
+id: 67ed062a-15f7-59af-868d-e269bda177e7
+status: experimental
+description: wipefs -a 로 디스크의 파일시스템·파티션 정보를 모두 지웠다. 데이터를 못 찾게 만드는 파괴 행위로 쓰일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1561.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|re: ^(?:\S*/)?(?:wipefs)(?=\s|$).*(?:\s-a|--all)
+  condition: sel
+falsepositives:
+- 새 디스크 준비 작업
+level: medium
+license: SelS 자체 작성 규칙

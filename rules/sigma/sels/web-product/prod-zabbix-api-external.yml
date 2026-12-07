@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 외부에서 Zabbix API 호출
+id: 1101faf0-c6fd-5c6b-a79d-4f03cdcb3cb5
+status: experimental
+description: Zabbix /api_jsonrpc.php 로 감시 서버를 조작하는 요청이 외부 IP 에서 왔다. Zabbix 는 연결된 모든
+  서버에 명령을 내릴 수 있어 위험하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|endswith: /api_jsonrpc.php
+  filter_internal:
+    c-ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - ::1/128
+    - fc00::/7
+  condition: sel and not filter_internal
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

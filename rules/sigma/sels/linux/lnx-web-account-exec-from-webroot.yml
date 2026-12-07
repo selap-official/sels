@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 폴더 안의 실행 파일이 직접 실행됨
+id: 7744c02d-966e-52d6-a9a8-dc1c7908eda2
+status: experimental
+description: /var/www 같은 웹 문서 폴더 안에 있는 실행 파일이 프로그램으로 실행됐다. 업로드 기능으로 올린 공격 도구를 실행하는
+  모습이며 정상 웹사이트는 이렇게 동작하지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1505.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|startswith:
+    - /var/www/
+    - /srv/www/
+    - /usr/share/nginx/html/
+    - /home/httpd/
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

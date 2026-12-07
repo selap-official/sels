@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Suricata 가 토르(Tor) 네트워크 사용을 탐지함
+id: 0c0835ff-85b6-55a2-8de4-edf6c417020a
+status: experimental
+description: 사내 장비가 토르 중계 노드나 .onion 주소와 통신했다. 랜섬웨어·정보 탈취 악성코드가 추적을 피하려고 쓰는 경로이며 정상
+  업무에서는 거의 쓰지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1090.003
+logsource:
+  product: suricata
+  category: ids
+detection:
+  sel_type:
+    event_type: alert
+  sel_sig:
+    signature|contains:
+    - Tor Relay
+    - Tor Exit
+    - Tor Node
+    - Tor Hidden Service
+    - Known Tor
+    - .onion
+    - TOR Traffic
+  condition: all of sel_*
+falsepositives:
+- 직원 개인의 토르 브라우저 사용 (정책 위반)
+level: medium
+license: SelS 자체 작성 규칙

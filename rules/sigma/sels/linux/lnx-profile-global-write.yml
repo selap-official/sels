@@ -1,0 +1,55 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 모든 사용자 로그인 스크립트(/etc/profile 등) 수정
+id: c57f2503-3aeb-5734-becc-5f31a6126d4d
+status: experimental
+description: 로그인할 때 모든 사용자에게 실행되는 /etc/profile.d, /etc/bash.bashrc 등을 패키지 관리자·편집기가
+  아닌 프로그램이 썼다. 누군가 로그인할 때마다 악성 명령이 돌게 하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546.004
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+    TargetFilename|startswith:
+    - /etc/profile.d/
+  sel_f:
+    TargetFilename:
+    - /etc/profile
+    - /etc/bash.bashrc
+    - /etc/bashrc
+    - /etc/zsh/zshrc
+    - /etc/zshrc
+    - /etc/environment
+    - /etc/zprofile
+  filter:
+    Image|endswith:
+    - /dpkg
+    - /rpm
+    - /apt
+    - /apt-get
+    - /yum
+    - /dnf
+    - /zypper
+    - /unattended-upgrade
+    - /packagekitd
+    - /snapd
+    - /microdnf
+    - /pacman
+    - /vim
+    - /vi
+    - /vim.basic
+    - /vim.tiny
+    - /nvim
+    - /nano
+    - /emacs
+    - /mcedit
+    - /sudo
+  condition: 1 of sel* and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

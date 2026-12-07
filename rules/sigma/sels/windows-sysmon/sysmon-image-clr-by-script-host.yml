@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스크립트 실행기(wscript·cscript·mshta)가 .NET 런타임 로드
+id: ace6ac2a-3a80-572e-8155-1b1e17cd2918
+status: experimental
+description: VBS·JS·HTA 스크립트 실행기가 .NET 실행 엔진(clr.dll)을 불러왔다. 스크립트 안에 숨긴 .NET 악성코드를
+  메모리에서 바로 실행하는 기법(DotNetToJScript 류)의 특징이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.execution
+- attack.t1059.007
+- attack.t1620
+logsource:
+  product: windows
+  category: image_load
+detection:
+  sel:
+    Image|endswith:
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    ImageLoaded|endswith:
+    - \clr.dll
+    - \mscoree.dll
+    - \mscorlib.ni.dll
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

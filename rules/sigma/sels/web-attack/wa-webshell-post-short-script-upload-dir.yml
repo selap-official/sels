@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 업로드 폴더 스크립트에 대한 POST 요청 성공
+id: f250b95a-cbff-5ca5-803e-5c6c4e81d18e
+status: experimental
+description: 업로드 폴더 안의 .php/.jsp/.aspx 로 POST 가 들어가 200 으로 응답한 기록. 중국산 차이나 초퍼 같은 소형
+  웹셸은 POST 본문으로 명령을 받는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.persistence
+- attack.t1505.003
+logsource:
+  category: webserver
+detection:
+  sel_m:
+    cs-method: POST
+  sel_dir:
+    cs-uri-stem|re: (?i)/(uploads?|upfiles?|upload_files|images?|img|imgs|attach|attachments?|tmp|temp|avatars?|thumbs?|pds|board_data|bbs/data|data/file|data/editor|files/attach|userfiles|resources/upload)/
+  sel_ext:
+    cs-uri-stem|re: (?i)\.(php\d?|phtml|phar|jsp|jspx|jspf|aspx?|ashx|asmx|asa|cer|cfm|cgi|pl)$
+  sel_ok:
+    sc-status: 200
+  filter_handler:
+    cs-uri-stem|re: (?i)/(upload|uploader|upload_ok|upload_proc|uploadify|file_upload|fileupload|fileuploader|download|index|image_upload|imageupload|resize|thumb|thumbnail)\.(php\d?|jsp|aspx?|ashx)$
+  condition: all of sel_* and not filter_handler
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

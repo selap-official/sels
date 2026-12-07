@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 감사 서비스(auditd) 중지
+id: b3267187-c01d-5ad8-8393-12350bb08255
+status: experimental
+description: 보안 감사 기록을 남기는 auditd 서비스가 멈췄다. 침입자가 자신의 행동이 기록되지 않도록 끄는 경우가 많다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.012
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel_systemd:
+    program: systemd
+    message|contains:
+    - Stopped Security Auditing Service
+    - Stopping Security Auditing Service
+    - 'auditd.service: Deactivated'
+  sel_auditd:
+    program: auditd
+    message|contains: The audit daemon is exiting
+  condition: 1 of sel_*
+falsepositives:
+- 패키지 업그레이드 중 재시작
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Spring Boot actuator 로 설정값 변경 시도 (env POST)
+id: f5009581-0a93-51de-aa8a-7ed2cfd0b97b
+status: experimental
+description: /actuator/env 에 POST 로 설정을 바꾸려는 요청이다. 설정을 바꾼 뒤 refresh/restart 를 부르는
+  방식으로 원격 코드 실행에 악용된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|endswith:
+    - /actuator/env
+    - /actuator/env/
+  sel_method:
+    cs-method: POST
+  condition: sel and sel_method
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 부팅 초기 실행 목록(BootExecute) 변경
+id: 539eaca5-d82f-5f89-b0b2-76027ee1db6b
+status: experimental
+description: BootExecute 는 Windows 가 완전히 켜지기 전에 실행되는 프로그램 목록이다. 기본값(autocheck autochk
+  *) 외의 항목이 추가되면 보안 도구보다 먼저 실행되는 악성코드일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith:
+    - \Control\Session Manager\BootExecute
+    - \Control\Session Manager\SetupExecute
+    - \Control\Session Manager\PlatformExecute
+  filter_default:
+    Details:
+    - autocheck autochk \*
+    - (Empty)
+    - ''
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

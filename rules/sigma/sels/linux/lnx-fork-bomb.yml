@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 포크 폭탄 실행 (자기 복제로 서버 마비)
+id: 560650ab-a53e-5740-adfc-c60d026551dc
+status: experimental
+description: ''':(){ :|:& }'' 처럼 자기 자신을 끝없이 복제하는 함수(포크 폭탄)가 실행됐다. 프로세스 수를 폭증시켜 서버를
+  멈추게 만드는 서비스 거부 공격이다.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1499.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|re: (?<!\w)(\w{1,64}|:)\s*\(\)\s*\{\s*\1\s*\|\s*\1\s*&
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

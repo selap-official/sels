@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: format 으로 확인 없이 드라이브 빠르게 포맷
+id: 12c09fb3-1b9d-5565-a4bd-9111363751d0
+status: experimental
+description: format 을 /q /y 로 실행해 확인 질문 없이 드라이브를 지웠다. 데이터 파괴 목적의 악성 행위일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1561.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \format.com
+  - OriginalFileName:
+    - format.com
+  sel_cmd:
+    CommandLine|contains|all:
+    - /q
+    - /y
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

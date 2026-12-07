@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 메모리 인젝션·셸코드 실행 공격 함수 이름
+id: 68a294f1-8ecc-5f4b-8916-89c6b41c7fff
+status: experimental
+description: Invoke-ReflectivePEInjection, Invoke-Shellcode, Invoke-DllInjection 같은
+  공격 도구 함수 이름이 나타난 경우. 악성 코드를 다른 프로세스나 메모리에 주입하는 도구다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1055
+- attack.t1620
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|contains:
+    - Invoke-ReflectivePEInjection
+    - Invoke-Shellcode
+    - Invoke-DllInjection
+    - Invoke-PSInject
+    - Invoke-ProcessHollowing
+    - Invoke-WmiCommand
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

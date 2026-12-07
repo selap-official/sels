@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 로 UAC(사용자 계정 컨트롤) 끄기
+id: dfb2aa4b-30f4-586a-9df2-c5ef60810c86
+status: experimental
+description: Policies\System 의 EnableLUA 나 ConsentPromptBehaviorAdmin 을 0 으로 바꿔 권한
+  상승 확인 창을 없애는 행위. 공격자가 관리자 권한을 쉽게 쓰게 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.privilege_escalation
+- attack.t1548.002
+- attack.t1112
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_key:
+    ScriptBlockText|contains: CurrentVersion\Policies\System
+  sel_val:
+    ScriptBlockText|re: (?i)(enablelua|consentpromptbehavioradmin|promptonsecuredesktop)[^\r\n]*-value\s+0\b|-value\s+0\b[^\r\n]*-name\s+(enablelua|consentpromptbehavioradmin)
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

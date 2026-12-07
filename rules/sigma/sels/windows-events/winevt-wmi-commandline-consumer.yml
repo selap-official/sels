@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령을 실행하는 WMI 영구 이벤트 구독 등록
+id: 33f37dab-bdf2-52cd-ad49-b5be00f276fc
+status: experimental
+description: 특정 조건(부팅, 시간 등)이 되면 명령을 실행하는 WMI 구독(CommandLineEventConsumer)이 등록됐다.
+  파일 없이 PC 에 숨어 계속 살아남는 악성코드의 대표적인 지속 방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1546.003
+- attack.persistence
+logsource:
+  product: windows
+  service: wmi
+detection:
+  selection:
+    EventID: 5861
+    CONSUMER|contains: CommandLineEventConsumer
+  condition: selection
+falsepositives:
+- 일부 서버 관리·모니터링 제품
+level: high
+license: SelS 자체 작성 규칙

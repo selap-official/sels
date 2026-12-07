@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: bitsadmin 전송 완료 시 명령 실행 설정 (/SetNotifyCmdLine)
+id: efef1ce5-700b-5407-88ba-50e58cbe0916
+status: experimental
+description: BITS 작업이 끝나면 지정한 프로그램이 실행되도록 설정한다. 내려받은 악성 파일을 자동으로 실행하거나 재부팅 후에도 살아남는
+  데 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+- attack.persistence
+- attack.t1197
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \bitsadmin.exe
+  - OriginalFileName: bitsadmin.exe
+  sel_cmd:
+    CommandLine|contains: setnotifycmdline
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

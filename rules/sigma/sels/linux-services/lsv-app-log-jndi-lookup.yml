@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 프로그램 로그에 JNDI 조회 문자열 (Log4Shell 공격)
+id: 0151d99e-f4fd-5cfb-8538-1fdccd8f3dd5
+status: experimental
+description: '서버 프로그램 로그에 ${jndi: 문자열이 찍혔다. 로그 라이브러리 취약점(Log4Shell, CVE-2021-44228)으로
+  서버를 장악하려는 공격 문자열이다.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2021-44228
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    message|contains:
+    - '${jndi:'
+    - '${${lower:j}ndi:'
+    - ${${::-j}
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

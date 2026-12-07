@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Pure-FTPd 로 웹 실행 파일(.php 등) 업로드
+id: 40eca7c4-1a9e-579e-a4a1-20b8ebd333f4
+status: experimental
+description: Pure-FTPd 로 웹 서버가 실행할 수 있는 스크립트 파일이 올라왔다. 탈취한 FTP 계정으로 웹셸을 심는 수법일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1505.003
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: pure-ftpd
+    message|contains: ' uploaded '
+  sel_ext:
+    message|contains:
+    - .php uploaded
+    - .phtml uploaded
+    - .phar uploaded
+    - .jsp uploaded
+    - .aspx uploaded
+    - .asp uploaded
+  condition: sel and sel_ext
+falsepositives:
+- FTP 로 홈페이지 소스를 올리는 웹 업체
+level: medium
+license: SelS 자체 작성 규칙

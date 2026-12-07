@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SSH 서버가 비표준 포트에서 대기 시작
+id: 8dea452f-6bcf-5041-b90d-5e2b13044954
+status: experimental
+description: 'sshd 가 22번이 아닌 포트(예: 2222, 443)에서 접속을 받기 시작했다. 공격자가 몰래 두 번째 SSH 문을 열
+  때 흔히 쓴다.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1133
+logsource:
+  product: linux
+  service: sshd
+detection:
+  sel:
+    program: sshd
+    message|startswith: Server listening on
+  filter:
+    message|endswith: ' port 22.'
+  condition: sel and not filter
+falsepositives:
+- 보안을 위해 포트를 바꾼 서버
+level: low
+license: SelS 자체 작성 규칙

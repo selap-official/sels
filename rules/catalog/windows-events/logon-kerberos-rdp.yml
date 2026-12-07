@@ -1,0 +1,469 @@
+# 로그인 이상 / Kerberos / NTLM / 원격 데스크톱
+area: windows-events
+x-lists:
+  private: &private
+    - '10.0.0.0/8'
+    - '172.16.0.0/12'
+    - '192.168.0.0/16'
+    - '127.0.0.0/8'
+    - '169.254.0.0/16'
+    - '100.64.0.0/10'
+    - '::1/128'
+    - 'fe80::/10'
+    - 'fc00::/7'
+    - '::ffff:10.0.0.0/104'
+    - '::ffff:172.16.0.0/108'
+    - '::ffff:192.168.0.0/112'
+    - '::ffff:127.0.0.0/104'
+    - '::ffff:169.254.0.0/112'
+    - '::ffff:100.64.0.0/106'
+  anyip: &anyip ['0.0.0.0/0', '::/0']
+  attack_hosts: &attack_hosts [kali, kali-linux, parrot, parrotsec, blackarch, pentoo, backbox]
+defaults:
+  logsource: {product: windows, service: security}
+  tags: [attack.initial_access]
+rules:
+  # ------------------------------------------------------------------ 4624 로그인 성공
+  - key: winevt-rdp-logon-from-public-ip
+    title: 인터넷(공인 IP)에서 원격 데스크톱 로그인 성공
+    description: 사내망이 아닌 인터넷 주소에서 원격 데스크톱(RDP)으로 로그인에 성공했다. RDP 를 인터넷에 열어 두면 랜섬웨어 조직의 대표적인 침입 경로가 된다.
+    level: medium
+    tags: [attack.t1133, attack.t1021.001, attack.lateral_movement]
+    falsepositives: [VPN 없이 외부에서 RDP 를 쓰도록 허용한 환경]
+    detection:
+      selection:
+        EventID: 4624
+        LogonType: '10'
+        IpAddress|cidr: *anyip
+      filter_private:
+        IpAddress|cidr: *private
+      condition: selection and not filter_private
+    tests:
+      match:
+        - win: {EventID: 4624, Channel: security, Data: {TargetUserName: kim.ceo, LogonType: '10', IpAddress: 203.0.113.45, AuthenticationPackageName: Negotiate}}
+      nomatch:
+        - win: {EventID: 4624, Channel: security, Data: {TargetUserName: kim.ceo, LogonType: '10', IpAddress: 192.168.10.23, AuthenticationPackageName: Negotiate}}
+
+  - key: winevt-ntlm-network-logon-from-public-ip
+    title: 인터넷(공인 IP)에서 NTLM 네트워크 로그인 성공
+    description: 외부 인터넷 주소에서 NTLM 방식으로 파일 공유 등 네트워크 로그인에 성공했다. 탈취한 암호나 해시로 외부에서 접속했을 수 있다.
+    level: medium
+    tags: [attack.t1078, attack.t1550.002]
+    detection:
+      selection:
+        EventID: 4624
+        LogonType: '3'
+        AuthenticationPackageName: NTLM
+        IpAddress|cidr: *anyip
+      filter_private:
+        IpAddress|cidr: *private
+      filter_anon:
+        TargetUserName: ANONYMOUS LOGON
+      condition: selection and not filter_private and not filter_anon
+    tests:
+      match:
+        - win: {EventID: 4624, Channel: security, Data: {TargetUserName: lee.acct, LogonType: '3', AuthenticationPackageName: NTLM, IpAddress: 198.51.100.77}}
+      nomatch:
+        - win: {EventID: 4624, Channel: security, Data: {TargetUserName: lee.acct, LogonType: '3', AuthenticationPackageName: NTLM, IpAddress: 192.168.10.40}}
+
+  - key: winevt-newcredentials-seclogo-logon
+    title: 다른 자격 증명으로 새 로그온 세션 생성 (Pass-the-Hash 의심)
+    description: 로그온 유형 9(새 자격 증명)가 seclogo 로 만들어졌다. 훔친 암호 해시로 다른 사람 행세를 하는 Pass-the-Hash 도구가 이 흔적을 남긴다. 'runas /netonly' 도 같은 흔적을 남긴다.
+    level: medium
+    tags: [attack.t1550.002, attack.defense_evasion, attack.lateral_movement]
+    falsepositives: [관리자가 runas /netonly 를 쓰는 경우]
+    detection:
+      selection:
+        EventID: 4624
+        LogonType: '9'
+        LogonProcessName|contains: seclogo
+        AuthenticationPackageName: Negotiate
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4624, Channel: security, Data: {SubjectUserName: user1, TargetUserName: user1, LogonType: '9', LogonProcessName: 'seclogo', AuthenticationPackageName: Negotiate}}
+      nomatch:
+        - win: {EventID: 4624, Channel: security, Data: {SubjectUserName: SYSTEM, TargetUserName: svc_app, LogonType: '9', LogonProcessName: 'Advapi  ', AuthenticationPackageName: Negotiate}}
+
+  - key: winevt-ntlmv1-logon
+    title: 구식 NTLMv1 인증으로 로그인
+    description: 오래되고 쉽게 깨지는 NTLM 버전 1 로 로그인했다. 공격자가 인증을 낮은 버전으로 유도해 해시를 가로채는 경우에도 나타난다.
+    level: medium
+    tags: [attack.t1557.001, attack.t1550.002, attack.credential_access]
+    falsepositives: [아주 오래된 복합기·NAS 등 구형 장비]
+    detection:
+      selection:
+        EventID: 4624
+        LmPackageName: NTLM V1
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4624, Channel: security, Data: {TargetUserName: scan01, LogonType: '3', AuthenticationPackageName: NTLM, LmPackageName: NTLM V1, IpAddress: 192.168.10.90}}
+      nomatch:
+        - win: {EventID: 4624, Channel: security, Data: {TargetUserName: scan01, LogonType: '3', AuthenticationPackageName: NTLM, LmPackageName: NTLM V2, IpAddress: 192.168.10.90}}
+
+  - key: winevt-guest-account-logon
+    title: Guest(손님) 계정으로 로그인 성공
+    description: 기본으로 꺼져 있어야 할 Guest 계정으로 로그인됐다. 누군가 계정을 켜서 암호 없는 통로로 쓰고 있을 수 있다.
+    level: high
+    tags: [attack.t1078.001]
+    detection:
+      selection:
+        EventID: 4624
+      sel_guest:
+        - TargetUserSid|endswith: '-501'
+        - TargetUserName: Guest
+      condition: selection and sel_guest
+    tests:
+      match:
+        - win: {EventID: 4624, Channel: security, Data: {TargetUserName: Guest, TargetUserSid: S-1-5-21-1-2-3-501, LogonType: '3', IpAddress: 192.168.10.80}}
+      nomatch:
+        - win: {EventID: 4624, Channel: security, Data: {TargetUserName: choi.yuna, TargetUserSid: S-1-5-21-1-2-3-1169, LogonType: '3', IpAddress: 192.168.10.80}}
+
+  - key: winevt-hidden-builtin-account-logon
+    title: 숨겨진 기본 계정(DefaultAccount, WDAGUtilityAccount)으로 로그인
+    description: 윈도우 내부용으로 꺼져 있어야 할 계정이 실제 로그인에 쓰였다. 공격자가 뒷문으로 되살린 계정일 가능성이 높다.
+    level: high
+    tags: [attack.t1078.001]
+    detection:
+      selection:
+        EventID: 4624
+        TargetUserSid|endswith: ['-503', '-504']
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4624, Channel: security, Data: {TargetUserName: WDAGUtilityAccount, TargetUserSid: S-1-5-21-1-2-3-504, LogonType: '10', IpAddress: 192.168.10.80}}
+      nomatch:
+        - win: {EventID: 4624, Channel: security, Data: {TargetUserName: choi.yuna, TargetUserSid: S-1-5-21-1-2-3-1503, LogonType: '10', IpAddress: 192.168.10.80}}
+
+  - key: winevt-rdp-restricted-admin-logon
+    title: 제한된 관리 모드(Restricted Admin)로 원격 데스크톱 로그인
+    description: 암호 대신 해시만으로도 RDP 로그인이 가능한 '제한된 관리 모드'로 접속했다. 탈취한 해시로 원격 접속하는 데 악용된다.
+    level: medium
+    tags: [attack.t1550.002, attack.t1021.001, attack.lateral_movement]
+    falsepositives: [보안 정책상 제한된 관리 모드를 의도적으로 쓰는 IT 팀]
+    detection:
+      selection:
+        EventID: 4624
+        LogonType: '10'
+        RestrictedAdminMode: ['%%1842', 'Yes']
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4624, Channel: security, Data: {TargetUserName: it.admin, LogonType: '10', RestrictedAdminMode: '%%1842', IpAddress: 192.168.10.30}}
+      nomatch:
+        - win: {EventID: 4624, Channel: security, Data: {TargetUserName: it.admin, LogonType: '10', RestrictedAdminMode: '%%1843', IpAddress: 192.168.10.30}}
+
+  - key: winevt-logon-from-attack-distro-host
+    title: 해킹용 리눅스 기본 이름(kali 등)의 PC 에서 로그인 성공
+    description: 접속한 컴퓨터 이름이 kali, parrot 같은 침투 테스트용 리눅스의 기본 이름이다. 회사에 없는 공격자 장비가 접속했을 가능성이 높다.
+    level: medium
+    tags: [attack.t1078, attack.lateral_movement]
+    falsepositives: [허가된 모의 해킹]
+    detection:
+      selection:
+        EventID: 4624
+        WorkstationName: *attack_hosts
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4624, Channel: security, Data: {TargetUserName: lee.acct, LogonType: '3', WorkstationName: KALI, IpAddress: 192.168.10.99}}
+      nomatch:
+        - win: {EventID: 4624, Channel: security, Data: {TargetUserName: lee.acct, LogonType: '3', WorkstationName: PC-ACCT04, IpAddress: 192.168.10.44}}
+
+  # ------------------------------------------------------------------ 4776 / 4625 실패
+  - key: winevt-ntlm-validation-from-attack-distro-host
+    title: 해킹용 리눅스 이름(kali 등)의 PC 가 보낸 NTLM 인증 요청
+    description: kali, parrot 같은 공격용 리눅스 기본 이름의 장비가 도메인 컨트롤러에 NTLM 인증을 시도했다. 암호 대입이나 탈취 해시 사용의 흔적이다.
+    level: medium
+    tags: [attack.t1110, attack.credential_access]
+    falsepositives: [허가된 모의 해킹]
+    detection:
+      selection:
+        EventID: 4776
+        Workstation: *attack_hosts
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4776, Channel: security, Data: {TargetUserName: administrator, Workstation: kali, Status: '0xc000006a'}}
+      nomatch:
+        - win: {EventID: 4776, Channel: security, Data: {TargetUserName: lee.acct, Workstation: PC-ACCT04, Status: '0x0'}}
+
+  - key: winevt-failed-logon-disabled-account
+    title: 사용이 중지된 계정으로 로그인 시도
+    description: 비활성화된(퇴사자 등) 계정으로 로그인하려는 시도가 있었다. 예전 계정 정보를 가진 사람이나 공격자가 접근을 시도하는 신호일 수 있다.
+    level: low
+    tags: [attack.t1078, attack.t1110]
+    falsepositives: [퇴사자 PC 에 남아 있는 예약 작업·드라이브 연결]
+    detection:
+      selection:
+        EventID: 4625
+      sel_code:
+        - SubStatus: '0xc0000072'
+        - Status: '0xc0000072'
+      condition: selection and sel_code
+    tests:
+      match:
+        - win: {EventID: 4625, Channel: security, Data: {TargetUserName: old.staff, Status: '0xc000006e', SubStatus: '0xc0000072', LogonType: '3', IpAddress: 192.168.10.51}}
+      nomatch:
+        - win: {EventID: 4625, Channel: security, Data: {TargetUserName: lee.jiyoung, Status: '0xc000006d', SubStatus: '0xc000006a', LogonType: '2', IpAddress: 127.0.0.1}}
+
+  - key: winevt-failed-logon-locked-account
+    title: 잠긴 계정으로 계속 로그인 시도
+    description: 이미 잠금 처리된 계정으로 로그인 시도가 이어지고 있다. 암호 무작위 대입이 계속되고 있다는 뜻일 수 있다.
+    level: low
+    tags: [attack.t1110.001, attack.credential_access]
+    falsepositives: [잠긴 뒤에도 옛 암호로 재시도하는 휴대폰 메일 앱]
+    detection:
+      selection:
+        EventID: 4625
+      sel_code:
+        - SubStatus: '0xc0000234'
+        - Status: '0xc0000234'
+      condition: selection and sel_code
+    tests:
+      match:
+        - win: {EventID: 4625, Channel: security, Data: {TargetUserName: kim.ceo, Status: '0xc0000234', SubStatus: '0x0', LogonType: '3', IpAddress: 203.0.113.9}}
+      nomatch:
+        - win: {EventID: 4625, Channel: security, Data: {TargetUserName: kim.ceo, Status: '0xc000006d', SubStatus: '0xc000006a', LogonType: '2', IpAddress: 127.0.0.1}}
+
+  - key: winevt-failed-logon-unknown-user-public-ip
+    title: 인터넷에서 존재하지 않는 계정 이름으로 로그인 시도
+    description: 외부 인터넷 주소에서 회사에 없는 계정 이름으로 로그인을 시도했다. 흔한 계정 이름을 돌려 가며 넣어 보는 암호 스프레이 공격의 특징이다.
+    level: medium
+    tags: [attack.t1110.003, attack.credential_access]
+    detection:
+      selection:
+        EventID: 4625
+        SubStatus: '0xc0000064'
+        IpAddress|cidr: *anyip
+      filter_private:
+        IpAddress|cidr: *private
+      condition: selection and not filter_private
+    tests:
+      match:
+        - win: {EventID: 4625, Channel: security, Data: {TargetUserName: test, Status: '0xc000006d', SubStatus: '0xc0000064', LogonType: '3', IpAddress: 203.0.113.200}}
+      nomatch:
+        - win: {EventID: 4625, Channel: security, Data: {TargetUserName: lee.jiyungg, Status: '0xc000006d', SubStatus: '0xc0000064', LogonType: '2', IpAddress: 127.0.0.1}}
+
+  - key: winevt-failed-logon-admin-name-public-ip
+    title: 인터넷에서 administrator·admin 등 관리자 이름으로 로그인 실패
+    description: 외부 인터넷 주소에서 흔한 관리자 계정 이름으로 로그인하다 실패했다. 인터넷에 노출된 RDP·SMB 에 대한 무작위 암호 대입 공격이다.
+    level: medium
+    tags: [attack.t1110.001, attack.credential_access]
+    detection:
+      selection:
+        EventID: 4625
+        TargetUserName: [administrator, admin, 관리자, root, user, test, guest, sa, scanner, backup]
+        IpAddress|cidr: *anyip
+      filter_private:
+        IpAddress|cidr: *private
+      condition: selection and not filter_private
+    tests:
+      match:
+        - win: {EventID: 4625, Channel: security, Data: {TargetUserName: Administrator, Status: '0xc000006d', SubStatus: '0xc000006a', LogonType: '3', IpAddress: 198.51.100.23}}
+      nomatch:
+        - win: {EventID: 4625, Channel: security, Data: {TargetUserName: Administrator, Status: '0xc000006d', SubStatus: '0xc000006a', LogonType: '2', IpAddress: 127.0.0.1}}
+
+  - key: winevt-builtin-admin-locked-out
+    title: 관리자 계정 잠김
+    description: Administrator 같은 관리자 계정이 암호 실패 누적으로 잠겼다. 관리자 계정을 노린 암호 대입이 진행 중일 수 있다.
+    level: medium
+    tags: [attack.t1110, attack.credential_access]
+    falsepositives: [관리자 본인의 암호 오입력]
+    detection:
+      selection:
+        EventID: 4740
+      sel_admin:
+        - TargetSid|endswith: '-500'
+        - TargetUserName: [administrator, admin, 관리자]
+      condition: selection and sel_admin
+    tests:
+      match:
+        - win: {EventID: 4740, Channel: security, Data: {TargetUserName: Administrator, TargetSid: S-1-5-21-1-2-3-500, TargetDomainName: PC-SALES01}}
+      nomatch:
+        - win: {EventID: 4740, Channel: security, Data: {TargetUserName: park.sungho, TargetSid: S-1-5-21-1-2-3-1188, TargetDomainName: PC-SALES01}}
+
+  # ------------------------------------------------------------------ Kerberos
+  - key: winevt-asrep-roast-no-preauth
+    title: 사전 인증 없이 발급된 Kerberos 티켓 (AS-REP 로스팅 의심)
+    description: 사전 인증 없이 로그인 티켓(TGT)이 발급됐다. 공격자는 이 응답을 받아 해당 계정 암호를 오프라인으로 풀어낸다.
+    level: medium
+    tags: [attack.t1558.004, attack.credential_access]
+    falsepositives: [사전 인증을 끈 오래된 리눅스·자바 연동 계정]
+    detection:
+      selection:
+        EventID: 4768
+        PreAuthType: '0'
+        Status: '0x0'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4768, Channel: security, Data: {TargetUserName: svc_legacy, ServiceName: krbtgt, PreAuthType: '0', Status: '0x0', TicketEncryptionType: '0x17', IpAddress: '::ffff:192.168.10.99'}}
+      nomatch:
+        - win: {EventID: 4768, Channel: security, Data: {TargetUserName: lee.acct, ServiceName: krbtgt, PreAuthType: '2', Status: '0x0', TicketEncryptionType: '0x12', IpAddress: '::ffff:192.168.10.44'}}
+
+  - key: winevt-tgt-rc4-request-user
+    title: 사용자 계정의 Kerberos 로그인 티켓을 RC4 암호로 요청
+    description: 최신 환경에서는 AES 를 쓰는데, 사용자 로그인 티켓(TGT)이 구식 RC4 로 발급됐다. 탈취한 NTLM 해시로 티켓을 받는 'Overpass-the-Hash' 공격에서 흔히 보인다.
+    level: low
+    tags: [attack.t1550.002, attack.t1558, attack.lateral_movement]
+    falsepositives: [AES 를 지원하지 않는 오래된 장비·계정]
+    detection:
+      selection:
+        EventID: 4768
+        TicketEncryptionType: '0x17'
+        Status: '0x0'
+      filter_machine:
+        TargetUserName|endswith: '$'
+      condition: selection and not filter_machine
+    tests:
+      match:
+        - win: {EventID: 4768, Channel: security, Data: {TargetUserName: it.admin, ServiceName: krbtgt, PreAuthType: '2', Status: '0x0', TicketEncryptionType: '0x17', IpAddress: '::ffff:192.168.10.99'}}
+      nomatch:
+        - win: {EventID: 4768, Channel: security, Data: {TargetUserName: it.admin, ServiceName: krbtgt, PreAuthType: '2', Status: '0x0', TicketEncryptionType: '0x12', IpAddress: '::ffff:192.168.10.30'}}
+
+  - key: winevt-tgs-rc4-service-account
+    title: 서비스 계정용 Kerberos 티켓을 RC4 로 요청 (Kerberoasting 의심)
+    description: 사람 계정이 운영하는 서비스(SPN)의 티켓을 구식 RC4 암호로 요청했다. 공격자는 이 티켓을 모아 서비스 계정 암호를 오프라인으로 풀어낸다.
+    level: medium
+    tags: [attack.t1558.003, attack.credential_access]
+    falsepositives: [AES 를 지원하지 않는 오래된 서비스]
+    detection:
+      selection:
+        EventID: 4769
+        TicketEncryptionType: '0x17'
+        Status: '0x0'
+      filter_machine:
+        ServiceName|endswith: '$'
+      filter_krbtgt:
+        ServiceName: krbtgt
+      condition: selection and not filter_machine and not filter_krbtgt
+    tests:
+      match:
+        - win: {EventID: 4769, Channel: security, Data: {TargetUserName: 'lee.acct@CORP.TEST', ServiceName: svc_sql, TicketEncryptionType: '0x17', TicketOptions: '0x40810000', Status: '0x0', IpAddress: '::ffff:192.168.10.44'}}
+      nomatch:
+        - win: {EventID: 4769, Channel: security, Data: {TargetUserName: 'lee.acct@CORP.TEST', ServiceName: svc_sql, TicketEncryptionType: '0x12', TicketOptions: '0x40810000', Status: '0x0', IpAddress: '::ffff:192.168.10.44'}}
+        - win: {EventID: 4769, Channel: security, Data: {TargetUserName: 'lee.acct@CORP.TEST', ServiceName: 'FILESRV$', TicketEncryptionType: '0x17', Status: '0x0', IpAddress: '::ffff:192.168.10.44'}}
+
+  - key: winevt-tgs-bad-integrity
+    title: 위조가 의심되는 Kerberos 티켓 사용 (무결성 검사 실패)
+    description: 서비스 티켓 요청이 '무결성 검사 실패(0x1F)'로 거부됐다. 골든 티켓 등 위조된 티켓이나 잘못된 키로 만든 티켓을 쓸 때 나타난다.
+    level: high
+    tags: [attack.t1558.001, attack.credential_access]
+    falsepositives: [도메인 컨트롤러 간 복제 지연으로 인한 일시적 키 불일치]
+    detection:
+      selection:
+        EventID: 4769
+        Status: '0x1f'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4769, Channel: security, Data: {TargetUserName: 'fakeadmin@CORP.TEST', ServiceName: 'DC01$', Status: '0x1f', IpAddress: '::ffff:192.168.10.99'}}
+      nomatch:
+        - win: {EventID: 4769, Channel: security, Data: {TargetUserName: 'lee.acct@CORP.TEST', ServiceName: 'DC01$', Status: '0x0', IpAddress: '::ffff:192.168.10.44'}}
+
+  - key: winevt-kerberos-preauth-failed-public-ip
+    title: 인터넷 주소에서 Kerberos 암호 실패
+    description: 외부 인터넷 주소에서 Kerberos 로그인 암호가 틀렸다. 도메인 컨트롤러가 인터넷에 노출돼 암호 대입을 받고 있을 수 있다.
+    level: medium
+    tags: [attack.t1110, attack.credential_access]
+    detection:
+      selection:
+        EventID: 4771
+        Status: '0x18'
+        IpAddress|cidr: *anyip
+      filter_private:
+        IpAddress|cidr: *private
+      condition: selection and not filter_private
+    tests:
+      match:
+        - win: {EventID: 4771, Channel: security, Data: {TargetUserName: kim.ceo, Status: '0x18', PreAuthType: '2', IpAddress: '::ffff:203.0.113.15'}}
+      nomatch:
+        - win: {EventID: 4771, Channel: security, Data: {TargetUserName: kim.ceo, Status: '0x18', PreAuthType: '2', IpAddress: '::ffff:192.168.10.31'}}
+
+  - key: winevt-tgt-certificate-builtin-admin
+    title: 인증서로 기본 관리자 계정의 Kerberos 티켓 발급
+    description: 기본 Administrator 계정이 암호가 아닌 인증서로 로그인 티켓을 받았다. 인증서 서비스를 악용해 관리자 인증서를 위조·발급받은 뒤 쓰는 공격(ADCS 악용)에서 나타난다.
+    level: medium
+    tags: [attack.t1649, attack.credential_access]
+    falsepositives: [스마트카드로 관리자 계정을 쓰는 환경]
+    detection:
+      selection:
+        EventID: 4768
+        PreAuthType: ['16', '17']
+        TargetSid|endswith: '-500'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4768, Channel: security, Data: {TargetUserName: Administrator, TargetSid: S-1-5-21-1-2-3-500, PreAuthType: '16', Status: '0x0', CertIssuerName: corp-CA, IpAddress: '::ffff:192.168.10.99'}}
+      nomatch:
+        - win: {EventID: 4768, Channel: security, Data: {TargetUserName: Administrator, TargetSid: S-1-5-21-1-2-3-500, PreAuthType: '2', Status: '0x0', IpAddress: '::ffff:192.168.10.30'}}
+
+  # ------------------------------------------------------------------ 4648 명시적 자격 증명
+  - key: winevt-explicit-creds-from-script-host
+    title: PowerShell·명령 프롬프트 등에서 다른 계정 자격 증명으로 원격 접속
+    description: 스크립트 실행 도구가 로그인한 사용자와 다른 계정 정보를 직접 넣어 다른 서버에 접속했다. 훔친 계정으로 옆 PC 로 이동할 때 흔한 모습이다.
+    level: low
+    tags: [attack.t1078, attack.t1021, attack.lateral_movement]
+    falsepositives: [관리 스크립트에서 자격 증명을 지정하는 경우]
+    detection:
+      selection:
+        EventID: 4648
+        ProcessName|endswith:
+          - '\powershell.exe'
+          - '\pwsh.exe'
+          - '\cmd.exe'
+          - '\wmic.exe'
+          - '\rundll32.exe'
+          - '\mshta.exe'
+          - '\wscript.exe'
+          - '\cscript.exe'
+      filter_local:
+        TargetServerName: [localhost, 127.0.0.1, '-']
+      condition: selection and not filter_local
+    tests:
+      match:
+        - win: {EventID: 4648, Channel: security, Data: {SubjectUserName: user1, TargetUserName: it.admin, TargetServerName: FILESRV01, ProcessName: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'}}
+      nomatch:
+        - win: {EventID: 4648, Channel: security, Data: {SubjectUserName: 'PC01$', TargetUserName: choi.yuna, TargetServerName: localhost, ProcessName: 'C:\Windows\System32\svchost.exe'}}
+
+  # ------------------------------------------------------------------ NTLM / RDP 전용 로그
+  - key: winevt-ntlm-outgoing-to-public-ip
+    title: 인터넷 주소로 NTLM 인증 정보 전송
+    description: 이 PC 가 외부 인터넷 주소의 서버로 NTLM 인증을 보냈다. 악성 문서나 링크로 사용자 암호 해시를 외부로 빼내는 공격(강제 인증)의 흔적이다.
+    level: medium
+    tags: [attack.t1187, attack.credential_access]
+    falsepositives: [외부 협력사 파일 서버에 IP 로 직접 접속하는 경우]
+    logsource: {product: windows, service: ntlm}
+    detection:
+      selection:
+        EventID: 8001
+        TargetName|re: '(^|/)(?!(10|127)\.)(?!192\.168\.)(?!172\.(1[6-9]|2[0-9]|3[01])\.)(?!169\.254\.)\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 8001, Channel: Microsoft-Windows-NTLM/Operational, Data: {TargetName: 'cifs/203.0.113.66', UserName: choi.yuna, DomainName: CORP, ProcessName: 'C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE'}}
+      nomatch:
+        - win: {EventID: 8001, Channel: Microsoft-Windows-NTLM/Operational, Data: {TargetName: 'cifs/192.168.10.5', UserName: choi.yuna, DomainName: CORP, ProcessName: 'System'}}
+        - win: {EventID: 8001, Channel: Microsoft-Windows-NTLM/Operational, Data: {TargetName: 'cifs/fileserver.corp.test', UserName: choi.yuna, DomainName: CORP, ProcessName: 'System'}}
+
+  - key: winevt-rdp-auth-from-public-ip
+    title: 인터넷 주소에서 원격 데스크톱 사용자 인증 성공
+    description: 원격 데스크톱 연결 관리자 로그에 외부 인터넷 주소의 인증 성공이 남았다. RDP 가 인터넷에 직접 열려 있다는 뜻이며 랜섬웨어 침입 경로가 된다.
+    level: medium
+    tags: [attack.t1133, attack.t1021.001, attack.lateral_movement]
+    falsepositives: [외부 RDP 접속을 허용한 환경]
+    logsource: {product: windows, service: terminalservices-remoteconnectionmanager}
+    detection:
+      selection:
+        EventID: 1149
+        Param3|cidr: *anyip
+      filter_private:
+        Param3|cidr: *private
+      condition: selection and not filter_private
+    tests:
+      match:
+        - win: {EventID: 1149, Channel: Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational, Data: {Param1: administrator, Param2: PC-ACCT01, Param3: 198.51.100.140}}
+      nomatch:
+        - win: {EventID: 1149, Channel: Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational, Data: {Param1: it.admin, Param2: CORP, Param3: 192.168.10.22}}

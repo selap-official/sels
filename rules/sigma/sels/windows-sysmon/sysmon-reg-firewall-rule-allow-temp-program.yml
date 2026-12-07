@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 임시·공용 폴더 프로그램에 대한 방화벽 허용 규칙 추가
+id: 6b2883cb-18ca-5b19-8f63-e4345028a3c7
+status: experimental
+description: 임시·공용 폴더에 있는 프로그램이 외부 연결을 받을 수 있도록 방화벽 허용 규칙이 생겼다. 백도어가 접속을 기다리려고 스스로
+  규칙을 만드는 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.004
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_key:
+    TargetObject|contains: \FirewallPolicy\FirewallRules\
+  sel_allow:
+    Details|contains: Action=Allow
+  sel_path:
+    Details|contains:
+    - \AppData\Local\Temp\
+    - \Windows\Temp\
+    - \Users\Public\
+    - C:\PerfLogs\
+    - \Downloads\
+    - \$Recycle.Bin\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: auditpol 로 감사 기록 끄기
+id: 922f85f8-be45-524a-917a-fb37ecf7ff7e
+status: experimental
+description: auditpol /set 으로 성공·실패 감사를 모두 disable 했다. 보안 로그에 공격 흔적이 남지 않게 하려는 행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \auditpol.exe
+  - OriginalFileName:
+    - AUDITPOL.EXE
+  sel_cmd:
+    CommandLine|contains|all:
+    - /set
+    - disable
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

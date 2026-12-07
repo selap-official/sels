@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스크립트·명령창에서 국산 백신 제거 프로그램이 실행됨
+id: 451e4cad-9d94-5699-a874-8142ac2e1a43
+status: experimental
+description: cmd·PowerShell·스크립트가 V3·알약·바이로봇의 제거(uninstall) 프로그램을 실행했다. 사용자가 제어판에서
+  지우는 정상 경로와 달리, 악성코드가 백신을 몰래 지우는 정황일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- sels.korea
+- attack.t1562.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+  sel_vendor:
+    Image|contains:
+    - \AhnLab\
+    - \ESTsoft\
+    - \HAURI\
+    - \ViRobot
+  sel_uninst:
+    Image|contains:
+    - uninst
+    - Uninst
+    - Remove
+    - remove
+  condition: all of sel_*
+falsepositives:
+- IT 담당자의 백신 일괄 교체 스크립트
+level: high
+license: SelS 자체 작성 규칙

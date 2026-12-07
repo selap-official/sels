@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 공유 폴더에 root 계정으로 접속
+id: 2a6254b5-520a-5bd2-9bec-a8caf981d465
+status: experimental
+description: Samba 공유 폴더에 root 권한으로 연결됐다. 공유 폴더를 root 로 쓰면 모든 파일을 지우거나 바꿀 수 있어, 침입자가
+  노리는 설정이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1078.003
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: smbd
+    message|contains: initially as user root
+  condition: sel
+falsepositives:
+- 관리자가 의도적으로 root 공유를 쓰는 환경
+level: medium
+license: SelS 자체 작성 규칙

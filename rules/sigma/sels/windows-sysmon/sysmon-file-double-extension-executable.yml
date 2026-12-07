@@ -1,0 +1,46 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 문서 확장자로 위장한 이중 확장자 실행 파일 생성
+id: ab035203-9bcd-5b07-bb95-6cb4b0802bab
+status: experimental
+description: 파일 이름이 'report.pdf.exe' 처럼 문서 확장자 뒤에 실행 확장자를 붙인 파일이 생겼다. 확장자가 숨겨진 PC
+  에서는 문서처럼 보여 사용자가 실행하도록 속이는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1036.007
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel:
+    TargetFilename|endswith:
+    - .pdf.exe
+    - .doc.exe
+    - .docx.exe
+    - .xls.exe
+    - .xlsx.exe
+    - .hwp.exe
+    - .hwpx.exe
+    - .jpg.exe
+    - .png.exe
+    - .txt.exe
+    - .pdf.scr
+    - .doc.scr
+    - .hwp.scr
+    - .pdf.js
+    - .doc.js
+    - .pdf.vbs
+    - .zip.exe
+    - .mp4.exe
+    - .hwp.com
+    - .pdf.com
+    - .doc.cmd
+    - .pdf.bat
+    - .hwp.bat
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 외부에서 웹 서버 상태 페이지(server-status, nginx_status) 요청
+id: 90a3e666-3ec3-510d-912e-8eff742c05d1
+status: experimental
+description: Apache 의 /server-status, /server-info 나 Nginx 의 /nginx_status 는 접속 중인
+  주소·내부 설정을 보여 준다. 외부에 공개되면 내부 경로와 관리 URL 이 노출된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1083
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem:
+    - /server-status
+    - /server-info
+    - /nginx_status
+    - /stub_status
+    - /basic_status
+    - /fpm-status
+    - /php-fpm-status
+  filter_internal:
+    c-ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - ::1/128
+    - fc00::/7
+  condition: sel and not filter_internal
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

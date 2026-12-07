@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 이벤트 로그 서비스 시작 유형을 '사용 안 함'으로 변경
+id: ff5573ec-c178-5d4b-bf14-4eb7ef681ecb
+status: experimental
+description: 재부팅 후 이벤트 로그 서비스가 시작되지 않도록 바뀌었다. 로그 기록을 영구적으로 막으려는 행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1562.002
+- attack.defense_evasion
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    EventID: 7040
+    param4: EventLog
+    param3:
+    - disabled
+    - 사용 안 함
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

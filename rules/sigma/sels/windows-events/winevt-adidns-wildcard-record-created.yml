@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: AD 통합 DNS 에 와일드카드(*) 레코드 생성
+id: cfd8503b-e23c-5947-8915-4c7c233639e7
+status: experimental
+description: DNS 에 '모든 이름' 을 가로채는 * 레코드가 만들어졌다. 일반 사용자도 만들 수 있어, 공격자가 이름 조회를 자기 쪽으로
+  돌려 암호 해시를 가로채는 데 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1557
+- attack.credential_access
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5137
+    ObjectDN|startswith:
+    - DC=\*,
+    - DC=\2A,
+    ObjectDN|contains: MicrosoftDNS
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

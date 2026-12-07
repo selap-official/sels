@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 해킹용 리눅스 이름(kali 등)의 PC 가 보낸 NTLM 인증 요청
+id: a93ed67d-ab38-517a-83b2-d4ddb5ed96ec
+status: experimental
+description: kali, parrot 같은 공격용 리눅스 기본 이름의 장비가 도메인 컨트롤러에 NTLM 인증을 시도했다. 암호 대입이나 탈취
+  해시 사용의 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1110
+- attack.credential_access
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4776
+    Workstation:
+    - kali
+    - kali-linux
+    - parrot
+    - parrotsec
+    - blackarch
+    - pentoo
+    - backbox
+  condition: selection
+falsepositives:
+- 허가된 모의 해킹
+level: medium
+license: SelS 자체 작성 규칙

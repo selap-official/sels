@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ${env:...}·${sys:...} 조회로 서버 비밀값을 빼내려는 시도
+id: 6f4a9a72-54a7-5003-a9be-bebb12ccb028
+status: experimental
+description: ${env:AWS_SECRET_ACCESS_KEY} 같은 조회 문법을 넣어 로그 처리 중 환경변수·시스템 속성 값을 외부 DNS
+  질의 등으로 흘리게 하려는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.credential_access
+- attack.t1552
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)\$\{\s*(env|sys|java|main|bundle|ctx|spring|k8s|docker|log4j|base64|sd|web):[\w.-]+(:-[^}]*)?\}
+  sel_ua:
+    c-useragent|re: (?i)\$\{\s*(env|sys|java|main|bundle|ctx|spring|k8s|docker|log4j|base64|sd|web):[\w.-]+(:-[^}]*)?\}
+  condition: sel or sel_ua
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

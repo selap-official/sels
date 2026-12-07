@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: setuid 권한 파일 전체 검색
+id: ead53c4c-8f00-541f-96e9-1250acd4b30e
+status: experimental
+description: find 로 시스템 전체에서 setuid/setgid 권한 파일을 찾았다. 권한 상승에 쓸 수 있는 프로그램을 찾는 정찰 단계다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1083
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /find
+    CommandLine|contains:
+    - -perm -4000
+    - -perm -u=s
+    - -perm /4000
+    - -perm -2000
+    - -perm -g=s
+    - -perm /6000
+    - -perm -6000
+    - -perm /u=s
+  condition: sel
+falsepositives:
+- 보안 점검 스크립트
+level: medium
+license: SelS 자체 작성 규칙

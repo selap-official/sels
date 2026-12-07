@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자 동의 없이 원격 데스크톱 화면 엿보기·조종 허용(Shadow)
+id: 736877fc-c53d-55a8-90c9-25e20af894ea
+status: experimental
+description: 원격 데스크톱 섀도 설정이 '사용자 허락 없이 보기/제어'로 바뀌었다. 공격자가 로그인한 사용자의 화면을 몰래 보거나 조작할
+  수 있게 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1021.001
+- attack.collection
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith:
+    - \Terminal Services\Shadow
+    - \WinStations\RDP-Tcp\Shadow
+    Details:
+    - DWORD (0x00000002)
+    - DWORD (0x00000004)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

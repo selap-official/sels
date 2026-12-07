@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: systemd 생성기(generator) 폴더에 파일 생성
+id: be624be7-1529-5601-bbb1-9f66de8363c3
+status: experimental
+description: 부팅 초기에 실행되는 systemd generator 폴더에 패키지 관리자가 아닌 프로그램이 파일을 넣었다. 매우 드문 위치라
+  지속 실행 백도어일 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1543.002
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+    TargetFilename|startswith:
+    - /etc/systemd/system-generators/
+    - /usr/local/lib/systemd/system-generators/
+    - /lib/systemd/system-generators/
+    - /usr/lib/systemd/system-generators/
+    - /run/systemd/system-generators/
+  filter:
+    Image|endswith:
+    - /dpkg
+    - /rpm
+    - /apt
+    - /apt-get
+    - /yum
+    - /dnf
+    - /zypper
+    - /unattended-upgrade
+    - /packagekitd
+    - /snapd
+    - /microdnf
+    - /pacman
+  condition: sel and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

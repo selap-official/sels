@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 에서 Sysmon 드라이버 해제·제거
+id: 00a5feea-f2ba-5e98-9e36-121bcf6b3d37
+status: experimental
+description: fltmc unload 나 sysmon -u 로 Sysmon 감시를 끄는 행위. 상세한 보안 로그가 더 이상 남지 않게 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_flt:
+    ScriptBlockText|re: (?i)fltmc(\.exe)?\s+(unload|detach)\s+sysmondrv
+  sel_uninst:
+    ScriptBlockText|re: (?i)sysmon(64)?(\.exe)?["']?\s+-u(\s|$|n)
+  condition: 1 of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

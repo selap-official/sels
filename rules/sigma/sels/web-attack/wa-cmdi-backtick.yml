@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 백틱(`...`) 명령 치환을 이용한 명령 주입
+id: 7db657c2-4b52-5d90-89fe-6b8a0d05b25d
+status: experimental
+description: '`id` 처럼 백틱으로 감싼 명령은 유닉스 셸이 먼저 실행한다. 이를 파라미터에 넣어 서버 명령 실행을 노리는 시도.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059.004
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: '`\s*(id|whoami|uname|cat|ls|wget|curl|sleep|ping|nslookup|dig|echo|sh|bash|nc|python3?|perl)\b[^`]{0,80}`'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

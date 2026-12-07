@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: GraphQL 스키마 전체 조회(introspection) 요청
+id: f1f840df-a553-5354-9bec-5af7467410e1
+status: experimental
+description: __schema, __type 질의로 GraphQL API 의 모든 타입과 기능 목록을 받아 숨은 관리 기능을 찾으려는 탐색.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-query|re: (?i)(__schema\s*\{|__type\s*\(|introspectionquery|query\s*=\s*\{?\s*__schema)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SQL 키워드와 함께 쓰인 16진수 문자열 (0x...) 인젝션
+id: 3e259757-18af-5650-8080-b5a2979529fd
+status: experimental
+description: 따옴표 필터를 피하려고 문자열을 0x61646d696e 처럼 16진수로 바꿔 SQL 문에 넣는 기법.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)\b(select|union|where|and|or|concat|unhex|values|like|into)\b[^&]{0,30}\b0x[0-9a-f]{6,}\b
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

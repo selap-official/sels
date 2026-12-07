@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: conhost --headless 로 창 없이 명령 실행
+id: f09de4b3-b2e4-5ea9-9723-b2b17b181eb5
+status: experimental
+description: 콘솔 호스트 conhost 를 --headless 옵션과 함께 실행해 화면에 창을 띄우지 않고 다른 프로그램을 돌린다. 사용자
+  몰래 명령을 실행하려는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1202
+- attack.t1564.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \conhost.exe
+  - OriginalFileName: CONHOST.EXE
+  sel_cmd:
+    CommandLine|contains: --headless
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

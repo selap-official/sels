@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자·임시 폴더를 Defender 검사 예외로 추가
+id: eabb035f-167d-5271-9aec-6bbd0727e641
+status: experimental
+description: AppData, Temp, 공용 폴더 같은 곳을 백신 검사 예외(ExclusionPath)로 등록하는 행위. 악성 파일을 그
+  폴더에 두고 탐지를 피하려는 것이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+- attack.t1564.012
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_cmd:
+    ScriptBlockText|re: (?i)(add|set)-mppreference[^\r\n]*-exclusionpath
+  sel_dir:
+    ScriptBlockText|contains:
+    - \AppData\
+    - \Temp
+    - \Users\Public
+    - \ProgramData
+    - $env:TEMP
+    - $env:APPDATA
+    - $env:LOCALAPPDATA
+    - $env:USERPROFILE
+    - $env:PUBLIC
+    - \Downloads
+    - \Desktop
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

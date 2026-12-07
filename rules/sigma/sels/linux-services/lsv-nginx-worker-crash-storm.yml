@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: nginx 작업 프로세스가 반복해서 비정상 종료
+id: 26ffed63-aa49-5e52-95f9-7a02a5afbcb0
+status: experimental
+description: nginx 작업 프로세스가 짧은 시간에 여러 번 신호(signal)로 죽었다. 취약점을 노린 조작된 요청이 반복될 때 나타난다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: nginx
+    message|contains: worker process
+    message|re: exited on signal (?:11|6)
+  timeframe: 5m
+  condition: sel | count() by hostname > 5
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

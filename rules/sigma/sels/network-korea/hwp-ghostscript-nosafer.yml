@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한글이 고스트스크립트를 보안 모드 해제(-dNOSAFER) 상태로 실행함
+id: e38db7c1-de2d-5dc4-b121-c7cc3cd54922
+status: experimental
+description: 한글 또는 EPS 모듈이 고스트스크립트를 파일 접근 제한이 풀린 옵션으로 실행했다. 이 상태에서 악성 EPS 그림은 파일을
+  쓰고 명령을 실행할 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1566.001
+- sels.korea
+- attack.execution
+- attack.t1203
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \Hwp.exe
+    - \HwpViewer.exe
+    - \Hword.exe
+    - \gbb.exe
+  sel_img:
+    Image|endswith:
+    - \gswin32c.exe
+    - \gswin64c.exe
+    - \gswin32.exe
+  sel_cmd:
+    CommandLine|contains:
+    - -dNOSAFER
+    - -dDELAYSAFER
+  condition: all of sel_*
+falsepositives:
+- 보안 모드 없이 고스트스크립트를 호출하는 구버전 한컴 모듈 (업데이트 필요)
+level: medium
+license: SelS 자체 작성 규칙

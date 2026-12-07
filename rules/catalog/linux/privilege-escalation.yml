@@ -1,0 +1,976 @@
+# 리눅스 권한 상승: sudo/setuid 우회, 계정·권한 파일 변조, 알려진 취약점 악용
+# 직접 작성한 SelS 규칙 (공개 자료: MITRE ATT&CK, 리눅스 man 페이지). 다른 규칙 저장소를 베끼지 않음.
+area: linux
+defaults:
+  logsource: {product: linux, category: process_creation}
+  tags: []
+rules:
+- key: lnx-find-exec-shell
+  title: find 의 -exec 로 셸 실행
+  description: find 명령의 -exec 옵션으로 셸을 띄웠다. sudo 로 find 만 허락된 계정이 root 셸을 얻는 잘 알려진 우회 방법이다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1548.003, attack.t1059.004]
+  detection:
+    sel: {Image|endswith: /find, CommandLine|contains: -exec}
+    sel_sh:
+      CommandLine|contains: [' /bin/sh', ' /bin/bash', ' sh -p', ' bash -p', ' sh ;', ' sh \;', ' /bin/dash']
+    condition: sel and sel_sh
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640007.001:5001): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1001 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="find" exe="/usr/bin/find" key="exec"
+        type=EXECVE msg=audit(1764640007.001:5001): argc=7 a0="find" a1="." a2="-exec" a3="/bin/sh" a4="-p" a5=5C3B a6="-quit"
+        type=CWD msg=audit(1764640007.001:5001): cwd="/root"
+        type=PATH msg=audit(1764640007.001:5001): item=0 name="/usr/bin/find" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640007.001:5001):
+    - {syslog: 'Dec  2 10:00:00 web01 sudo:  bob : TTY=pts/0 ; PWD=/home/bob ; USER=root ; COMMAND=/usr/bin/find /etc -exec /bin/bash \; -quit'}
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640014.002:5002): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="find" exe="/usr/bin/find" key="exec"
+        type=EXECVE msg=audit(1764640014.002:5002): argc=10 a0="find" a1="/var/log" a2="-name" a3="*.gz" a4="-mtime" a5="+30" a6="-exec" a7="rm" a8="{}" a9=5C3B
+        type=CWD msg=audit(1764640014.002:5002): cwd="/root"
+        type=PATH msg=audit(1764640014.002:5002): item=0 name="/usr/bin/find" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640014.002:5002):
+- key: lnx-vim-shell-escape
+  title: vim 명령 옵션으로 셸 실행
+  description: vim 을 -c 옵션과 함께 실행해 편집기 안에서 바로 셸이나 파이썬 명령을 돌렸다. sudo 로 vim 만 허락된 경우 root 셸을 얻는 수법이다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1548.003]
+  detection:
+    sel:
+      Image|endswith: [/vim, /vi, /nvim, /rvim, /vim.basic, /vim.tiny, /view, /vimdiff]
+    sel_c:
+      CommandLine|contains: [':!/bin/sh', ':!sh', ':!bash', ':!/bin/bash', ':shell', ':set shell=', os.system(, os.execl(, pty.spawn(, ':lua os.execute']
+    condition: sel and sel_c
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640021.003:5003): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1001 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="vim" exe="/usr/bin/vim" key="exec"
+        type=EXECVE msg=audit(1764640021.003:5003): argc=3 a0="vim" a1="-c" a2=":!/bin/sh"
+        type=CWD msg=audit(1764640021.003:5003): cwd="/root"
+        type=PATH msg=audit(1764640021.003:5003): item=0 name="/usr/bin/vim" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640021.003:5003):
+    - {syslog: 'Dec  2 10:00:00 web01 sudo:  bob : TTY=pts/0 ; PWD=/home/bob ; USER=root ; COMMAND=/usr/bin/vim -c :py3 import os; os.execl(''/bin/sh'', ''sh'')'}
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640028.004:5004): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="vim" exe="/usr/bin/vim" key="exec"
+        type=EXECVE msg=audit(1764640028.004:5004): argc=4 a0="vim" a1="-c" a2=736574206E756D626572 a3="/etc/hosts"
+        type=CWD msg=audit(1764640028.004:5004): cwd="/root"
+        type=PATH msg=audit(1764640028.004:5004): item=0 name="/usr/bin/vim" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640028.004:5004):
+    - {syslog: 'Dec  2 10:00:00 web01 sudo:  bob : TTY=pts/0 ; PWD=/home/bob ; USER=root ; COMMAND=/usr/bin/vim /etc/nginx/nginx.conf'}
+- key: lnx-awk-system-shell
+  title: awk 의 system() 으로 셸 실행
+  description: awk 스크립트 안에서 system() 으로 셸을 띄웠다. 텍스트 처리 도구를 셸 실행 통로로 쓰는 우회 수법이다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1059.004]
+  detection:
+    sel:
+      Image|endswith: [/awk, /gawk, /mawk, /nawk, /busybox]
+      CommandLine|contains: system(
+    sel_sh:
+      CommandLine|contains: [/bin/sh, /bin/bash, '"sh"', '"bash"', sh -i, bash -i]
+    condition: sel and sel_sh
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640035.005:5005): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1001 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="awk" exe="/usr/bin/awk" key="exec"
+        type=EXECVE msg=audit(1764640035.005:5005): argc=2 a0="awk" a1=424547494E207B73797374656D28222F62696E2F736822297D
+        type=CWD msg=audit(1764640035.005:5005): cwd="/root"
+        type=PATH msg=audit(1764640035.005:5005): item=0 name="/usr/bin/awk" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640035.005:5005):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640042.006:5006): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="awk" exe="/usr/bin/awk" key="exec"
+        type=EXECVE msg=audit(1764640042.006:5006): argc=4 a0="awk" a1="-F:" a2=7B7072696E742024317D a3="/etc/passwd"
+        type=CWD msg=audit(1764640042.006:5006): cwd="/root"
+        type=PATH msg=audit(1764640042.006:5006): item=0 name="/usr/bin/awk" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640042.006:5006):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640049.007:5007): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="awk" exe="/usr/bin/awk" key="exec"
+        type=EXECVE msg=audit(1764640049.007:5007): argc=3 a0="awk" a1=7B73797374656D2822677A69702022202431297D a2="list.txt"
+        type=CWD msg=audit(1764640049.007:5007): cwd="/root"
+        type=PATH msg=audit(1764640049.007:5007): item=0 name="/usr/bin/awk" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640049.007:5007):
+- key: lnx-tar-checkpoint-exec
+  title: tar 의 checkpoint 옵션으로 명령 실행
+  description: tar 의 --checkpoint-action=exec 옵션으로 압축 중간에 임의 명령을 실행했다. 와일드카드 주입이나 sudo 우회에 쓰이는 수법이다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1548.003, attack.t1059.004]
+  detection:
+    sel: {CommandLine|contains: --checkpoint-action=exec}
+    condition: sel
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640056.008:5008): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="tar" exe="/usr/bin/tar" key="exec"
+        type=EXECVE msg=audit(1764640056.008:5008): argc=6 a0="tar" a1="-cf" a2="/dev/null" a3="/dev/null" a4="--checkpoint=1" a5="--checkpoint-action=exec=/bin/sh"
+        type=CWD msg=audit(1764640056.008:5008): cwd="/root"
+        type=PATH msg=audit(1764640056.008:5008): item=0 name="/usr/bin/tar" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640056.008:5008):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640063.009:5009): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="tar" exe="/usr/bin/tar" key="exec"
+        type=EXECVE msg=audit(1764640063.009:5009): argc=5 a0="tar" a1="czf" a2="/backup/etc.tgz" a3="/etc" a4="--checkpoint=1000"
+        type=CWD msg=audit(1764640063.009:5009): cwd="/root"
+        type=PATH msg=audit(1764640063.009:5009): item=0 name="/usr/bin/tar" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640063.009:5009):
+- key: lnx-zip-unzip-command-exec
+  title: zip 의 시험 명령 옵션으로 셸 실행
+  description: zip 의 -TT(--unzip-command) 옵션에 셸 명령을 넣어 실행했다. sudo 로 zip 만 허락된 계정이 root 셸을 얻는 방법이다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1548.003]
+  detection:
+    sel:
+      Image|endswith: /zip
+      CommandLine|contains: [' -TT ', --unzip-command]
+    condition: sel
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640070.010:5010): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="zip" exe="/usr/bin/zip" key="exec"
+        type=EXECVE msg=audit(1764640070.010:5010): argc=6 a0="zip" a1="/tmp/a.zip" a2="/etc/hosts" a3="-T" a4="-TT" a5=73682023
+        type=CWD msg=audit(1764640070.010:5010): cwd="/root"
+        type=PATH msg=audit(1764640070.010:5010): item=0 name="/usr/bin/zip" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640070.010:5010):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640077.011:5011): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="zip" exe="/usr/bin/zip" key="exec"
+        type=EXECVE msg=audit(1764640077.011:5011): argc=5 a0="zip" a1="-r" a2="-T" a3="/backup/www.zip" a4="/var/www"
+        type=CWD msg=audit(1764640077.011:5011): cwd="/root"
+        type=PATH msg=audit(1764640077.011:5011): item=0 name="/usr/bin/zip" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640077.011:5011):
+- key: lnx-env-spawn-shell
+  title: env 명령으로 셸 바로 실행
+  description: env 명령으로 셸을 실행했다. sudo 로 env 가 허락된 경우 그대로 root 셸이 되므로 sudo 규칙 우회에 자주 쓰인다.
+  level: medium
+  tags: [attack.privilege_escalation, attack.t1548.003]
+  detection:
+    sel: {Image|endswith: /env, CommandLine|re: '^\S*env(\s+-\S+|\s+\w+=\S*)*\s+(/usr)?(/bin/)?(ba|da|z)?sh(\s+-[pil]+)?$'}
+    condition: sel
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640084.012:5012): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1001 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="env" exe="/usr/bin/env" key="exec"
+        type=EXECVE msg=audit(1764640084.012:5012): argc=2 a0="env" a1="/bin/sh"
+        type=CWD msg=audit(1764640084.012:5012): cwd="/root"
+        type=PATH msg=audit(1764640084.012:5012): item=0 name="/usr/bin/env" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640084.012:5012):
+    - {syslog: 'Dec  2 10:00:00 web01 sudo:  bob : TTY=pts/0 ; PWD=/home/bob ; USER=root ; COMMAND=/usr/bin/env /bin/bash -p'}
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640091.013:5013): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="env" exe="/usr/bin/env" key="exec"
+        type=EXECVE msg=audit(1764640091.013:5013): argc=4 a0="env" a1="LANG=C" a2="sort" a3="/tmp/list"
+        type=CWD msg=audit(1764640091.013:5013): cwd="/root"
+        type=PATH msg=audit(1764640091.013:5013): item=0 name="/usr/bin/env" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640091.013:5013):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640098.014:5014): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="env" exe="/usr/bin/env" key="exec"
+        type=EXECVE msg=audit(1764640098.014:5014): argc=4 a0="env" a1="-i" a2="PATH=/usr/bin" a3="/usr/local/bin/job.sh"
+        type=CWD msg=audit(1764640098.014:5014): cwd="/root"
+        type=PATH msg=audit(1764640098.014:5014): item=0 name="/usr/bin/env" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640098.014:5014):
+- key: lnx-python-oneliner-spawn-shell
+  title: python 한 줄 명령으로 셸 실행
+  description: python -c 로 os.system/execl/pty 를 써서 셸을 띄웠다. 권한 상승 우회나 침입 후 셸을 얻을 때 쓰는 전형적인 한 줄 명령이다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1059.006]
+  detection:
+    sel: {Image|contains: /python, CommandLine|contains: ' -c '}
+    sel_fn:
+      CommandLine|contains: [os.system(, os.execl(, os.execv(, os.execve(, subprocess.call(, os.spawnl(]
+    sel_sh:
+      CommandLine|contains: &id001 [/bin/sh, /bin/bash, /bin/dash, /bin/zsh, sh -p, bash -p, '"sh"', '''sh''', '"bash"', '''bash''']
+    condition: all of sel*
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640105.015:5015): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="python3.10" exe="/usr/bin/python3.10" key="exec"
+        type=EXECVE msg=audit(1764640105.015:5015): argc=3 a0="python3" a1="-c" a2=696D706F7274206F733B206F732E657865636C28272F62696E2F7368272C20277368272C20272D702729
+        type=CWD msg=audit(1764640105.015:5015): cwd="/root"
+        type=PATH msg=audit(1764640105.015:5015): item=0 name="/usr/bin/python3.10" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640105.015:5015):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640112.016:5016): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="python3.10" exe="/usr/bin/python3.10" key="exec"
+        type=EXECVE msg=audit(1764640112.016:5016): argc=3 a0="python3" a1="-c" a2=696D706F7274206F733B207072696E74286F732E676574637764282929
+        type=CWD msg=audit(1764640112.016:5016): cwd="/root"
+        type=PATH msg=audit(1764640112.016:5016): item=0 name="/usr/bin/python3.10" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640112.016:5016):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640119.017:5017): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="python3.10" exe="/usr/bin/python3.10" key="exec"
+        type=EXECVE msg=audit(1764640119.017:5017): argc=3 a0="python3" a1="-c" a2=696D706F72742073756270726F636573733B2073756270726F636573732E63616C6C285B2773797374656D63746C272C27737461747573272C276E67696E78275D29
+        type=CWD msg=audit(1764640119.017:5017): cwd="/root"
+        type=PATH msg=audit(1764640119.017:5017): item=0 name="/usr/bin/python3.10" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640119.017:5017):
+- key: lnx-python-setuid-zero
+  title: python 한 줄 명령으로 root 사용자 번호 설정
+  description: python -c 로 os.setuid(0) 을 호출했다. setuid 권한이나 cap_setuid 가 걸린 python 으로 root 가 되려는 권한 상승 시도다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1548.001]
+  detection:
+    sel:
+      Image|contains: /python
+      CommandLine|contains: [os.setuid(0), os.setreuid(0, os.setresuid(0]
+    condition: sel
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640126.018:5018): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=4 comm="python3.10" exe="/usr/bin/python3.10" key="exec"
+        type=EXECVE msg=audit(1764640126.018:5018): argc=3 a0="python3" a1="-c" a2=696D706F7274206F733B206F732E7365747569642830293B206F732E73797374656D28272F62696E2F626173682729
+        type=CWD msg=audit(1764640126.018:5018): cwd="/root"
+        type=PATH msg=audit(1764640126.018:5018): item=0 name="/usr/bin/python3.10" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640126.018:5018):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640133.019:5019): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="python3.10" exe="/usr/bin/python3.10" key="exec"
+        type=EXECVE msg=audit(1764640133.019:5019): argc=3 a0="python3" a1="-c" a2=696D706F7274206F733B207072696E74286F732E676574756964282929
+        type=CWD msg=audit(1764640133.019:5019): cwd="/root"
+        type=PATH msg=audit(1764640133.019:5019): item=0 name="/usr/bin/python3.10" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640133.019:5019):
+- key: lnx-perl-exec-shell
+  title: perl 한 줄 명령으로 셸 실행
+  description: perl -e 로 exec/system 을 써서 셸을 띄웠다. sudo·setuid 우회나 침입 후 셸 확보에 쓰인다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1059]
+  detection:
+    sel:
+      Image|contains: /perl
+      CommandLine|contains: [' -e ', ' -E ']
+    sel_fn:
+      CommandLine|contains: ['exec ', exec(, system(, 'system ']
+    sel_sh:
+      CommandLine|contains: *id001
+    condition: all of sel*
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640140.020:5020): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1001 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="perl" exe="/usr/bin/perl" key="exec"
+        type=EXECVE msg=audit(1764640140.020:5020): argc=3 a0="perl" a1="-e" a2=6578656320222F62696E2F7368223B
+        type=CWD msg=audit(1764640140.020:5020): cwd="/root"
+        type=PATH msg=audit(1764640140.020:5020): item=0 name="/usr/bin/perl" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640140.020:5020):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640147.021:5021): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="perl" exe="/usr/bin/perl" key="exec"
+        type=EXECVE msg=audit(1764640147.021:5021): argc=3 a0="perl" a1="-e" a2=7072696E74202268656C6C6F5C6E223B
+        type=CWD msg=audit(1764640147.021:5021): cwd="/root"
+        type=PATH msg=audit(1764640147.021:5021): item=0 name="/usr/bin/perl" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640147.021:5021):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640154.022:5022): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="perl" exe="/usr/bin/perl" key="exec"
+        type=EXECVE msg=audit(1764640154.022:5022): argc=5 a0="perl" a1="-pi" a2="-e" a3="s/foo/bar/" a4="/etc/app.conf"
+        type=CWD msg=audit(1764640154.022:5022): cwd="/root"
+        type=PATH msg=audit(1764640154.022:5022): item=0 name="/usr/bin/perl" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640154.022:5022):
+- key: lnx-ruby-exec-shell
+  title: ruby 한 줄 명령으로 셸 실행
+  description: ruby -e 로 exec/system 을 써서 셸을 띄웠다. 개발 도구를 셸 실행 통로로 악용하는 행위다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1059]
+  detection:
+    sel: {Image|contains: /ruby, CommandLine|contains: ' -e '}
+    sel_fn:
+      CommandLine|contains: ['exec ', exec(, system(, spawn(, Kernel.exec]
+    sel_sh:
+      CommandLine|contains: *id001
+    condition: all of sel*
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640161.023:5023): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="ruby3.0" exe="/usr/bin/ruby3.0" key="exec"
+        type=EXECVE msg=audit(1764640161.023:5023): argc=3 a0="ruby" a1="-e" a2=6578656320272F62696E2F736827
+        type=CWD msg=audit(1764640161.023:5023): cwd="/root"
+        type=PATH msg=audit(1764640161.023:5023): item=0 name="/usr/bin/ruby3.0" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640161.023:5023):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640168.024:5024): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="ruby3.0" exe="/usr/bin/ruby3.0" key="exec"
+        type=EXECVE msg=audit(1764640168.024:5024): argc=3 a0="ruby" a1="-e" a2=7075747320525542595F56455253494F4E
+        type=CWD msg=audit(1764640168.024:5024): cwd="/root"
+        type=PATH msg=audit(1764640168.024:5024): item=0 name="/usr/bin/ruby3.0" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640168.024:5024):
+- key: lnx-lua-execute-shell
+  title: lua 한 줄 명령으로 셸 실행
+  description: lua -e 로 os.execute 를 써서 셸을 띄웠다. 임베디드 스크립트 언어를 이용한 셸 실행 우회다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1059]
+  detection:
+    sel: {Image|contains: /lua, CommandLine|contains: os.execute(}
+    sel_sh:
+      CommandLine|contains: *id001
+    condition: sel and sel_sh
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640175.025:5025): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="lua5.3" exe="/usr/bin/lua5.3" key="exec"
+        type=EXECVE msg=audit(1764640175.025:5025): argc=3 a0="lua" a1="-e" a2=6F732E6578656375746528272F62696E2F73682729
+        type=CWD msg=audit(1764640175.025:5025): cwd="/root"
+        type=PATH msg=audit(1764640175.025:5025): item=0 name="/usr/bin/lua5.3" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640175.025:5025):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640182.026:5026): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="lua5.3" exe="/usr/bin/lua5.3" key="exec"
+        type=EXECVE msg=audit(1764640182.026:5026): argc=3 a0="lua" a1="-e" a2=6F732E657865637574652827646174652729
+        type=CWD msg=audit(1764640182.026:5026): cwd="/root"
+        type=PATH msg=audit(1764640182.026:5026): item=0 name="/usr/bin/lua5.3" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640182.026:5026):
+- key: lnx-php-cli-exec-shell
+  title: php 명령줄로 셸 실행
+  description: php -r 로 system/passthru/exec 를 써서 셸을 띄웠다. 웹 서버에 있는 php 를 셸 실행 통로로 쓰는 행위다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1059]
+  detection:
+    sel: {Image|contains: /php, CommandLine|contains: ' -r '}
+    sel_fn:
+      CommandLine|contains: [system(, passthru(, shell_exec(, exec(, pcntl_exec(, proc_open(, popen(]
+    sel_sh:
+      CommandLine|contains: [/bin/sh, /bin/bash, /bin/dash, /bin/zsh, sh -p, bash -p, '"sh"', '''sh''', '"bash"', '''bash''', sh -i]
+    condition: all of sel*
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640189.027:5027): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="php8.1" exe="/usr/bin/php8.1" key="exec"
+        type=EXECVE msg=audit(1764640189.027:5027): argc=3 a0="php" a1="-r" a2=70636E746C5F6578656328272F62696E2F7368272C205B272D70275D293B
+        type=CWD msg=audit(1764640189.027:5027): cwd="/root"
+        type=PATH msg=audit(1764640189.027:5027): item=0 name="/usr/bin/php8.1" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640189.027:5027):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640196.028:5028): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="php8.1" exe="/usr/bin/php8.1" key="exec"
+        type=EXECVE msg=audit(1764640196.028:5028): argc=3 a0="php" a1="-r" a2=6563686F2070687076657273696F6E28293B
+        type=CWD msg=audit(1764640196.028:5028): cwd="/root"
+        type=PATH msg=audit(1764640196.028:5028): item=0 name="/usr/bin/php8.1" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640196.028:5028):
+- key: lnx-capsh-uid-zero
+  title: capsh 로 root 사용자 번호 셸 실행
+  description: capsh 에 --uid=0 을 주어 root 셸을 만들었다. 권한(capability)이 부여된 capsh 를 이용한 권한 상승이다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1548]
+  detection:
+    sel:
+      Image|endswith: /capsh
+      CommandLine|contains: [--uid=0, --gid=0]
+    condition: sel
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640203.029:5029): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=4 comm="capsh" exe="/usr/sbin/capsh" key="exec"
+        type=EXECVE msg=audit(1764640203.029:5029): argc=4 a0="capsh" a1="--gid=0" a2="--uid=0" a3="--"
+        type=CWD msg=audit(1764640203.029:5029): cwd="/root"
+        type=PATH msg=audit(1764640203.029:5029): item=0 name="/usr/sbin/capsh" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640203.029:5029):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640210.030:5030): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="capsh" exe="/usr/sbin/capsh" key="exec"
+        type=EXECVE msg=audit(1764640210.030:5030): argc=2 a0="capsh" a1="--print"
+        type=CWD msg=audit(1764640210.030:5030): cwd="/root"
+        type=PATH msg=audit(1764640210.030:5030): item=0 name="/usr/sbin/capsh" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640210.030:5030):
+- key: lnx-setuid-shell-or-interpreter
+  title: 셸·스크립트 언어 실행 파일에 setuid 권한 부여
+  description: bash, python 같은 실행 파일에 setuid(u+s, 4755) 권한을 줬다. 누구나 그 파일로 root 권한을 얻게 만드는 백도어다.
+  level: critical
+  tags: [attack.privilege_escalation, attack.t1548.001, attack.persistence]
+  detection:
+    sel:
+      Image|endswith: [/chmod, /install]
+      CommandLine|re: (\s[ugoa]*\+[rwxXt]*s|\s0?[2467][0-7]{3}(\s|$)|-m\s*0?[2467][0-7]{3})
+    sel_t:
+      CommandLine|contains: [bash, /sh, ' sh', dash, zsh, python, perl, ruby, php, node, /find, /vim, '/cp ', /env, busybox, /awk, nmap, socat]
+    condition: sel and sel_t
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640217.031:5031): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="chmod" exe="/usr/bin/chmod" key="exec"
+        type=EXECVE msg=audit(1764640217.031:5031): argc=3 a0="chmod" a1="u+s" a2="/bin/bash"
+        type=CWD msg=audit(1764640217.031:5031): cwd="/root"
+        type=PATH msg=audit(1764640217.031:5031): item=0 name="/usr/bin/chmod" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640217.031:5031):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640224.032:5032): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="chmod" exe="/usr/bin/chmod" key="exec"
+        type=EXECVE msg=audit(1764640224.032:5032): argc=3 a0="chmod" a1="4755" a2="/tmp/.sh/bash"
+        type=CWD msg=audit(1764640224.032:5032): cwd="/root"
+        type=PATH msg=audit(1764640224.032:5032): item=0 name="/usr/bin/chmod" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640224.032:5032):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640231.033:5033): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="install" exe="/usr/bin/install" key="exec"
+        type=EXECVE msg=audit(1764640231.033:5033): argc=5 a0="install" a1="-m" a2="4755" a3="/usr/bin/python3" a4="/var/tmp/py"
+        type=CWD msg=audit(1764640231.033:5033): cwd="/root"
+        type=PATH msg=audit(1764640231.033:5033): item=0 name="/usr/bin/install" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640231.033:5033):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640238.034:5034): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="chmod" exe="/usr/bin/chmod" key="exec"
+        type=EXECVE msg=audit(1764640238.034:5034): argc=3 a0="chmod" a1="755" a2="/usr/local/bin/backup.sh"
+        type=CWD msg=audit(1764640238.034:5034): cwd="/root"
+        type=PATH msg=audit(1764640238.034:5034): item=0 name="/usr/bin/chmod" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640238.034:5034):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640245.035:5035): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="chmod" exe="/usr/bin/chmod" key="exec"
+        type=EXECVE msg=audit(1764640245.035:5035): argc=3 a0="chmod" a1="u+s" a2="/usr/local/bin/ping-helper"
+        type=CWD msg=audit(1764640245.035:5035): cwd="/root"
+        type=PATH msg=audit(1764640245.035:5035): item=0 name="/usr/bin/chmod" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640245.035:5035):
+- key: lnx-setuid-file-in-tmp
+  title: 임시 폴더 파일에 setuid 권한 부여
+  description: /tmp, /dev/shm 같은 임시 폴더 파일에 setuid 권한을 줬다. 정상 설치 프로그램은 이런 곳에 setuid 파일을 두지 않는다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1548.001]
+  detection:
+    sel:
+      Image|endswith: [/chmod, /install]
+      CommandLine|re: (\s[ugoa]*\+[rwxXt]*s|\s0?[2467][0-7]{3}(\s|$)|-m\s*0?[2467][0-7]{3})
+    sel_t:
+      CommandLine|contains: [/tmp/, /dev/shm/, /var/tmp/]
+    condition: sel and sel_t
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640252.036:5036): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="chmod" exe="/usr/bin/chmod" key="exec"
+        type=EXECVE msg=audit(1764640252.036:5036): argc=3 a0="chmod" a1="+s" a2="/dev/shm/x"
+        type=CWD msg=audit(1764640252.036:5036): cwd="/root"
+        type=PATH msg=audit(1764640252.036:5036): item=0 name="/usr/bin/chmod" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640252.036:5036):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640259.037:5037): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="chmod" exe="/usr/bin/chmod" key="exec"
+        type=EXECVE msg=audit(1764640259.037:5037): argc=3 a0="chmod" a1="6755" a2="/var/tmp/.r"
+        type=CWD msg=audit(1764640259.037:5037): cwd="/root"
+        type=PATH msg=audit(1764640259.037:5037): item=0 name="/usr/bin/chmod" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640259.037:5037):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640266.038:5038): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="chmod" exe="/usr/bin/chmod" key="exec"
+        type=EXECVE msg=audit(1764640266.038:5038): argc=3 a0="chmod" a1="+x" a2="/tmp/install.sh"
+        type=CWD msg=audit(1764640266.038:5038): cwd="/root"
+        type=PATH msg=audit(1764640266.038:5038): item=0 name="/usr/bin/chmod" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640266.038:5038):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640273.039:5039): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="chmod" exe="/usr/bin/chmod" key="exec"
+        type=EXECVE msg=audit(1764640273.039:5039): argc=3 a0="chmod" a1="1777" a2="/srv/share"
+        type=CWD msg=audit(1764640273.039:5039): cwd="/root"
+        type=PATH msg=audit(1764640273.039:5039): item=0 name="/usr/bin/chmod" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640273.039:5039):
+- key: lnx-setcap-setuid
+  title: 실행 파일에 cap_setuid 권한(capability) 부여
+  description: setcap 으로 실행 파일에 사용자 번호를 바꿀 수 있는 권한(cap_setuid/cap_setgid/cap_sys_admin 등)을 줬다. setuid 와 같은 효과의 숨은 root 백도어다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1548.001, attack.persistence]
+  falsepositives: [특수 권한이 필요한 감시 도구 설치]
+  detection:
+    sel:
+      Image|endswith: /setcap
+      CommandLine|contains: [cap_setuid, cap_setgid, cap_sys_admin, cap_dac_override, cap_dac_read_search, cap_sys_ptrace, cap_sys_module, cap_chown, cap_fowner, =ep all, ' all+ep',
+        ' all=ep']
+    condition: sel
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640280.040:5040): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="setcap" exe="/usr/sbin/setcap" key="exec"
+        type=EXECVE msg=audit(1764640280.040:5040): argc=3 a0="setcap" a1="cap_setuid+ep" a2="/usr/bin/python3.10"
+        type=CWD msg=audit(1764640280.040:5040): cwd="/root"
+        type=PATH msg=audit(1764640280.040:5040): item=0 name="/usr/sbin/setcap" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640280.040:5040):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640287.041:5041): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="setcap" exe="/usr/sbin/setcap" key="exec"
+        type=EXECVE msg=audit(1764640287.041:5041): argc=3 a0="setcap" a1="cap_net_bind_service=+ep" a2="/usr/bin/node"
+        type=CWD msg=audit(1764640287.041:5041): cwd="/root"
+        type=PATH msg=audit(1764640287.041:5041): item=0 name="/usr/sbin/setcap" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640287.041:5041):
+- key: lnx-getcap-recursive
+  title: 시스템 전체의 권한(capability) 부여 파일 찾기
+  description: getcap -r / 로 특수 권한이 걸린 파일을 모두 찾았다. 권한 상승에 쓸 파일을 고르는 정찰 단계로 자주 쓰인다.
+  level: medium
+  tags: [attack.discovery, attack.t1083]
+  detection:
+    sel: {Image|endswith: /getcap, CommandLine|contains: ' -r '}
+    condition: sel
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640294.042:5042): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=4294967295 uid=33 gid=33 euid=33 suid=33 fsuid=33 egid=33 sgid=33 fsgid=33 tty=pts0 ses=4 comm="getcap" exe="/usr/sbin/getcap" key="exec"
+        type=EXECVE msg=audit(1764640294.042:5042): argc=3 a0="getcap" a1="-r" a2="/"
+        type=CWD msg=audit(1764640294.042:5042): cwd="/root"
+        type=PATH msg=audit(1764640294.042:5042): item=0 name="/usr/sbin/getcap" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640294.042:5042):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640301.043:5043): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="getcap" exe="/usr/sbin/getcap" key="exec"
+        type=EXECVE msg=audit(1764640301.043:5043): argc=2 a0="getcap" a1="/usr/bin/ping"
+        type=CWD msg=audit(1764640301.043:5043): cwd="/root"
+        type=PATH msg=audit(1764640301.043:5043): item=0 name="/usr/sbin/getcap" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640301.043:5043):
+- key: lnx-find-suid-files
+  title: setuid 권한 파일 전체 검색
+  description: find 로 시스템 전체에서 setuid/setgid 권한 파일을 찾았다. 권한 상승에 쓸 수 있는 프로그램을 찾는 정찰 단계다.
+  level: medium
+  tags: [attack.discovery, attack.t1083]
+  falsepositives: [보안 점검 스크립트]
+  detection:
+    sel:
+      Image|endswith: /find
+      CommandLine|contains: [-perm -4000, -perm -u=s, -perm /4000, -perm -2000, -perm -g=s, -perm /6000, -perm -6000, -perm /u=s]
+    condition: sel
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640308.044:5044): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=4294967295 uid=33 gid=33 euid=33 suid=33 fsuid=33 egid=33 sgid=33 fsgid=33 tty=pts0 ses=4 comm="find" exe="/usr/bin/find" key="exec"
+        type=EXECVE msg=audit(1764640308.044:5044): argc=6 a0="find" a1="/" a2="-perm" a3="-4000" a4="-type" a5="f"
+        type=CWD msg=audit(1764640308.044:5044): cwd="/root"
+        type=PATH msg=audit(1764640308.044:5044): item=0 name="/usr/bin/find" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640308.044:5044):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640315.045:5045): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="find" exe="/usr/bin/find" key="exec"
+        type=EXECVE msg=audit(1764640315.045:5045): argc=6 a0="find" a1="/" a2="-perm" a3="-u=s" a4="-type" a5="f"
+        type=CWD msg=audit(1764640315.045:5045): cwd="/root"
+        type=PATH msg=audit(1764640315.045:5045): item=0 name="/usr/bin/find" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640315.045:5045):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640322.046:5046): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="find" exe="/usr/bin/find" key="exec"
+        type=EXECVE msg=audit(1764640322.046:5046): argc=6 a0="find" a1="/var/www" a2="-perm" a3="-o+w" a4="-type" a5="f"
+        type=CWD msg=audit(1764640322.046:5046): cwd="/root"
+        type=PATH msg=audit(1764640322.046:5046): item=0 name="/usr/bin/find" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640322.046:5046):
+- key: lnx-sudoedit-samedit
+  title: sudoedit 힙 오버플로 취약점(Baron Samedit) 악용 시도
+  description: sudoedit -s 에 백슬래시로 끝나는 인자를 넘겼다. CVE-2021-3156(Baron Samedit) 공격 코드의 전형적인 실행 모습이다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1068, cve.2021-3156]
+  detection:
+    sel:
+      Image|endswith: [/sudoedit, /sudo]
+      CommandLine|contains: ' -s '
+    sel_bs: {CommandLine|re: \\(\s|$)}
+    sel_e: {CommandLine|re: (^|/)sudoedit\s|sudo\s+-e\s}
+    condition: all of sel*
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640329.047:5047): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=4 comm="sudo" exe="/usr/bin/sudo" key="exec"
+        type=EXECVE msg=audit(1764640329.047:5047): argc=4 a0="sudoedit" a1="-s" a2=5C a3="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        type=CWD msg=audit(1764640329.047:5047): cwd="/root"
+        type=PATH msg=audit(1764640329.047:5047): item=0 name="/usr/bin/sudo" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640329.047:5047):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640336.048:5048): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="sudo" exe="/usr/bin/sudo" key="exec"
+        type=EXECVE msg=audit(1764640336.048:5048): argc=2 a0="sudoedit" a1="/etc/hosts"
+        type=CWD msg=audit(1764640336.048:5048): cwd="/root"
+        type=PATH msg=audit(1764640336.048:5048): item=0 name="/usr/bin/sudo" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640336.048:5048):
+- key: lnx-pkexec-argc-zero
+  title: pkexec 을 인자 없이 실행 (PwnKit 악용)
+  description: auditd 기록에서 pkexec 이 인자 0개(argc=0)로 실행됐다. 정상 실행에서는 생길 수 없는 형태로, CVE-2021-4034(PwnKit) 악용의 직접 증거다.
+  level: critical
+  tags: [attack.privilege_escalation, attack.t1068, cve.2021-4034]
+  logsource: {product: linux, service: auditd}
+  detection:
+    sel: {exe|endswith: /pkexec, argc: '0'}
+    condition: sel
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764641000.100:9100): arch=c000003e syscall=59 success=yes exit=0 a0=7ffd a1=0 a2=7ffd a3=0 items=2 ppid=4100 pid=4101 auid=1001 uid=1001 gid=1001 euid=0 suid=0 fsuid=0 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=7 comm="pkexec" exe="/usr/bin/pkexec" key="exec"
+        type=EXECVE msg=audit(1764641000.100:9100): argc=0
+        type=CWD msg=audit(1764641000.100:9100): cwd="/tmp/pk"
+        type=EOE msg=audit(1764641000.100:9100):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640343.049:5049): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=4 comm="pkexec" exe="/usr/bin/pkexec" key="exec"
+        type=EXECVE msg=audit(1764640343.049:5049): argc=2 a0="pkexec" a1="/usr/bin/gparted"
+        type=CWD msg=audit(1764640343.049:5049): cwd="/root"
+        type=PATH msg=audit(1764640343.049:5049): item=0 name="/usr/bin/pkexec" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640343.049:5049):
+- key: lnx-polkit-dbus-createuser
+  title: dbus-send 로 관리자 계정 생성 요청 (polkit 우회)
+  description: dbus-send 로 계정 서비스에 직접 사용자 생성을 요청했다. CVE-2021-3560 polkit 우회 공격 코드가 쓰는 방식이다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1068, cve.2021-3560]
+  detection:
+    sel:
+      Image|endswith: /dbus-send
+      CommandLine|contains: [org.freedesktop.Accounts.CreateUser, org.freedesktop.Accounts.User.SetPassword]
+    condition: sel
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640350.050:5050): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=4 comm="dbus-send" exe="/usr/bin/dbus-send" key="exec"
+        type=EXECVE msg=audit(1764640350.050:5050): argc=10 a0="dbus-send" a1="--system" a2="--dest=org.freedesktop.Accounts" a3="--type=method_call" a4="--print-reply" a5="/org/freedesktop/Accounts" a6="org.freedesktop.Accounts.CreateUser" a7="string:boris" a8="string:Boris" a9="int32:1"
+        type=CWD msg=audit(1764640350.050:5050): cwd="/root"
+        type=PATH msg=audit(1764640350.050:5050): item=0 name="/usr/bin/dbus-send" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640350.050:5050):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640357.051:5051): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=4 comm="dbus-send" exe="/usr/bin/dbus-send" key="exec"
+        type=EXECVE msg=audit(1764640357.051:5051): argc=6 a0="dbus-send" a1="--session" a2="--dest=org.freedesktop.Notifications" a3="--type=method_call" a4="/org/freedesktop/Notifications" a5="org.freedesktop.Notifications.GetServerInformation"
+        type=CWD msg=audit(1764640357.051:5051): cwd="/root"
+        type=PATH msg=audit(1764640357.051:5051): item=0 name="/usr/bin/dbus-send" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640357.051:5051):
+- key: lnx-lpe-exploit-binary-names
+  title: 알려진 리눅스 권한 상승 공격 코드 이름으로 실행
+  description: dirtypipe, pwnkit, dirtycow 같은 공개 권한 상승 공격 코드 이름의 프로그램이 실행됐다. 내려받아 바로 실행하는 공격자가 많다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1068]
+  detection:
+    sel:
+      Image|endswith: [/dirtypipe, /dirtypipez, /dirty, /dirtycow, /cowroot, /pwnkit, /PwnKit, /cve-2021-4034, /CVE-2021-4034, /cve-2022-0847, /cve-2021-3156, /cve-2023-2640, /cve-2023-0386,
+        /gameoverlay, /traitor, /exploit_nss, /sudo-hax-me-a-sandwich, /lpe, /rootme, /getroot, /looney-tunables, /cve-2023-4911, /cve-2024-1086]
+    sel_cmd:
+      CommandLine|contains: [pwnkit.so, dirtypipe, CVE-2021-4034, cve-2021-4034, cve-2022-0847]
+    condition: 1 of sel*
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640364.052:5052): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=4 comm="dirtypipez" exe="/tmp/dirtypipez" key="exec"
+        type=EXECVE msg=audit(1764640364.052:5052): argc=2 a0="/tmp/dirtypipez" a1="/usr/bin/su"
+        type=CWD msg=audit(1764640364.052:5052): cwd="/root"
+        type=PATH msg=audit(1764640364.052:5052): item=0 name="/tmp/dirtypipez" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640364.052:5052):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640371.053:5053): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=4294967295 uid=33 gid=33 euid=33 suid=33 fsuid=33 egid=33 sgid=33 fsgid=33 tty=pts0 ses=4 comm="pwnkit" exe="/dev/shm/pwnkit" key="exec"
+        type=EXECVE msg=audit(1764640371.053:5053): argc=2 a0="/dev/shm/pwnkit" a1="id"
+        type=CWD msg=audit(1764640371.053:5053): cwd="/root"
+        type=PATH msg=audit(1764640371.053:5053): item=0 name="/dev/shm/pwnkit" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640371.053:5053):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640378.054:5054): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=4 comm="dirmngr" exe="/usr/bin/dirmngr" key="exec"
+        type=EXECVE msg=audit(1764640378.054:5054): argc=2 a0="/usr/bin/dirmngr" a1="--daemon"
+        type=CWD msg=audit(1764640378.054:5054): cwd="/root"
+        type=PATH msg=audit(1764640378.054:5054): item=0 name="/usr/bin/dirmngr" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640378.054:5054):
+- key: lnx-glibc-tunables-overflow
+  title: GLIBC_TUNABLES 환경변수 조작 (Looney Tunables)
+  description: 명령줄에서 GLIBC_TUNABLES 환경변수를 길게 조작해 프로그램을 실행했다. CVE-2023-4911 권한 상승 공격의 특징이다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1068, cve.2023-4911]
+  detection:
+    sel: {CommandLine|contains: GLIBC_TUNABLES=glibc.}
+    sel_x:
+      CommandLine|contains: [=glibc., malloc.mxfast=glibc]
+    filter:
+      CommandLine|contains: [glibc.pthread.rseq=0, glibc.malloc.arena_max=, glibc.cpu.hwcaps=]
+    condition: sel and sel_x and not filter
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640385.055:5055): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=4 comm="dash" exe="/usr/bin/dash" key="exec"
+        type=EXECVE msg=audit(1764640385.055:5055): argc=3 a0="sh" a1="-c" a2=656E76202D6920474C4942435F54554E41424C45533D676C6962632E6D616C6C6F632E6D78666173743D676C6962632E6D616C6C6F632E6D78666173743D4141414141414141202F7573722F62696E2F7375202D2D68656C70
+        type=CWD msg=audit(1764640385.055:5055): cwd="/root"
+        type=PATH msg=audit(1764640385.055:5055): item=0 name="/usr/bin/dash" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640385.055:5055):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640392.056:5056): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=4 comm="dash" exe="/usr/bin/dash" key="exec"
+        type=EXECVE msg=audit(1764640392.056:5056): argc=3 a0="sh" a1="-c" a2=474C4942435F54554E41424C45533D676C6962632E6D616C6C6F632E6172656E615F6D61783D32202F6F70742F6170702F62696E2F736572766572
+        type=CWD msg=audit(1764640392.056:5056): cwd="/root"
+        type=PATH msg=audit(1764640392.056:5056): item=0 name="/usr/bin/dash" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640392.056:5056):
+- key: lnx-passwd-append-root-user
+  title: /etc/passwd 에 UID 0 계정을 직접 추가
+  description: 셸 명령으로 /etc/passwd 끝에 사용자 번호 0 줄을 붙였다. 비밀번호를 아는 두 번째 root 계정을 몰래 만드는 수법이다.
+  level: critical
+  tags: [attack.privilege_escalation, attack.t1136.001, attack.persistence]
+  detection:
+    sel:
+      CommandLine|contains: ['>> /etc/passwd', '>>/etc/passwd', tee -a /etc/passwd]
+    sel_uid0: {CommandLine|contains: ':0:0:'}
+    condition: sel and sel_uid0
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640399.057:5057): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="dash" exe="/usr/bin/dash" key="exec"
+        type=EXECVE msg=audit(1764640399.057:5057): argc=3 a0="sh" a1="-c" a2=6563686F2027737973323A24312478797A246162633A303A303A3A2F726F6F743A2F62696E2F6261736827203E3E202F6574632F706173737764
+        type=CWD msg=audit(1764640399.057:5057): cwd="/root"
+        type=PATH msg=audit(1764640399.057:5057): item=0 name="/usr/bin/dash" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640399.057:5057):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640406.058:5058): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="dash" exe="/usr/bin/dash" key="exec"
+        type=EXECVE msg=audit(1764640406.058:5058): argc=3 a0="sh" a1="-c" a2=67726570202D7120275E6170703A27202F6574632F706173737764207C7C206563686F20617070203E3E202F6574632F6170702E7573657273
+        type=CWD msg=audit(1764640406.058:5058): cwd="/root"
+        type=PATH msg=audit(1764640406.058:5058): item=0 name="/usr/bin/dash" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640406.058:5058):
+- key: lnx-openssl-passwd-hash
+  title: openssl 로 계정 비밀번호 해시 생성
+  description: openssl passwd 로 /etc/passwd 나 /etc/shadow 에 바로 넣을 수 있는 비밀번호 해시를 만들었다. 몰래 계정을 추가하기 직전에 자주 보인다.
+  level: low
+  tags: [attack.privilege_escalation, attack.t1136.001]
+  falsepositives: [관리자의 계정 준비 작업]
+  detection:
+    sel: {Image|endswith: /openssl, CommandLine|contains: ' passwd'}
+    condition: sel
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640413.059:5059): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=4294967295 uid=33 gid=33 euid=33 suid=33 fsuid=33 egid=33 sgid=33 fsgid=33 tty=pts0 ses=4 comm="openssl" exe="/usr/bin/openssl" key="exec"
+        type=EXECVE msg=audit(1764640413.059:5059): argc=6 a0="openssl" a1="passwd" a2="-1" a3="-salt" a4="xyz" a5="P@ssw0rd"
+        type=CWD msg=audit(1764640413.059:5059): cwd="/root"
+        type=PATH msg=audit(1764640413.059:5059): item=0 name="/usr/bin/openssl" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640413.059:5059):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640420.060:5060): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="openssl" exe="/usr/bin/openssl" key="exec"
+        type=EXECVE msg=audit(1764640420.060:5060): argc=4 a0="openssl" a1="rand" a2="-base64" a3="24"
+        type=CWD msg=audit(1764640420.060:5060): cwd="/root"
+        type=PATH msg=audit(1764640420.060:5060): item=0 name="/usr/bin/openssl" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640420.060:5060):
+- key: lnx-passwd-file-write-unusual
+  title: 계정 도구가 아닌 프로그램이 /etc/passwd·shadow 수정
+  description: useradd, passwd 같은 계정 관리 도구가 아닌 프로그램이 계정 파일을 고쳤다. 직접 편집으로 숨은 계정을 만드는 행위일 수 있다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1098, attack.persistence]
+  logsource: &id002 {product: linux, category: file_event}
+  detection:
+    sel:
+      TargetFilename: [/etc/passwd, /etc/shadow, /etc/group, /etc/gshadow]
+    filter:
+      Image|endswith: [/useradd, /usermod, /userdel, /groupadd, /groupmod, /groupdel, /passwd, /chpasswd, /chage, /chfn, /chsh, /gpasswd, /vipw, /vigr, /newusers, /adduser, /deluser,
+        /pwconv, /grpconv, /systemd-sysusers, /accounts-daemon, /sss_cache, /systemd-homed, /lusermod, /luseradd, /dpkg, /rpm, /apt, /apt-get, /yum, /dnf, /zypper, /pacman, /snapd, /microdnf,
+        /packagekitd, /unattended-upgrade]
+    condition: sel and not filter
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640427.061:5061): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1a2b a2=441 a3=1b6 items=2 ppid=1200 pid=1290 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="bash" exe="/usr/bin/bash" key="watch"
+        type=CWD msg=audit(1764640427.061:5061): cwd="/root"
+        type=PATH msg=audit(1764640427.061:5061): item=0 name="/etc/" inode=200 dev=08:01 mode=040755 ouid=0 ogid=0 rdev=00:00 nametype=PARENT
+        type=PATH msg=audit(1764640427.061:5061): item=1 name="/etc/passwd" inode=201 dev=08:01 mode=0100644 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640427.061:5061):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640434.062:5062): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1a2b a2=241 a3=1b6 items=2 ppid=1200 pid=1290 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="python3.10" exe="/usr/bin/python3.10" key="watch"
+        type=CWD msg=audit(1764640434.062:5062): cwd="/root"
+        type=PATH msg=audit(1764640434.062:5062): item=0 name="/etc/" inode=200 dev=08:01 mode=040755 ouid=0 ogid=0 rdev=00:00 nametype=PARENT
+        type=PATH msg=audit(1764640434.062:5062): item=1 name="/etc/shadow" inode=201 dev=08:01 mode=0100644 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640434.062:5062):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640441.063:5063): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1a2b a2=241 a3=1b6 items=2 ppid=1200 pid=1290 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="useradd" exe="/usr/sbin/useradd" key="watch"
+        type=CWD msg=audit(1764640441.063:5063): cwd="/root"
+        type=PATH msg=audit(1764640441.063:5063): item=0 name="/etc/" inode=200 dev=08:01 mode=040755 ouid=0 ogid=0 rdev=00:00 nametype=PARENT
+        type=PATH msg=audit(1764640441.063:5063): item=1 name="/etc/passwd" inode=201 dev=08:01 mode=0100644 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640441.063:5063):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640448.064:5064): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1a2b a2=241 a3=1b6 items=2 ppid=1200 pid=1290 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="passwd" exe="/usr/bin/passwd" key="watch"
+        type=CWD msg=audit(1764640448.064:5064): cwd="/root"
+        type=PATH msg=audit(1764640448.064:5064): item=0 name="/etc/" inode=200 dev=08:01 mode=040755 ouid=0 ogid=0 rdev=00:00 nametype=PARENT
+        type=PATH msg=audit(1764640448.064:5064): item=1 name="/etc/shadow" inode=201 dev=08:01 mode=0100644 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640448.064:5064):
+- key: lnx-sudoers-file-write
+  title: sudo 권한 설정 파일(sudoers) 수정
+  description: /etc/sudoers 나 /etc/sudoers.d 가 visudo·패키지 관리자 밖에서 바뀌었다. 계정에 비밀번호 없는 root 권한을 몰래 주는 데 쓰인다.
+  level: medium
+  tags: [attack.privilege_escalation, attack.t1548.003, attack.persistence]
+  logsource: *id002
+  falsepositives: [구성 관리 도구(Ansible 등)의 sudo 설정 배포]
+  detection:
+    sel:
+      TargetFilename|startswith: [/etc/sudoers]
+    filter:
+      Image|endswith: [/visudo, /sudo, /sudoedit, /dpkg, /rpm, /apt, /apt-get, /yum, /dnf, /zypper, /pacman, /snapd, /microdnf, /packagekitd, /unattended-upgrade]
+    condition: sel and not filter
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640455.065:5065): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1a2b a2=c1 a3=1b6 items=2 ppid=1200 pid=1290 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="bash" exe="/usr/bin/bash" key="watch"
+        type=CWD msg=audit(1764640455.065:5065): cwd="/root"
+        type=PATH msg=audit(1764640455.065:5065): item=0 name="/etc/sudoers.d/" inode=200 dev=08:01 mode=040755 ouid=0 ogid=0 rdev=00:00 nametype=PARENT
+        type=PATH msg=audit(1764640455.065:5065): item=1 name="/etc/sudoers.d/90-x" inode=0 dev=08:01 mode=0100644 ouid=0 ogid=0 rdev=00:00 nametype=CREATE
+        type=EOE msg=audit(1764640455.065:5065):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640462.066:5066): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1a2b a2=241 a3=1b6 items=2 ppid=1200 pid=1290 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="tee" exe="/usr/bin/tee" key="watch"
+        type=CWD msg=audit(1764640462.066:5066): cwd="/root"
+        type=PATH msg=audit(1764640462.066:5066): item=0 name="/etc/" inode=200 dev=08:01 mode=040755 ouid=0 ogid=0 rdev=00:00 nametype=PARENT
+        type=PATH msg=audit(1764640462.066:5066): item=1 name="/etc/sudoers" inode=201 dev=08:01 mode=0100644 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640462.066:5066):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640469.067:5067): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1a2b a2=c1 a3=1b6 items=2 ppid=1200 pid=1290 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="visudo" exe="/usr/sbin/visudo" key="watch"
+        type=CWD msg=audit(1764640469.067:5067): cwd="/root"
+        type=PATH msg=audit(1764640469.067:5067): item=0 name="/etc/" inode=200 dev=08:01 mode=040755 ouid=0 ogid=0 rdev=00:00 nametype=PARENT
+        type=PATH msg=audit(1764640469.067:5067): item=1 name="/etc/sudoers.tmp" inode=0 dev=08:01 mode=0100644 ouid=0 ogid=0 rdev=00:00 nametype=CREATE
+        type=EOE msg=audit(1764640469.067:5067):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640476.068:5068): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1a2b a2=241 a3=1b6 items=2 ppid=1200 pid=1290 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="dpkg" exe="/usr/bin/dpkg" key="watch"
+        type=CWD msg=audit(1764640476.068:5068): cwd="/root"
+        type=PATH msg=audit(1764640476.068:5068): item=0 name="/etc/sudoers.d/" inode=200 dev=08:01 mode=040755 ouid=0 ogid=0 rdev=00:00 nametype=PARENT
+        type=PATH msg=audit(1764640476.068:5068): item=1 name="/etc/sudoers.d/README" inode=201 dev=08:01 mode=0100644 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640476.068:5068):
+- key: lnx-sudoers-nopasswd-append
+  title: 명령줄로 sudoers 에 NOPASSWD 권한 추가
+  description: 셸 명령으로 sudoers 에 비밀번호 없는(NOPASSWD) root 권한 줄을 넣었다. 언제든 root 가 되도록 문을 열어 두는 백도어다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1548.003, attack.persistence]
+  falsepositives: [관리자의 자동화 계정 설정]
+  detection:
+    sel: {CommandLine|contains: NOPASSWD}
+    sel_f:
+      CommandLine|contains: [/etc/sudoers, sudoers.d]
+    condition: sel and sel_f
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640483.069:5069): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="dash" exe="/usr/bin/dash" key="exec"
+        type=EXECVE msg=audit(1764640483.069:5069): argc=3 a0="sh" a1="-c" a2=6563686F20277777772D6461746120414C4C3D28414C4C29204E4F5041535357443A20414C4C27203E3E202F6574632F7375646F657273
+        type=CWD msg=audit(1764640483.069:5069): cwd="/root"
+        type=PATH msg=audit(1764640483.069:5069): item=0 name="/usr/bin/dash" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640483.069:5069):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640490.070:5070): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="dash" exe="/usr/bin/dash" key="exec"
+        type=EXECVE msg=audit(1764640490.070:5070): argc=3 a0="sh" a1="-c" a2=6563686F2027626F6220414C4C3D28414C4C29204E4F5041535357443A414C4C27207C20746565202F6574632F7375646F6572732E642F626F62
+        type=CWD msg=audit(1764640490.070:5070): cwd="/root"
+        type=PATH msg=audit(1764640490.070:5070): item=0 name="/usr/bin/dash" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640490.070:5070):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640497.071:5071): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="dash" exe="/usr/bin/dash" key="exec"
+        type=EXECVE msg=audit(1764640497.071:5071): argc=3 a0="sh" a1="-c" a2=67726570202D72204E4F504153535744202F7661722F6C6F672F61756469742D7265706F72742E747874
+        type=CWD msg=audit(1764640497.071:5071): cwd="/root"
+        type=PATH msg=audit(1764640497.071:5071): item=0 name="/usr/bin/dash" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640497.071:5071):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640504.072:5072): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="dash" exe="/usr/bin/dash" key="exec"
+        type=EXECVE msg=audit(1764640504.072:5072): argc=3 a0="sh" a1="-c" a2=76697375646F202D63202D66202F6574632F7375646F657273
+        type=CWD msg=audit(1764640504.072:5072): cwd="/root"
+        type=PATH msg=audit(1764640504.072:5072): item=0 name="/usr/bin/dash" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640504.072:5072):
+- key: lnx-useradd-duplicate-uid-zero
+  title: useradd 로 UID 0 중복 계정 생성
+  description: useradd 에 -o -u 0 을 주어 root 와 번호가 같은 계정을 만들었다. 이름만 다른 root 백도어 계정이다.
+  level: critical
+  tags: [attack.privilege_escalation, attack.t1136.001, attack.persistence]
+  detection:
+    sel:
+      Image|endswith: [/useradd, /usermod]
+      CommandLine|re: (-u\s*0\b|--uid\s*0\b|--uid=0\b)
+    condition: sel
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640511.073:5073): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="useradd" exe="/usr/sbin/useradd" key="exec"
+        type=EXECVE msg=audit(1764640511.073:5073): argc=12 a0="useradd" a1="-o" a2="-u" a3="0" a4="-g" a5="0" a6="-M" a7="-d" a8="/root" a9="-s" a10="/bin/bash" a11="sysadm"
+        type=CWD msg=audit(1764640511.073:5073): cwd="/root"
+        type=PATH msg=audit(1764640511.073:5073): item=0 name="/usr/sbin/useradd" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640511.073:5073):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640518.074:5074): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="useradd" exe="/usr/sbin/useradd" key="exec"
+        type=EXECVE msg=audit(1764640518.074:5074): argc=5 a0="useradd" a1="-u" a2="1500" a3="-m" a4="intern02"
+        type=CWD msg=audit(1764640518.074:5074): cwd="/root"
+        type=PATH msg=audit(1764640518.074:5074): item=0 name="/usr/sbin/useradd" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640518.074:5074):
+- key: lnx-chmod-world-writable-auth-files
+  title: 계정·권한 파일을 누구나 쓸 수 있게 변경
+  description: /etc/passwd, /etc/shadow, /etc/sudoers 의 권한을 누구나 쓰기 가능하게 바꿨다. 일반 계정이 root 를 얻는 길을 열어 두는 행위다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1222.002]
+  detection:
+    sel:
+      Image|endswith: /chmod
+      CommandLine|contains: [/etc/passwd, /etc/shadow, /etc/sudoers, /etc/group]
+    sel_m: {CommandLine|re: '(\b[0-7]?[0-7][0-7][2367]\b|o\+w|a\+w|\+w\b|777|666)'}
+    condition: sel and sel_m
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640525.075:5075): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="chmod" exe="/usr/bin/chmod" key="exec"
+        type=EXECVE msg=audit(1764640525.075:5075): argc=3 a0="chmod" a1="777" a2="/etc/passwd"
+        type=CWD msg=audit(1764640525.075:5075): cwd="/root"
+        type=PATH msg=audit(1764640525.075:5075): item=0 name="/usr/bin/chmod" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640525.075:5075):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640532.076:5076): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="chmod" exe="/usr/bin/chmod" key="exec"
+        type=EXECVE msg=audit(1764640532.076:5076): argc=3 a0="chmod" a1="o+w" a2="/etc/shadow"
+        type=CWD msg=audit(1764640532.076:5076): cwd="/root"
+        type=PATH msg=audit(1764640532.076:5076): item=0 name="/usr/bin/chmod" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640532.076:5076):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640539.077:5077): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="chmod" exe="/usr/bin/chmod" key="exec"
+        type=EXECVE msg=audit(1764640539.077:5077): argc=3 a0="chmod" a1="644" a2="/etc/passwd"
+        type=CWD msg=audit(1764640539.077:5077): cwd="/root"
+        type=PATH msg=audit(1764640539.077:5077): item=0 name="/usr/bin/chmod" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640539.077:5077):
+    - audit: |-
+        type=SYSCALL msg=audit(1764640546.078:5078): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="chmod" exe="/usr/bin/chmod" key="exec"
+        type=EXECVE msg=audit(1764640546.078:5078): argc=3 a0="chmod" a1="0440" a2="/etc/sudoers"
+        type=CWD msg=audit(1764640546.078:5078): cwd="/root"
+        type=PATH msg=audit(1764640546.078:5078): item=0 name="/usr/bin/chmod" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640546.078:5078):
+- key: lnx-ld-preload-tmp-library
+  title: 임시 폴더 라이브러리를 LD_PRELOAD 로 끼워 실행
+  description: LD_PRELOAD 에 /tmp 등 임시 폴더의 라이브러리를 지정해 프로그램을 실행했다. 다른 프로그램 안에 악성 코드를 끼워 넣는 수법이다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1574.006, attack.defense_evasion]
+  detection:
+    sel:
+      CommandLine|contains: [LD_PRELOAD=/tmp/, LD_PRELOAD=/dev/shm/, LD_PRELOAD=/var/tmp/, LD_PRELOAD=./, LD_LIBRARY_PATH=/tmp, LD_LIBRARY_PATH=/dev/shm, LD_AUDIT=/tmp]
+    condition: sel
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640553.079:5079): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=4 comm="dash" exe="/usr/bin/dash" key="exec"
+        type=EXECVE msg=audit(1764640553.079:5079): argc=3 a0="sh" a1="-c" a2=4C445F5052454C4F41443D2F746D702F7368656C6C2E736F202F7573722F62696E2F706173737764
+        type=CWD msg=audit(1764640553.079:5079): cwd="/root"
+        type=PATH msg=audit(1764640553.079:5079): item=0 name="/usr/bin/dash" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640553.079:5079):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640560.080:5080): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=4 comm="dash" exe="/usr/bin/dash" key="exec"
+        type=EXECVE msg=audit(1764640560.080:5080): argc=3 a0="sh" a1="-c" a2=4C445F5052454C4F41443D2F7573722F6C69622F7838365F36342D6C696E75782D676E752F6C69626A656D616C6C6F632E736F2E32202F6F70742F6170702F736572766572
+        type=CWD msg=audit(1764640560.080:5080): cwd="/root"
+        type=PATH msg=audit(1764640560.080:5080): item=0 name="/usr/bin/dash" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640560.080:5080):
+- key: lnx-gcc-compile-to-tmp
+  title: 임시 폴더에 실행 파일 컴파일
+  description: gcc/cc 로 /tmp, /dev/shm 에 실행 파일을 만들었다. 공격 코드를 서버에서 바로 컴파일하는 모습이며, 웹 서버 계정이면 특히 위험하다.
+  level: low
+  tags: [attack.privilege_escalation, attack.t1027.004, attack.t1068]
+  falsepositives: [개발 서버의 시험 빌드]
+  detection:
+    sel:
+      Image|re: /(x86_64-linux-gnu-)?(gcc|cc|clang|tcc)(-\d+)?$
+      CommandLine|contains: [' -o /tmp/', ' -o /dev/shm/', ' -o /var/tmp/']
+    condition: sel
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640567.081:5081): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=4294967295 uid=33 gid=33 euid=33 suid=33 fsuid=33 egid=33 sgid=33 fsgid=33 tty=pts0 ses=4 comm="x86_64-linux-gn" exe="/usr/bin/x86_64-linux-gnu-gcc-11" key="exec"
+        type=EXECVE msg=audit(1764640567.081:5081): argc=5 a0="gcc" a1="exploit.c" a2="-o" a3="/tmp/x" a4="-pthread"
+        type=CWD msg=audit(1764640567.081:5081): cwd="/root"
+        type=PATH msg=audit(1764640567.081:5081): item=0 name="/usr/bin/x86_64-linux-gnu-gcc-11" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640567.081:5081):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640574.082:5082): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=pts0 ses=4 comm="x86_64-linux-gn" exe="/usr/bin/x86_64-linux-gnu-gcc-11" key="exec"
+        type=EXECVE msg=audit(1764640574.082:5082): argc=4 a0="gcc" a1="main.c" a2="-o" a3="build/app"
+        type=CWD msg=audit(1764640574.082:5082): cwd="/root"
+        type=PATH msg=audit(1764640574.082:5082): item=0 name="/usr/bin/x86_64-linux-gnu-gcc-11" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640574.082:5082):
+- key: lnx-nmap-script-exec
+  title: nmap 스크립트 기능으로 명령 실행
+  description: nmap 에 임시 폴더의 스크립트를 넣거나 os.execute 를 쓰게 했다. sudo 로 nmap 이 허락된 계정이 root 셸을 얻는 방법이다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1548.003]
+  detection:
+    sel:
+      Image|endswith: /nmap
+      CommandLine|contains: [--script=/tmp, --script /tmp, --script=/dev/shm, --script /dev/shm, --interactive, os.execute]
+    condition: sel
+  tests:
+    match:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640581.083:5083): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1001 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="nmap" exe="/usr/bin/nmap" key="exec"
+        type=EXECVE msg=audit(1764640581.083:5083): argc=2 a0="nmap" a1="--script=/tmp/tmp.Xy1.nse"
+        type=CWD msg=audit(1764640581.083:5083): cwd="/root"
+        type=PATH msg=audit(1764640581.083:5083): item=0 name="/usr/bin/nmap" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640581.083:5083):
+    nomatch:
+    - audit: |-
+        type=SYSCALL msg=audit(1764640588.084:5084): arch=c000003e syscall=59 success=yes exit=0 a0=55d8c2a0 a1=55d8c2b0 a2=55d8c2c0 a3=0 items=2 ppid=1200 pid=1237 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="nmap" exe="/usr/bin/nmap" key="exec"
+        type=EXECVE msg=audit(1764640588.084:5084): argc=5 a0="nmap" a1="--script=ssl-cert" a2="-p" a3="443" a4="10.0.0.5"
+        type=CWD msg=audit(1764640588.084:5084): cwd="/root"
+        type=PATH msg=audit(1764640588.084:5084): item=0 name="/usr/bin/nmap" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+        type=EOE msg=audit(1764640588.084:5084):

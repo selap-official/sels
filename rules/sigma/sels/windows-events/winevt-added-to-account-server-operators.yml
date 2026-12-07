@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Account Operators·Server Operators 그룹에 구성원 추가
+id: 7d248a9b-45a0-5dff-be40-bee0617b0619
+status: experimental
+description: 계정 운영자·서버 운영자 그룹은 계정 생성이나 서비스 변경으로 관리자 권한까지 올라갈 수 있는 위험한 그룹이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1098
+- attack.privilege_escalation
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4732
+    TargetSid:
+    - S-1-5-32-548
+    - S-1-5-32-549
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

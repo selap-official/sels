@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 반송되는 메일 급증
+id: 8883771c-2e33-5df7-9d73-a8895de53b14
+status: experimental
+description: 존재하지 않는 주소 등으로 반송(bounced)되는 메일이 짧은 시간에 많다. 주소 목록을 사서 스팸을 뿌리는 경우에 흔하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1496
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program|startswith: postfix/
+    message|contains: status=bounced
+  timeframe: 10m
+  condition: sel | count() by hostname > 50
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

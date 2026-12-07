@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Defender 검사 예외 폴더 추가
+id: bc1b0270-8762-536e-93f5-1f17d0ff17fa
+status: experimental
+description: Defender 가 검사하지 않을 폴더가 새로 등록됐다. 공격자는 악성코드를 둘 폴더를 예외로 넣어 탐지를 피한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  service: windefend
+detection:
+  selection:
+    EventID: 5007
+    New Value|contains: \Exclusions\Paths\
+  condition: selection
+falsepositives:
+- 업무 프로그램 성능 문제로 IT 가 등록한 예외
+level: medium
+license: SelS 자체 작성 규칙

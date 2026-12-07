@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: net user 로 이름 끝이 $ 인 숨김 계정 생성
+id: ec25b775-1208-5376-a678-f365584ec618
+status: experimental
+description: 이름 끝에 $ 를 붙인 계정을 만들었다. 일부 목록에서 보이지 않아 공격자가 뒷문 계정으로 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1136.001
+- attack.t1564.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \net.exe
+    - \net1.exe
+  - OriginalFileName:
+    - net.exe
+    - net1.exe
+  sel_cmd:
+    CommandLine|re|i: \buser\s+"?[^\s"]+\$"?\s.*/add
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

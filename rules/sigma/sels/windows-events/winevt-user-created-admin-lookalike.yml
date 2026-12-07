@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 관리자 이름을 흉내 낸 사용자 계정 생성
+id: 79d34139-0ed1-5b0e-b1aa-c5321f1973a6
+status: experimental
+description: admin, adm1n, administrat0r 처럼 관리자 계정과 비슷한 이름의 새 계정이 생겼다. 공격자가 눈에 띄지
+  않게 관리자 행세를 하려는 경우가 많다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1136.001
+- attack.t1036
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4720
+    TargetUserName|re: (?i)^[a4@]dm[i1!l]n([i1!l]str[a4@]t[o0]r)?[0-9_.-]*$
+  filter_real:
+    TargetUserName: administrator
+  condition: selection and not filter_real
+falsepositives:
+- IT 담당자가 실제로 'admin' 같은 이름의 계정을 만드는 경우
+level: medium
+license: SelS 자체 작성 규칙

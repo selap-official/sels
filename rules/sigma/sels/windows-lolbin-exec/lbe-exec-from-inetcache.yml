@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷·메일 캐시 폴더에서 실행 파일 실행
+id: a5c15ac4-1aa9-547f-b6d1-447e7a2dec1b
+status: experimental
+description: 브라우저·메일의 임시 캐시(INetCache, Temporary Internet Files)에 있는 실행 파일이 실행됐다.
+  받은 첨부나 다운로드 파일을 저장하지 않고 바로 실행한 경우다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    Image|contains:
+    - \INetCache\
+    - \Temporary Internet Files\
+    - \Content.IE5\
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

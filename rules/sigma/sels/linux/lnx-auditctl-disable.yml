@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 감사 기능 끄기 (auditctl -e 0)
+id: 8d2326e5-73da-5b95-840f-3e634e8e7c3c
+status: experimental
+description: auditctl -e 0 으로 리눅스 감사 기능 자체를 껐다. 침입자가 행동 기록을 막는 결정적인 단계다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.012
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|re: ^(?:\S*/)?(?:auditctl)(?=\s|$).*\s-e\s*0(?:\s|$)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

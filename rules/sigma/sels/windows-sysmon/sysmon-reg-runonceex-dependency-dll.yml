@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: RunOnceEx 키에 DLL 자동 로드 항목(Depend) 등록
+id: 8dd98365-25b4-5be3-b907-445dd5434363
+status: experimental
+description: RunOnceEx 의 Depend 값은 다음 로그인 때 지정한 DLL 을 불러온다. 일반 소프트웨어는 거의 쓰지 않아 악성
+  DLL 지속성 설정으로 의심된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_key:
+    TargetObject|contains: \Microsoft\Windows\CurrentVersion\RunOnceEx\
+  sel_val:
+    TargetObject|contains: \Depend
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

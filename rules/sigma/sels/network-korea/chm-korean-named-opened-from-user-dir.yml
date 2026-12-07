@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한국어 이름의 도움말(CHM) 파일이 사용자 폴더에서 열림
+id: 9c680924-ef6e-5258-a19d-56859969a544
+status: experimental
+description: hh.exe 가 다운로드·바탕화면·임시 폴더에 있는 한국어 이름의 CHM 파일을 열었다. '사용설명서.chm' 같은 미끼 파일에
+  스크립트를 숨기는 수법이 국내 표적 공격에서 반복적으로 쓰였다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.defense_evasion
+- attack.t1218.001
+- attack.execution
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \hh.exe
+  - OriginalFileName: HH.exe
+  sel_name:
+    CommandLine|re: '[가-힣][^\\]*\.chm'
+  sel_dir:
+    CommandLine|contains:
+    - \Downloads\
+    - \Desktop\
+    - \AppData\Local\Temp\
+    - \Documents\
+    - \INetCache\
+  condition: all of sel_*
+falsepositives:
+- 국내 소프트웨어의 한국어 도움말을 내려받아 여는 경우
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 임시 폴더(/tmp, /var/tmp)의 프로그램 실행
+id: c24b6db9-f75e-5ee8-9b9b-16a89beddf85
+status: experimental
+description: 누구나 쓸 수 있는 /tmp, /var/tmp 의 실행 파일이 직접 실행됐다. 내려받은 공격 도구가 실행되는 흔한 위치다.
+  (숨김 파일·/dev/shm·sudo 실행은 별도 규칙)
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|startswith:
+    - /tmp/
+    - /var/tmp/
+  filter_hidden:
+    Image|re: ^/(?:var/)?tmp/(?:[^/]+/)*\.[^/]+$
+  filter_sudo:
+    program: sudo
+  condition: sel and not filter_hidden and not filter_sudo
+falsepositives:
+- 설치 프로그램·업데이트 도구가 임시 폴더에서 실행되는 경우
+level: medium
+license: SelS 자체 작성 규칙

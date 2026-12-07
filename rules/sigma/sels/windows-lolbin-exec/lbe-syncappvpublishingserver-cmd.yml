@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SyncAppvPublishingServer 로 PowerShell 명령 끼워 넣기
+id: 122885ba-5678-5b8f-b9c0-0ee3579a94fe
+status: experimental
+description: App-V 동기화 도구에 "n; 명령" 형태로 PowerShell 코드를 덧붙여 실행한다. powershell.exe 를 직접
+  실행하지 않고 우회하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218
+- attack.t1216
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_cmd:
+    CommandLine|contains: SyncAppvPublishingServer
+  sel_inj:
+    CommandLine|re: (?i)SyncAppvPublishingServer(\.exe|\.vbs)?"?\s+"?[^"]*;
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

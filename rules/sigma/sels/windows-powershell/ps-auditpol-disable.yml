@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 에서 감사 정책 끄기·초기화
+id: 8843f695-3620-5945-979c-9a4d8bd45825
+status: experimental
+description: auditpol 로 로그인·프로세스 같은 감사 항목을 끄거나 전부 지우는 행위. 공격 행위가 보안 로그에 남지 않게 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.002
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)auditpol(\.exe)?\s+(/set\s[^\r\n]*/(success|failure):disable|/clear|/remove)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

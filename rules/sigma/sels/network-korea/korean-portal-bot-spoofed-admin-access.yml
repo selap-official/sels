@@ -1,0 +1,40 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 네이버·다음 검색봇을 사칭한 접속이 관리자·로그인 페이지를 노림
+id: ed140656-126b-5693-a1fd-822470ac1d20
+status: experimental
+description: User-Agent 가 네이버(Yeti)·다음(Daumoa) 검색로봇인데 관리자 페이지·로그인 처리 주소를 요청했다. 검색로봇은
+  로그인이나 관리자 화면을 요청하지 않으므로, 봇으로 위장해 차단을 피하려는 공격 도구다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.defense_evasion
+- attack.t1036
+- attack.credential_access
+- attack.t1110
+logsource:
+  category: webserver
+detection:
+  sel_ua:
+    cs-user-agent|contains:
+    - Yeti/
+    - Daumoa
+    - Daum/
+  sel_path:
+  - cs-uri-stem|startswith:
+    - /adm/
+    - /admin/
+  - cs-uri-stem|endswith:
+    - /bbs/login_check.php
+    - /wp-login.php
+    - /adm
+    - /admin
+  - cs-uri-query|contains:
+    - module=admin
+    - act=procMemberLogin
+    - act=dispAdmin
+  condition: all of sel_*
+falsepositives:
+- 관리자 페이지 링크가 공개 페이지에 노출돼 실제 검색봇이 따라간 경우 (출발지 IP 확인)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PUT 메서드로 서버에 스크립트 파일 올리기
+id: fdedf53a-cb6c-5f3b-a4ca-b50b5802855a
+status: experimental
+description: PUT 요청으로 .php, .jsp, .aspx 같은 실행 가능한 파일을 웹 폴더에 직접 올리려는 시도. 성공하면 바로 웹셸이
+  된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.persistence
+- attack.t1505.003
+logsource:
+  category: webserver
+detection:
+  sel_m:
+    cs-method: PUT
+  sel_ext:
+    cs-uri-stem|re: (?i)\.(php\d?|phtml|phar|jsp|jspx|jspf|aspx?|ashx|asmx|asa|cer|cfm|cgi|pl|war|jar)[/;]?$
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

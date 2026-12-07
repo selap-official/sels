@@ -1,0 +1,31 @@
+title: 명령줄로 관리자 그룹에 계정 추가
+id: 9a561ce8-1074-44b8-8330-5b6387aec22f
+status: experimental
+description: net localgroup administrators <계정> /add 로 관리자 권한을 부여하는 행위.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1098
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith:
+    - \net.exe
+    - \net1.exe
+  selection_cli:
+    CommandLine|contains|all:
+    - localgroup
+    - /add
+  selection_grp:
+    CommandLine|contains:
+    - administrators
+    - Remote Desktop Users
+    - 관리자
+  condition: all of selection_*
+falsepositives:
+- 관리자의 정상 권한 부여
+level: high

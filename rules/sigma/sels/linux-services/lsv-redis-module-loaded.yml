@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Redis 에 외부 모듈(.so) 적재
+id: 5a0acf07-949f-58a4-b5a3-c3654484355c
+status: experimental
+description: Redis 에 확장 모듈이 적재됐다. 공격자는 악성 모듈을 올려 Redis 로 서버 명령을 실행한다. 임시 폴더 경로라면 거의
+  확실한 공격이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - redis-server
+    - redis
+    - redis-sentinel
+    message|contains: Module '
+    message|re: 'Module ''[^'']*'' loaded from '
+  filter_std:
+    message|contains:
+    - loaded from /usr/lib/redis/modules/
+    - loaded from /opt/redis-stack/lib/
+  condition: sel and not filter_std
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

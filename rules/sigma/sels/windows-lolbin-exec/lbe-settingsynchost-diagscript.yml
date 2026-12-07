@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SettingSyncHost 로 배치 스크립트 실행
+id: 3361ffb1-25f4-5387-a851-bf7b626b4d93
+status: experimental
+description: 설정 동기화 프로세스 SettingSyncHost 를 -LoadAndRunDiagScript 옵션으로 실행해 배치 스크립트를
+  돌린다. 정상 동기화에서는 쓰지 않는 옵션이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith: \SettingSyncHost.exe
+  sel_cmd:
+    CommandLine|contains: LoadAndRunDiagScript
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

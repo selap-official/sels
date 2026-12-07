@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PostgreSQL 관리자(SUPERUSER) 계정 생성·권한 부여
+id: dbdca454-2fb0-534b-83de-91aa459b50c8
+status: experimental
+description: DB 에 최고 관리자(SUPERUSER) 권한 계정이 만들어지거나 권한이 올라갔다. 침입자가 DB 를 완전히 장악하기 위한
+  뒷문일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1136
+- attack.t1098
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - postgres
+    - postgresql
+    message|re: (?i)\b(?:CREATE|ALTER)\s+(?:ROLE|USER)\b.*\bSUPERUSER\b
+  filter_no:
+    message|re: (?i)\bNOSUPERUSER\b
+  condition: sel and not filter_no
+falsepositives:
+- DBA 의 정상 관리 작업
+level: high
+license: SelS 자체 작성 규칙

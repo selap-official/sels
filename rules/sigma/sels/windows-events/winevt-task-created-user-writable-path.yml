@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 임시·공용 폴더의 프로그램을 실행하는 예약 작업 생성
+id: b0b96740-5ed1-5817-ba24-05e613560d1c
+status: experimental
+description: 새 예약 작업이 Temp·AppData\Roaming·공용 폴더에 있는 프로그램을 실행한다. 악성코드가 자신을 주기적으로 다시
+  실행하게 만드는 흔한 방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.005
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4698
+    TaskContent|re: (?i)<Command>[^<]*(\\AppData\\Roaming\\|\\AppData\\Local\\Temp\\|\\Windows\\Temp\\|\\Users\\Public\\|\\PerfLogs\\|\\Downloads\\|%TEMP%|%APPDATA%|%PUBLIC%)
+  filter_known:
+    TaskContent|contains:
+    - \AppData\Roaming\Zoom\
+    - \AppData\Local\Microsoft\
+    - \AppData\Roaming\Microsoft\Teams\
+    - \AppData\Local\Kakao\
+    - \AppData\Roaming\Kakao\
+  condition: selection and not filter_known
+falsepositives:
+- 사용자 폴더에 설치되는 일부 프로그램의 업데이트 작업
+level: medium
+license: SelS 자체 작성 규칙

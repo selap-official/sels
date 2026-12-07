@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스프링 Actuator 설정 조회 엔드포인트(env, configprops) 요청
+id: b071d119-c952-509e-81fd-80b353f0820c
+status: experimental
+description: /actuator/env, /configprops 는 서버 환경변수·설정값(비밀번호 포함)을 보여 준다. 외부에서 요청하면
+  비밀값 노출을 노린 탐색이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.credential_access
+- attack.t1552.001
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)(/actuator/(env|configprops|beans|mappings|conditions|scheduledtasks|caches|flyway|liquibase|startup)|^/(env|configprops))$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Exchange/IIS aspnet_client 폴더의 ASPX 파일 요청
+id: 34d16897-c3b9-5478-aaf5-0b52cd0c8992
+status: experimental
+description: /aspnet_client/ 는 원래 스크립트 몇 개만 있는 폴더라 .aspx 페이지가 있을 일이 없다. Exchange 침해
+  사고에서 웹셸이 자주 놓인 위치다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1505.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /aspnet_client/
+    cs-uri-stem|endswith:
+    - .aspx
+    - .ashx
+    - .asmx
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

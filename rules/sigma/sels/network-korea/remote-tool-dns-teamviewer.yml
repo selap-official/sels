@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 브라우저가 아닌 프로그램이 TeamViewer 서버 주소를 조회함
+id: ab416fd8-3b7a-5b51-8a7c-7eceaca39ca2
+status: experimental
+description: TeamViewer 서버(teamviewer.com) 주소를 브라우저가 아닌 프로그램이 조회했다. TeamViewer 원격제어가
+  동작 중이므로 승인된 사용인지 확인하자.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.command_and_control
+- attack.t1219
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  sel:
+    QueryName|endswith: teamviewer.com
+  filter_browser:
+    Image|endswith:
+    - \chrome.exe
+    - \msedge.exe
+    - \firefox.exe
+    - \whale.exe
+    - \iexplore.exe
+    - \opera.exe
+    - \brave.exe
+  condition: sel and not filter_browser
+falsepositives:
+- 회사가 승인한 TeamViewer 원격지원
+level: low
+license: SelS 자체 작성 규칙

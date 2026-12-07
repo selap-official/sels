@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: TeamViewer 원격제어 프로그램이 조용히 설치됨
+id: 9aeaf729-e4d9-53a0-ae39-0cf15dfc387d
+status: experimental
+description: TeamViewer 설치 파일이 /S(무음) 옵션이나 msiexec /qn 으로 설치됐다. 사용자 모르게 상시 원격 접속 통로가
+  생길 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.command_and_control
+- attack.t1219
+- attack.persistence
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_setup:
+    Image|contains: TeamViewer
+    CommandLine|contains|cased: ' /S'
+  sel_msi:
+    Image|endswith: \msiexec.exe
+    CommandLine|contains: TeamViewer
+    CommandLine|contains|cased:
+    - /qn
+    - /quiet
+    - /QN
+    - '/q '
+  condition: 1 of sel_*
+falsepositives:
+- IT 담당자의 일괄 배포
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,33 @@
+title: Mimikatz 자격증명 탈취 명령
+id: 71e3f83e-820b-4f31-a3af-179b33b27473
+status: experimental
+description: 'Mimikatz 모듈 명령(sekurlsa::, lsadump:: 등) 또는 Invoke-Mimikatz 실행.'
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.credential-access
+- attack.t1003.001
+- attack.t1003.002
+- attack.t1558.003
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_cli:
+    CommandLine|contains:
+    - 'sekurlsa::'
+    - 'lsadump::'
+    - 'kerberos::'
+    - privilege::debug
+    - 'crypto::'
+    - token::elevate
+    - Invoke-Mimikatz
+    - 'dpapi::'
+  selection_img:
+    Image|endswith:
+    - \mimikatz.exe
+    - \mimidrv.sys
+  condition: 1 of selection_*
+falsepositives:
+- 알려진 오탐 없음
+level: critical

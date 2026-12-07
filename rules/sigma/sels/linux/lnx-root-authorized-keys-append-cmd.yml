@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령으로 root 계정 SSH 허용 키 추가
+id: 15723ede-04a8-5665-a4a1-a62f8d4aadd4
+status: experimental
+description: echo 등으로 /root/.ssh/authorized_keys 에 공개키를 덧붙였다. 공격자가 root 로 언제든 다시 접속할
+  수 있게 하는 전형적인 뒷문이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1098.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: /root/.ssh/authorized_keys
+  sel_w:
+    CommandLine|contains:
+    - '>>'
+    - '> /root'
+    - 'tee '
+  condition: sel and sel_w
+falsepositives:
+- 관리자가 새 관리자 키를 등록하는 경우 (변경 관리 기록과 대조)
+level: medium
+license: SelS 자체 작성 규칙

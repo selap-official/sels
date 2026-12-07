@@ -1,0 +1,44 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그인 인증 설정(PAM) 파일 수정
+id: 9463029d-f4da-504b-b4c0-3ed7a2724e1d
+status: experimental
+description: 로그인·sudo 인증 방식을 정하는 /etc/pam.d 설정을 패키지 관리자나 pam-auth-update 가 아닌 프로그램이
+  고쳤다. 아무 비밀번호나 통과시키는 백도어를 심을 때 쓰는 곳이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.defense_evasion
+- attack.t1556.003
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+    TargetFilename|startswith:
+    - /etc/pam.d/
+    - /etc/security/pam_
+  filter:
+    Image|endswith:
+    - /pam-auth-update
+    - /authselect
+    - /authconfig
+    - /realm
+    - /sssd
+    - /dpkg
+    - /rpm
+    - /apt
+    - /apt-get
+    - /yum
+    - /dnf
+    - /zypper
+    - /unattended-upgrade
+    - /packagekitd
+    - /snapd
+    - /microdnf
+    - /pacman
+  condition: sel and not filter
+falsepositives:
+- 관리자가 편집기로 OTP 등 인증 설정을 바꾸는 경우
+level: high
+license: SelS 자체 작성 규칙

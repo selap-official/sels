@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 커널 잠금으로 막힌 모듈 적재 시도
+id: 1eed6f02-91c7-5218-ab78-4daa87ba75af
+status: experimental
+description: Secure Boot 커널 잠금이 서명 없는 모듈 적재나 커널 메모리 접근을 막았다. 누군가 커널 수준 도구를 올리려 했다는
+  뜻이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1014
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel:
+    program: kernel
+    message|contains: 'Lockdown:'
+  sel2:
+    message|contains:
+    - unsigned module loading is restricted
+    - /dev/mem,kmem,port is restricted
+    - kprobes is restricted
+  condition: sel and sel2
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

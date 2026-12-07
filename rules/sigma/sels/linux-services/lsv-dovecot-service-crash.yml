@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 메일함 서버(Dovecot) 프로그램이 비정상 종료
+id: 4301e719-1cda-5818-ba21-9e3d439efba5
+status: experimental
+description: Dovecot 하위 프로그램이 신호(signal)로 강제 종료됐다. 취약점을 노린 조작된 요청 때문일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program|startswith: dovecot
+    message|contains: killed with signal
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

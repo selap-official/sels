@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 Windows 원격 관리(WinRM 5985/5986) 접속이 허용됨
+id: 53965df5-bde6-5570-ae4b-6d60493da581
+status: experimental
+description: 외부 주소가 PowerShell 원격 관리 포트에 접속했다. 계정만 알면 원격으로 명령을 실행할 수 있는 통로라 외부 노출
+  시 위험하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1021.006
+- attack.initial_access
+- attack.t1133
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port:
+    - 5985
+    - 5986
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and not src_internal and not blocked
+falsepositives:
+- 클라우드 서버를 외부에서 WinRM 으로 관리하는 경우
+level: high
+license: SelS 자체 작성 규칙

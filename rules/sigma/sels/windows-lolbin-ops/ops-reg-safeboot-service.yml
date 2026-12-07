@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: reg 명령으로 안전 모드에서도 실행될 서비스 등록
+id: ee69bd23-f6f0-5bff-8b12-eb265e1c2714
+status: experimental
+description: SafeBoot\Minimal 또는 Network 아래에 서비스를 등록해 안전 모드에서도 실행되게 했다. 안전 모드 부팅과
+  함께 쓰는 랜섬웨어 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.009
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \reg.exe
+  - OriginalFileName:
+    - reg.exe
+  sel_op:
+    CommandLine|contains: ' add '
+  sel_key:
+    CommandLine|contains:
+    - safeboot\minimal\
+    - safeboot\network\
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

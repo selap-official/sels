@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: root 권한 프로그램(sudo/pkexec 등) 비정상 종료 (코어 덤프)
+id: fdd1df5c-1952-5735-a423-d00b1e81c6a5
+status: experimental
+description: sudo, pkexec 같은 root 권한 프로그램이 비정상 종료돼 코어 덤프가 남았다. 권한 상승 취약점 공격 코드가 실행되다
+  실패한 흔적일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1068
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: systemd-coredump
+    message|contains: dumped core
+    message|re: Process \d+ \((?:sudo|sudoedit|su|pkexec|passwd|chsh|chfn|newgrp|gpasswd|mount|umount|polkitd|fusermount3?)\)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

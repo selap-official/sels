@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 파일 다운로드 명령을 실행하는 예약 작업 생성
+id: 9d428a25-a9b2-51f0-8f56-7d1bdc595dbf
+status: experimental
+description: 새 예약 작업이 PowerShell·curl·certutil 등으로 인터넷에서 파일을 받아 오는 명령을 실행한다. 악성코드가
+  주기적으로 추가 악성 파일을 받아 오는 방식이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.005
+- attack.t1105
+- attack.command_and_control
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4698
+    TaskContent|re: (?i)<Arguments>[^<]*(DownloadString|DownloadFile|DownloadData|Invoke-WebRequest|\biwr\s|Net\.WebClient|Start-BitsTransfer|urlcache|\bcurl(\.exe)?\s|\bwget\s)
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

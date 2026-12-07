@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 디렉터리·파일 무차별 탐색 도구(gobuster, ffuf 등) 사용 흔적
+id: ab79ce0b-a66d-5ea0-b675-b8b0b3c6cab1
+status: experimental
+description: gobuster, dirbuster, dirb, ffuf, wfuzz, feroxbuster 는 단어 목록으로 숨은 경로를
+  대량으로 찾는 도구다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-useragent|re: (?i)gobuster|dirbuster|\bdirb\b|fuzz faster u fool|\bffuf\b|wfuzz|feroxbuster|dirsearch|ffuf/
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

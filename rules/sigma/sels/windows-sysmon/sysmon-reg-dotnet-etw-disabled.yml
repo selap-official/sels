@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: .NET 실행 추적(ETW) 끄기(ETWEnabled=0)
+id: 8afdb233-9896-501a-8575-b598536ac655
+status: experimental
+description: .NET 프로그램의 실행 정보를 보안 제품에 알려 주는 ETW 를 끄는 값이 설정됐다. 메모리에서 .NET 악성코드를 실행할
+  때 탐지를 피하려는 행위이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.006
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_fw:
+    TargetObject|endswith: \Microsoft\.NETFramework\ETWEnabled
+    Details: DWORD (0x00000000)
+  sel_env:
+    TargetObject|contains: \Environment\
+    TargetObject|endswith:
+    - \COMPlus_ETWEnabled
+    - \DOTNET_ETWEnabled
+    Details:
+    - '0'
+    - DWORD (0x00000000)
+  condition: 1 of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

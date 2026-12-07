@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 파일 공유(SMB 445) 접속이 허용됨
+id: 5e8156fc-8201-5ee6-9592-38f6bf83a237
+status: experimental
+description: 외부 주소가 Windows 파일 공유 포트(445)에 접속했고 막히지 않았다. 워너크라이 같은 웜과 랜섬웨어가 이 포트로 퍼지므로
+  인터넷에 절대 열면 안 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.lateral_movement
+- attack.t1021.002
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port: 445
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and not src_internal and not blocked
+falsepositives:
+- 방화벽 정책 오류로 445 가 열린 경우 (그 자체가 조치 대상)
+level: high
+license: SelS 자체 작성 규칙

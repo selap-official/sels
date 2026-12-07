@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: setspn 으로 서비스 계정(SPN) 전체 검색
+id: 3450cd8a-6647-54d0-8264-ebd618249836
+status: experimental
+description: setspn -Q */* 로 도메인의 모든 서비스 계정 정보를 뽑았다. 서비스 계정 비밀번호를 오프라인에서 깨는 커버로스팅
+  공격의 준비 단계다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1087.002
+- attack.t1558.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \setspn.exe
+  - OriginalFileName:
+    - setspn.exe
+  sel_cmd:
+    CommandLine|windash|contains:
+    - -q \*/\*
+    - -q \*/
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 문서처럼 위장한 이중 확장자 실행 파일 실행 (.pdf.exe 등)
+id: a9cf9c7e-1cef-5cd0-8776-697b8d395e48
+status: experimental
+description: 실행 파일 이름이 .pdf.exe·.docx.scr·.jpg.exe 처럼 문서 확장자 뒤에 실행 확장자가 붙어 있다. 확장자
+  숨김 설정을 노린 위장 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1036.007
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    Image|re: (?i)\.(pdf|docx?|xlsx?|pptx?|hwpx?|jpe?g|png|txt|zip|rar)\s*\.(exe|scr|com|pif|bat|cmd)$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

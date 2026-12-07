@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: control.exe 로 사용자 폴더의 제어판 항목(.cpl) 열기
+id: 37f7dbec-95f9-5f1f-8633-5297f6c0ab89
+status: experimental
+description: 제어판 control.exe 로 Temp·Downloads·Public·AppData 의 .cpl 파일을 연다. 악성 DLL
+  을 제어판 항목으로 위장해 실행하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \control.exe
+  - OriginalFileName: CONTROL.EXE
+  sel_path:
+    CommandLine|contains:
+    - \AppData\
+    - \Users\Public\
+    - \Downloads\
+    - \Temp\
+    - \ProgramData\
+    - '%TEMP%'
+    - '%APPDATA%'
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

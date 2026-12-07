@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 시스템 신뢰 DLL 목록(KnownDLLs) 변경
+id: 84567b8a-3a37-52a9-91a7-2c9318880c58
+status: experimental
+description: KnownDLLs 는 Windows 가 항상 시스템 폴더에서 불러오는 DLL 목록이다. 이 목록을 바꾸거나 빼면 DLL 바꿔치기
+  공격이 가능해진다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1574.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Control\Session Manager\KnownDLLs\
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

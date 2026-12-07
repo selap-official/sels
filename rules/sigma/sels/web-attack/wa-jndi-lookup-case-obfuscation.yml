@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ${lower:j}·${upper:n} 으로 감춘 JNDI 주입
+id: da066116-d16a-505a-afb6-daf9e345184f
+status: experimental
+description: ${${lower:j}ndi:...} 처럼 lower/upper 조회로 글자를 쪼개 jndi 문자열 탐지를 피하는 변형.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)\$\{\s*(lower|upper)\s*:\s*[a-z:$/]\s*\}
+  sel_ua:
+    c-useragent|re: (?i)\$\{\s*(lower|upper)\s*:\s*[a-z:$/]\s*\}
+  condition: sel or sel_ua
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

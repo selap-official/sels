@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: VMware vCenter vROps 플러그인 업로드 경로 요청 (CVE-2021-21972 대상)
+id: e2b86163-90d0-57c8-8bbb-c30c01b45bc3
+status: experimental
+description: vCenter 의 /ui/vropspluginui/rest/services/ 는 인증 없이 파일을 올릴 수 있던 CVE-2021-21972
+  경로다. vCenter 는 인터넷에 열면 안 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2021-21972
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /ui/vropspluginui/rest/services/
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

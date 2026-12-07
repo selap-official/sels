@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Windows 방화벽 서비스 중지
+id: c0c05d1c-6a66-5f24-8085-3a959c2a50e1
+status: experimental
+description: Windows 방화벽 서비스가 멈췄다. 외부 접속을 막던 보호가 사라져 원격 공격과 내부 확산이 쉬워진다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1562.004
+- attack.defense_evasion
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    EventID: 7036
+    param1|contains:
+    - Windows Defender Firewall
+    - Windows Firewall
+    - Windows Defender 방화벽
+    - Windows 방화벽
+    param2:
+    - stopped
+    - 중지됨
+    - 중지
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

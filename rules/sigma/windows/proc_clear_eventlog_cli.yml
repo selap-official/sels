@@ -1,0 +1,27 @@
+title: 명령줄로 이벤트 로그 삭제
+id: cf1bad2c-772f-4fbd-8ce9-7f1033a5bffb
+status: experimental
+description: wevtutil cl 또는 Clear-EventLog / Remove-EventLog 로 이벤트 로그를 지우는 흔적 제거 행위.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.defense-evasion
+- attack.t1070.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_wevtutil:
+    Image|endswith: \wevtutil.exe
+    CommandLine|contains:
+    - ' cl '
+    - ' clear-log '
+  selection_ps:
+    CommandLine|contains:
+    - Clear-EventLog
+    - Remove-EventLog
+    - Limit-EventLog
+  condition: 1 of selection_*
+falsepositives:
+- 알려진 오탐 없음
+level: high

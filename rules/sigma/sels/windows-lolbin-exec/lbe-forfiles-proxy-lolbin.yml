@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: forfiles 로 스크립트·LOLBin 간접 실행
+id: 36b4893e-dca4-574e-81ce-b56cb3b9f398
+status: experimental
+description: 파일 일괄 처리 도구 forfiles 의 /c 옵션으로 powershell·mshta·rundll32 등을 실행한다. 부모
+  프로세스를 forfiles 로 바꿔 탐지를 피하는 간접 실행 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1202
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \forfiles.exe
+  - OriginalFileName: forfiles.exe
+  sel_c:
+    CommandLine|contains|windash: ' -c '
+  sel_tgt:
+    CommandLine|contains:
+    - powershell
+    - pwsh
+    - mshta
+    - rundll32
+    - regsvr32
+    - wscript
+    - cscript
+    - certutil
+    - bitsadmin
+    - curl
+    - http
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

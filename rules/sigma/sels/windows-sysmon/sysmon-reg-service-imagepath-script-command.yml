@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 서비스 실행 명령에 PowerShell·cmd·mshta 등 스크립트 명령이 들어감
+id: 12273a94-877a-5aa0-b717-78a2d232875f
+status: experimental
+description: 서비스 ImagePath 에 실행 파일 대신 명령줄(PowerShell, cmd /c, mshta, rundll32)이 들어갔다.
+  원격 실행 도구나 공격자가 서비스로 명령을 한 번 실행할 때 흔히 보인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1543.003
+- attack.t1569.002
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_key:
+    TargetObject|contains: \CurrentControlSet\Services\
+    TargetObject|endswith: \ImagePath
+  sel_val:
+    Details|contains:
+    - powershell
+    - pwsh
+    - cmd.exe /c
+    - cmd /c
+    - '%COMSPEC%'
+    - mshta
+    - rundll32
+    - regsvr32
+    - wscript
+    - cscript
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

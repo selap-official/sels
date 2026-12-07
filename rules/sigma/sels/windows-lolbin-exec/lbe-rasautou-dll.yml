@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: rasautou 로 임의 DLL 실행
+id: 493adf40-0c3e-5234-b1d8-389ed4bf8af7
+status: experimental
+description: 원격 접속 자동 다이얼 도구 rasautou 의 -d 와 -p 옵션으로 DLL 을 불러 실행한다. 정상 사용에서는 이런 형태를
+  쓰지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith: \rasautou.exe
+  sel_d:
+    CommandLine|contains: ' -d '
+  sel_p:
+    CommandLine|contains: ' -p '
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

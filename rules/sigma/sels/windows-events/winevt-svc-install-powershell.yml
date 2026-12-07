@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 명령을 실행하는 서비스 설치
+id: 70de429e-8a75-5e57-b09c-6d9bfee1827d
+status: experimental
+description: 서비스 실행 경로에 PowerShell 과 숨김·인코딩·다운로드 옵션이 들어 있다. 공격 프레임워크가 원격 PC 에서 악성
+  스크립트를 SYSTEM 권한으로 실행할 때 쓰는 방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1569.002
+- attack.t1059.001
+- attack.execution
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    EventID: 7045
+    ImagePath|contains:
+    - powershell
+    - pwsh
+  sel_opts:
+    ImagePath|contains:
+    - ' -enc'
+    - ' -e '
+    - ' -ec '
+    - EncodedCommand
+    - FromBase64String
+    - IEX
+    - DownloadString
+    - -w hidden
+    - windowstyle hidden
+    - ' -nop'
+  condition: selection and sel_opts
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

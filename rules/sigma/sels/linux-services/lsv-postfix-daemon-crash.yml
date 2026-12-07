@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 메일 서버 프로그램이 비정상 종료 (signal)
+id: 21149fac-8a4c-5437-a6de-00e9317aa2ea
+status: experimental
+description: Postfix 의 하위 프로그램이 신호(signal)로 강제 종료됐다. 조작된 입력으로 취약점을 노린 공격 중 프로그램이 죽었을
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: postfix/master
+    message|contains: killed by signal
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Defender 예외에 드라이브 전체·임시·사용자 폴더 추가
+id: cf657125-b0da-5581-a626-7fde67611b70
+status: experimental
+description: C:\ 전체나 Temp·AppData·공용·다운로드 폴더가 검사 예외로 등록됐다. 정상 업무로는 거의 없고, 악성코드를 마음대로
+  실행하려는 공격자의 전형적인 설정이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  service: windefend
+detection:
+  selection:
+    EventID: 5007
+    New Value|re: (?i)\\Exclusions\\Paths\\([a-z]:\\?\s*=|.*\\(Temp|AppData|Users\\Public|Downloads|ProgramData|PerfLogs)(\\[^\\=]*)?\s*=)
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

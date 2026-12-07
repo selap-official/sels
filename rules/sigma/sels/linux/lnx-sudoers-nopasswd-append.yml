@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령줄로 sudoers 에 NOPASSWD 권한 추가
+id: e4aeb009-c380-5a2b-881a-0e7df5e9986b
+status: experimental
+description: 셸 명령으로 sudoers 에 비밀번호 없는(NOPASSWD) root 권한 줄을 넣었다. 언제든 root 가 되도록 문을
+  열어 두는 백도어다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1548.003
+- attack.persistence
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: NOPASSWD
+  sel_f:
+    CommandLine|contains:
+    - /etc/sudoers
+    - sudoers.d
+  condition: sel and sel_f
+falsepositives:
+- 관리자의 자동화 계정 설정
+level: high
+license: SelS 자체 작성 규칙

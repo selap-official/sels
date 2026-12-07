@@ -1,0 +1,48 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 오피스 문서가 우회 실행 도구(msbuild·installutil·cmstp 등) 실행
+id: eef96ce6-824d-5241-8270-332a02ca3c74
+status: experimental
+description: 오피스 프로그램이 msbuild·installutil·regasm·cmstp·forfiles·msiexec·wmic 같은 대리
+  실행 도구를 실행했다. 악성 매크로가 탐지를 피해 코드를 실행하려는 시도다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1204.002
+- attack.t1218
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \WINWORD.EXE
+    - \EXCEL.EXE
+    - \POWERPNT.EXE
+    - \MSACCESS.EXE
+    - \MSPUB.EXE
+    - \VISIO.EXE
+    - \WORDPAD.EXE
+    - \EQNEDT32.EXE
+  sel_child:
+    Image|endswith:
+    - \msbuild.exe
+    - \installutil.exe
+    - \regasm.exe
+    - \regsvcs.exe
+    - \cmstp.exe
+    - \forfiles.exe
+    - \pcalua.exe
+    - \hh.exe
+    - \odbcconf.exe
+    - \msiexec.exe
+    - \wmic.exe
+    - \msdt.exe
+    - \control.exe
+    - \scriptrunner.exe
+    - \schtasks.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

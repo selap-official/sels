@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: svchost 서비스 DLL(ServiceDll)이 시스템 폴더 밖을 가리킴
+id: 65f37d40-18b8-51fb-9bba-2d51b737b4c0
+status: experimental
+description: svchost 로 실행되는 서비스의 DLL 경로가 System32 나 Program Files 가 아닌 곳으로 바뀌었다. 정상
+  서비스를 가로채 악성 DLL 을 시스템 권한으로 실행시키는 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1543.003
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \CurrentControlSet\Services\
+    TargetObject|endswith: \Parameters\ServiceDll
+  filter_sys:
+    Details|startswith:
+    - C:\Windows\System32\
+    - C:\Windows\SysWOW64\
+    - '%SystemRoot%\System32\'
+    - '%systemroot%\system32\'
+    - '%windir%\system32\'
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

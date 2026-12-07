@@ -1,0 +1,50 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 문서보안(DRM) 에이전트를 강제 종료·중지하려 함
+id: f9f2955a-6501-5081-9bfd-9f1b3ac53e64
+status: experimental
+description: taskkill·sc·net 으로 국내 기업이 많이 쓰는 문서보안(DRM) 제품(파수 Fasoo, 소프트캠프 SoftCamp,
+  마크애니 MarkAny) 에이전트를 끄려 했다. 암호화된 사내 문서를 풀어 빼돌리려는 내부 유출 정황일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- sels.korea
+- attack.t1562.001
+- attack.exfiltration
+- attack.t1048
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \taskkill.exe
+    - \sc.exe
+    - \net.exe
+    - \net1.exe
+  - OriginalFileName:
+    - taskkill.exe
+    - sc.exe
+    - net.exe
+    - net1.exe
+  sel_verb:
+    CommandLine|contains:
+    - /im
+    - /IM
+    - ' stop '
+    - ' delete '
+    - disabled
+    - /pid
+    - /PID
+  sel_name:
+    CommandLine|contains:
+    - Fasoo
+    - SoftCamp
+    - Softcamp
+    - MarkAny
+    - Markany
+  condition: all of sel_*
+falsepositives:
+- DRM 에이전트 업데이트·재설치 중 IT 담당자
+level: medium
+license: SelS 자체 작성 규칙

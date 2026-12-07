@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: '{{config}}, {{request.application}} 등 템플릿 내부 객체 조회'
+id: 0462c4ef-c53b-5115-8a3e-09d2d8497b51
+status: experimental
+description: Jinja2/Flask 템플릿에서 config, request, lipsum, self 같은 내부 객체에 접근해 비밀키를 보거나
+  코드 실행으로 이어 가려는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)\{\{\s*(config|self|request|lipsum|cycler|joiner|namespace|url_for|get_flashed_messages|range)\s*(\.|\[|\|attr|\(\s*\)\s*\.)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

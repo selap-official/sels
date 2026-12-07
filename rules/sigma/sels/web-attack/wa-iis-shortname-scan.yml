@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: IIS 8.3 짧은 파일 이름(~1) 추측 스캔
+id: ae648bb0-72ec-5155-b5a4-ad6ec331e3cf
+status: experimental
+description: /*~1*/ 이나 ABCDEF~1.ASP 처럼 ~1 을 넣어 IIS 가 숨겨진 파일·폴더 이름의 앞 6글자를 알려 주는지 확인하는
+  스캔.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)(\*|/[\w$-]{6})~[1-9][\w*?.]*(/|$)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

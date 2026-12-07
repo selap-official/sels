@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: TeamCity 사용자 토큰 RPC2 생성 요청 (CVE-2023-42793 대상)
+id: a2019bb0-fcd1-5307-beb0-5e1a77a9a0c1
+status: experimental
+description: JetBrains TeamCity 의 /app/rest/users/.../tokens/RPC2 는 인증 우회로 관리자 토큰을
+  만드는 CVE-2023-42793 공격 경로다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2023-42793
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /app/rest/users/
+    cs-uri-stem|endswith: /tokens/RPC2
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

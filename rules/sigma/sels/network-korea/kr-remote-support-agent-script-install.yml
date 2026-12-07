@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 국산 원격지원 프로그램(RemoteView·RemoteCall·이지헬프)이 스크립트로 실행됨
+id: f8ee7a8e-2413-5f3f-80c1-00482d0dce34
+status: experimental
+description: 알서포트(RSUPPORT) RemoteView·RemoteCall 이나 이지헬프(ezHelp) 같은 국산 원격지원 프로그램이
+  cmd·PowerShell·스크립트에서 실행됐다. 사용자가 직접 여는 정상 원격지원과 달리, 몰래 원격 접속 통로를 만드는 정황일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.command_and_control
+- attack.t1219
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+  sel_img:
+    Image|contains:
+    - \RSUPPORT\
+    - RemoteView
+    - RemoteCall
+    - ezHelp
+    - EzHelp
+  condition: all of sel_*
+falsepositives:
+- IT 담당자의 원격지원 에이전트 배포 스크립트
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 외부 터널링 서비스 주소 조회 (ngrok, trycloudflare 등)
+id: 797826d1-1ee1-5f41-8cb0-8fa3646df8fe
+status: experimental
+description: 내부 PC 를 인터넷에 몰래 노출시키거나 방화벽을 우회하는 터널 서비스 도메인을 조회했다. 공격자의 원격 접속 통로로 자주
+  악용된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1572
+- attack.t1090
+logsource:
+  product: windows
+  service: dns-client
+detection:
+  selection:
+    EventID: 3008
+    QueryName|endswith:
+    - .ngrok.io
+    - .ngrok-free.app
+    - .ngrok.app
+    - .trycloudflare.com
+    - .loca.lt
+    - .serveo.net
+    - .localhost.run
+    - .portmap.io
+    - .bore.pub
+  condition: selection
+falsepositives:
+- 개발자의 테스트용 터널 사용
+level: medium
+license: SelS 자체 작성 규칙

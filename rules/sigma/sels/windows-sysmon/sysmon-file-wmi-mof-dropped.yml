@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: WMI 자동 등록 폴더(wbem\MOF)에 MOF 파일 생성
+id: ec2fef10-bfa2-5d98-8f46-3cb12cc36b27
+status: experimental
+description: 이 폴더에 놓인 MOF 파일은 WMI 가 자동으로 컴파일해 이벤트 구독(지속성)을 만들 수 있다. 오래된 웜·APT 가 쓴
+  지속성 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.persistence
+- attack.t1546.003
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel:
+    TargetFilename|contains: \wbem\MOF\
+    TargetFilename|endswith: .mof
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

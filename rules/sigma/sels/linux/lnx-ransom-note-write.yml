@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 랜섬웨어 협박 안내문 파일 생성
+id: 194df9e3-af45-5c78-a41e-d5169c41a3c8
+status: experimental
+description: HOW_TO_DECRYPT, README_FOR_DECRYPT 처럼 랜섬웨어 협박 안내문에 흔한 이름의 파일이 생겼다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1486
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+    TargetFilename|contains:
+    - how_to_decrypt
+    - how-to-decrypt
+    - readme_for_decrypt
+    - decrypt_instructions
+    - restore_my_files
+    - recover_files
+    - how_to_recover
+    - _readme_decrypt
+    - readme-warning
+    - '!!!read_me'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

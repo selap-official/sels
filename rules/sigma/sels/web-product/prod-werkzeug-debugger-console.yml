@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Flask/Werkzeug 디버거 콘솔 요청
+id: bbdc946a-cd06-5555-b9c9-980695206d57
+status: experimental
+description: Werkzeug 디버거의 /console 과 __debugger__ 매개변수는 서버에서 파이썬 코드를 실행하는 개발용 기능이다.
+  운영 서버에서 열리면 서버를 장악당한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.006
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel_console:
+    cs-uri-stem: /console
+  sel_param:
+    cs-uri-query|contains: __debugger__
+  condition: 1 of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

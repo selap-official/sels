@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 암호화폐 채굴 풀 주소 조회
+id: 6ae7af5b-ff4d-54b3-b0db-0a6a832f493c
+status: experimental
+description: 모네로 등 암호화폐 채굴 서버 주소를 조회했다. 회사 PC 자원을 몰래 쓰는 채굴 악성코드에 감염됐을 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1496
+- attack.impact
+logsource:
+  product: windows
+  service: dns-client
+detection:
+  selection:
+    EventID: 3008
+    QueryName|contains:
+    - xmrpool
+    - supportxmr.com
+    - moneroocean.stream
+    - nanopool.org
+    - minexmr.com
+    - hashvault.pro
+    - 2miners.com
+    - f2pool.com
+    - c3pool.com
+    - herominers.com
+    - minergate.com
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

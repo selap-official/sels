@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: rundll32·regsvr32·mshta 등 시스템 도구로 실행되는 서비스 설치
+id: 91b93517-494b-50ec-96cc-8710a5da13ec
+status: experimental
+description: 서비스가 별도 프로그램 없이 Windows 기본 도구(rundll32, mshta 등)를 통해 실행되도록 등록됐다. 악성 DLL·스크립트를
+  숨겨 실행하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1543.003
+- attack.t1218
+- attack.defense_evasion
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    EventID: 7045
+    ImagePath|contains:
+    - rundll32
+    - regsvr32
+    - mshta
+    - wscript
+    - cscript
+    - certutil
+    - bitsadmin
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

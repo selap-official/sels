@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: bitsadmin 이 IP 주소로 된 웹 주소에서 파일 받기
+id: cee38232-f233-50f6-949e-11eb0b4857c2
+status: experimental
+description: bitsadmin 명령에 도메인이 아닌 숫자 IP 주소 URL 이 들어 있다. 정상 업데이트는 도메인을 쓰므로 공격 서버일
+  가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \bitsadmin.exe
+  - OriginalFileName: bitsadmin.exe
+  sel_ip:
+    CommandLine|re: (?i)https?://\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

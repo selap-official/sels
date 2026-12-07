@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: information_schema 로 DB 구조를 조회하는 SQL 인젝션
+id: c196b718-e521-5fea-95dd-20017e30500b
+status: experimental
+description: MySQL/PostgreSQL/MSSQL 의 information_schema 표를 조회해 어떤 테이블·컬럼이 있는지 알아내는
+  행위. 본격적인 데이터 탈취 직전 단계다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)information_schema\s*\.\s*(tables|columns|schemata|processlist|user_privileges|routines)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

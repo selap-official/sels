@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: MongoDB 데이터베이스 삭제
+id: 78ee5649-b3c0-53dd-8243-125befbcbdc3
+status: experimental
+description: MongoDB 데이터베이스가 통째로 삭제됐다. 랜섬 협박범이 DB 를 지운 뒤 몸값을 요구하는 공격에서 흔하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1485
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - mongod
+    - mongodb
+    message|contains: dropDatabase
+  condition: sel
+falsepositives:
+- 개발 환경의 시험 DB 정리
+level: medium
+license: SelS 자체 작성 규칙

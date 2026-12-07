@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: AnyDesk 를 사용자 모르게 자동 설치
+id: dd7e57b9-d533-5e09-be38-953d73efd423
+status: experimental
+description: AnyDesk 를 --install 과 --silent 로 설치했다. 원격 제어 프로그램을 몰래 깔아 공격자가 언제든 화면으로
+  들어오려는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1219
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith: \anydesk.exe
+  sel_cmd:
+    CommandLine|contains|all:
+    - --install
+    - --silent
+  condition: all of sel*
+falsepositives:
+- IT 업체의 원격 지원 프로그램 일괄 배포
+level: high
+license: SelS 자체 작성 규칙

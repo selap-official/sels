@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: TRACE/TRACK 메서드 요청 (교차 사이트 추적 탐색)
+id: cfd8dfb8-5dbe-54c3-aa90-e879dcea6186
+status: experimental
+description: TRACE/TRACK 는 받은 요청을 그대로 되돌려 주는 진단용 메서드다. 쿠키·인증 헤더 노출(XST)을 노리거나 서버 설정을
+  떠보는 스캐너가 주로 보낸다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.reconnaissance
+- attack.t1595.002
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-method:
+    - TRACE
+    - TRACK
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

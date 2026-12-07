@@ -1,0 +1,40 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: DB 덤프를 바로 네트워크로 전송
+id: cca42aa0-eaba-513a-94e6-ad98b4510049
+status: experimental
+description: mysqldump·pg_dump·mongodump 결과를 파일로 저장하지 않고 curl·nc·socat 으로 바로 보냈다.
+  데이터베이스 유출이다. (ssh 로 백업 서버에 보내는 경우는 제외)
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.exfiltration
+- attack.t1048
+- attack.t1005
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - mysqldump
+    - pg_dump
+    - pg_dumpall
+    - mongodump
+    - mariadb-dump
+  sel_n:
+    CommandLine|contains:
+    - '| curl'
+    - '|curl'
+    - '| nc '
+    - '|nc '
+    - '| ncat'
+    - '|ncat'
+    - '| socat'
+    - '|socat'
+    - /dev/tcp/
+    - '| openssl s_client'
+  condition: sel and sel_n
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

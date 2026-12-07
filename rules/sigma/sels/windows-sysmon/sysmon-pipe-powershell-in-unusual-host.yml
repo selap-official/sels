@@ -1,0 +1,40 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 이 아닌 프로세스가 PowerShell 호스트 파이프(PSHost) 생성
+id: 5024c004-6487-54bf-bee8-283eb8c8e51d
+status: experimental
+description: PowerShell 엔진은 실행될 때 'PSHost.…' 파이프를 만든다. powershell.exe 가 아닌 프로세스가 이
+  파이프를 만들었다면 다른 프로세스 안에서 몰래 PowerShell 을 실행 중이라는 뜻이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.execution
+- attack.t1059.001
+logsource:
+  product: windows
+  category: pipe_created
+detection:
+  sel:
+    PipeName|startswith: \PSHost.
+  filter_ps:
+    Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+    - \powershell_ise.exe
+    - \wsmprovhost.exe
+    - \sdiagnhost.exe
+    - \ServerManager.exe
+    - \WmiPrvSE.exe
+    - \svchost.exe
+    - \mmc.exe
+    - \Code.exe
+    - \devenv.exe
+  filter_pf:
+    Image|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  condition: sel and not 1 of filter_*
+falsepositives:
+- PowerShell 을 내장한 관리 도구
+level: medium
+license: SelS 자체 작성 규칙

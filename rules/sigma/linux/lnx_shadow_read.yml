@@ -1,0 +1,23 @@
+title: 비밀번호 해시 파일(/etc/shadow) 열람/복사
+id: b18eee9c-7e47-4a9a-a02c-de9e3076d08c
+status: experimental
+description: /etc/shadow 를 cat/cp/tar 등으로 읽거나 복사. 오프라인 비밀번호 크래킹 준비 행위.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.credential-access
+- attack.t1003.008
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_file:
+    CommandLine|contains:
+    - /etc/shadow
+    - /etc/gshadow
+  selection_tool:
+    CommandLine|re: \b(cat|less|more|head|tail|cp|scp|tar|base64|xxd|strings|unshadow|john)\b
+  condition: all of selection_*
+falsepositives:
+- 알려진 오탐 없음
+level: high

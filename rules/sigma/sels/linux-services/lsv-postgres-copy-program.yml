@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PostgreSQL 로 운영체제 명령 실행 (COPY ... PROGRAM)
+id: 415a0e4e-152c-53f5-aaf6-b468a7a2d5df
+status: experimental
+description: PostgreSQL 의 COPY ... PROGRAM 기능으로 서버 명령이 실행됐다. DB 관리자 권한을 얻은 공격자가 서버를
+  장악할 때 쓰는 대표 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.004
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - postgres
+    - postgresql
+    message|contains: 'COPY '
+    message|re: (?i)\bCOPY\b.*\b(?:FROM|TO)\s+PROGRAM\b
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

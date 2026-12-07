@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 계정의 SID 기록에 관리자 그룹 SID 추가
+id: 27acffc8-d7e9-5715-a270-a1c25da5ef99
+status: experimental
+description: 계정에 Domain Admins·Enterprise Admins 같은 관리자 SID 가 SID 기록으로 붙었다. 그룹 가입
+  없이 관리자 권한을 얻는 은밀한 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1134.005
+- attack.privilege_escalation
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4765
+    SidList|re: -(500|512|516|518|519|520)(\}|\s|$)|S-1-5-32-544
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

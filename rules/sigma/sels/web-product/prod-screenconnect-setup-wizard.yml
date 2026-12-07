@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ConnectWise ScreenConnect 설치 마법사 요청 (CVE-2024-1709 대상)
+id: c5af7daf-1ad8-5fee-9944-f6b960151725
+status: experimental
+description: 원격지원 도구 ScreenConnect 의 SetupWizard.aspx 는 설치 때만 쓰인다. 설치 뒤 요청되면 관리자 계정을
+  새로 만드는 CVE-2024-1709 공격이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2024-1709
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|contains: /SetupWizard.aspx
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

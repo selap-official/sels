@@ -1,0 +1,50 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 문서·스크립트·웹 서버 프로그램이 강제 재부팅·종료 명령 실행
+id: 3816e1f5-5b54-5a9a-bcc3-b016441e48b4
+status: experimental
+description: 문서·스크립트 실행기·웹 서버가 shutdown 을 실행했다. 랜섬웨어가 안전 모드 진입이나 피해 확정을 위해 재부팅시키는
+  모습일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1529
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \shutdown.exe
+  - OriginalFileName:
+    - shutdown.exe
+  sel_parent:
+    ParentImage|endswith:
+    - \winword.exe
+    - \excel.exe
+    - \powerpnt.exe
+    - \outlook.exe
+    - \msaccess.exe
+    - \mspub.exe
+    - \onenote.exe
+    - \visio.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \w3wp.exe
+    - \httpd.exe
+    - \nginx.exe
+    - \php-cgi.exe
+    - \php.exe
+    - \tomcat8.exe
+    - \tomcat9.exe
+    - \tomcat10.exe
+    - \UMWorkerProcess.exe
+    - \sqlservr.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

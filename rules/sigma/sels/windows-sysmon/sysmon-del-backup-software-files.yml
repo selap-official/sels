@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 백업 소프트웨어 파일(.vbk·.vib·.bkf 등) 삭제
+id: 86d20204-c0d9-5f1b-86ee-651dff8027cc
+status: experimental
+description: Veeam·Windows 백업 등 백업 파일 확장자를 가진 파일이 백업 프로그램이 아닌 프로세스에 의해 지워졌다. 랜섬웨어의
+  복구 방해 행동일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.impact
+- attack.t1490
+logsource:
+  product: windows
+  category: file_delete
+detection:
+  sel:
+    TargetFilename|endswith:
+    - .vbk
+    - .vib
+    - .vrb
+    - .vbm
+    - .bkf
+    - .tib
+    - .tibx
+    - .bak2
+    - .backupdb
+  filter_pf:
+    Image|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: vssadmin 으로 섀도 복사본 저장 공간을 아주 작게 줄이기
+id: 483948d0-80cf-5725-87c4-4e05309cfae8
+status: experimental
+description: resize shadowstorage 로 복원 지점 저장 공간을 줄여 기존 복원 지점이 자동 삭제되게 했다. delete 명령을
+  피하는 랜섬웨어 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.impact
+- attack.t1490
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \vssadmin.exe
+  - OriginalFileName:
+    - VSSADMIN.EXE
+  sel_cmd:
+    CommandLine|contains|all:
+    - resize
+    - shadowstorage
+    - maxsize=
+  filter_big:
+    CommandLine|contains:
+    - maxsize=unbounded
+    - gb
+    - '%'
+  condition: all of sel_* and not filter_big
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

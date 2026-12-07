@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 도메인 계정 데이터베이스(ntds.dit) 사본 생성
+id: 4d031bc1-b140-563f-8652-5e511cd4304a
+status: experimental
+description: 도메인 모든 계정의 비밀번호 해시가 담긴 ntds.dit 가 원래 위치(C:\Windows\NTDS) 밖에 복사됐다. 도메인
+  전체 자격 증명 탈취를 의미하는 매우 위험한 신호이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.credential_access
+- attack.t1003.003
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel:
+    TargetFilename|endswith: \ntds.dit
+  filter_ntds:
+    TargetFilename|startswith:
+    - C:\Windows\NTDS\
+    - C:\Windows\System32\ntds.dit
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

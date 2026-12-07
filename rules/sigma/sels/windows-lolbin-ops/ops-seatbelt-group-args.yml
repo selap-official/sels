@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Seatbelt 정보 수집 도구 옵션 사용
+id: 01d55fc2-cb4c-5e70-a8f5-14bf9381e0a1
+status: experimental
+description: 공격용 점검 도구 Seatbelt 의 -group=all 같은 옵션이 보였다. PC의 보안 설정·저장된 자격증명·브라우저 기록
+  등을 한꺼번에 수집한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1082
+- attack.t1518.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - -group=all
+    - -group=user
+    - -group=system
+    - -group=remote
+    - -group=misc
+    - -group=chromium
+    - -group=slack
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

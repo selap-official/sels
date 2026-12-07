@@ -1,0 +1,25 @@
+title: Exchange ProxyShell/ProxyLogon 경로 악용 시도
+id: cd35273e-75ec-4fda-a325-4f7f474d4bce
+status: experimental
+description: autodiscover.json 과 '@' 또는 PowerShell 백엔드 경로를 섞은 Exchange 서버 공격 요청.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.initial-access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection_auto:
+    c-uri|contains: /autodiscover/autodiscover.json
+  selection_abuse:
+    c-uri|contains:
+    - /powershell
+    - /mapi/nspi
+    - /EWS/
+    - '@'
+    - X-Rps-CAT
+  condition: all of selection_*
+falsepositives:
+- 알려진 오탐 없음
+level: high

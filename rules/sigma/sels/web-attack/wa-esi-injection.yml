@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ESI 태그(<esi:include) 주입
+id: db696cda-1742-5c82-aec9-763a4733dc24
+status: experimental
+description: 캐시 서버가 처리하는 ESI 태그를 입력값에 넣어 내부 페이지를 끌어오거나 쿠키를 빼내려는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1189
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)<\s*esi\s*:\s*(include|vars|debug|inline|choose)\b
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

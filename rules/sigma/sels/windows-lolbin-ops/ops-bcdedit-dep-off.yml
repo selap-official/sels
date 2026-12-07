@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: bcdedit 로 데이터 실행 방지(DEP) 끄기
+id: 7efbde9d-bd9f-5c1a-8620-eff9be5e7e9f
+status: experimental
+description: bcdedit /set nx AlwaysOff 로 메모리 보호 기능을 껐다. 메모리 취약점 공격이 쉬워진다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \bcdedit.exe
+  - OriginalFileName:
+    - bcdedit.exe
+  sel_cmd:
+    CommandLine|re|i: \bnx\s+alwaysoff\b
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

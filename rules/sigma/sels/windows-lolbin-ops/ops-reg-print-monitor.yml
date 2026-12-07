@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: reg 명령으로 인쇄 모니터 DLL 등록
+id: a5143438-86a6-5448-a6fe-006d76ddb59a
+status: experimental
+description: Print\Monitors 아래에 DLL 을 등록했다. 인쇄 스풀러가 시작될 때 SYSTEM 권한으로 DLL 이 실행되는 지속
+  실행 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.010
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \reg.exe
+  - OriginalFileName:
+    - reg.exe
+  sel_op:
+    CommandLine|contains: ' add '
+  sel_key:
+    CommandLine|contains: \control\print\monitors\
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,54 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 administrator·admin 등 관리자 이름으로 로그인 실패
+id: faff881f-b749-58f3-bf04-938729b1c6e7
+status: experimental
+description: 외부 인터넷 주소에서 흔한 관리자 계정 이름으로 로그인하다 실패했다. 인터넷에 노출된 RDP·SMB 에 대한 무작위 암호 대입
+  공격이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1110.001
+- attack.credential_access
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4625
+    TargetUserName:
+    - administrator
+    - admin
+    - 관리자
+    - root
+    - user
+    - test
+    - guest
+    - sa
+    - scanner
+    - backup
+    IpAddress|cidr:
+    - 0.0.0.0/0
+    - ::/0
+  filter_private:
+    IpAddress|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - ::1/128
+    - fe80::/10
+    - fc00::/7
+    - ::ffff:10.0.0.0/104
+    - ::ffff:172.16.0.0/108
+    - ::ffff:192.168.0.0/112
+    - ::ffff:127.0.0.0/104
+    - ::ffff:169.254.0.0/112
+    - ::ffff:100.64.0.0/106
+  condition: selection and not filter_private
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

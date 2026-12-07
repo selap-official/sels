@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 Windows PC 의 SSH(22) 포트 접속이 허용됨
+id: 34d33799-7b44-5e69-8d08-82e59d2c3100
+status: experimental
+description: Windows 방화벽 로그에서 외부 주소의 SSH 접속이 허용됐다. Windows 에 OpenSSH 서버를 켜 둔 경우가 드물고,
+  공격자가 몰래 설치한 원격 접속 통로일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1133
+- attack.lateral_movement
+- attack.t1021.004
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port: 22
+  win_log:
+    message|startswith: 'ALLOW '
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  condition: sel and win_log and not src_internal
+falsepositives:
+- 관리 목적으로 Windows OpenSSH 서버를 인터넷에 연 경우
+level: medium
+license: SelS 자체 작성 규칙

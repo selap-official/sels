@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 프로그램 메모리 오류(segfault)가 짧은 시간에 반복
+id: 75b37ec3-6e07-55eb-94b5-8fea8167b07b
+status: experimental
+description: 여러 프로그램이 짧은 시간에 메모리 오류로 계속 죽었다. 메모리 보호를 뚫기 위해 공격 코드를 수없이 반복 실행할 때 나타난다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1068
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: kernel
+    message|contains: segfault at
+  timeframe: 5m
+  condition: sel | count() by hostname > 20
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

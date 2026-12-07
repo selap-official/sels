@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: DB 명령줄 도구로 주민등록번호 칼럼을 조회함
+id: 1de18f0e-458f-55de-87e1-bb599626877d
+status: experimental
+description: sqlcmd·mysql·psql·sqlplus 명령줄에서 주민번호(jumin·주민·resident) 칼럼을 SELECT 했다.
+  주민등록번호 대량 조회는 개인정보 유출 사고와 직결된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.collection
+- attack.t1005
+- attack.t1213
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith:
+    - \sqlcmd.exe
+    - \osql.exe
+    - \mysql.exe
+    - \psql.exe
+    - \sqlplus.exe
+    - \mariadb.exe
+  sel_sql:
+    CommandLine|contains: select
+  sel_col:
+    CommandLine|contains:
+    - jumin
+    - 주민
+    - resident
+  condition: all of sel_*
+falsepositives:
+- 개인정보 파기·암호화 점검 작업
+level: high
+license: SelS 자체 작성 규칙

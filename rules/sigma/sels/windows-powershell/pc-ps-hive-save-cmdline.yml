@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령줄에서 SAM/SECURITY 하이브 저장
+id: 2158d2e4-ceba-55f8-a2d3-06725180dcb4
+status: experimental
+description: powershell 명령줄로 reg save HKLM\SAM 등을 실행해 로컬 계정 해시가 든 레지스트리를 파일로 빼내는 행위.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.credential_access
+- attack.t1003.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel:
+    CommandLine|re: (?i)reg(\.exe)?\s+save\s+(hklm|hkey_local_machine)\\(sam|security)\b
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

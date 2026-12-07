@@ -1,0 +1,24 @@
+title: Shellshock(Bash 환경변수) 공격 시도
+id: 4125be77-6d85-4313-8fcc-50a74a0f4296
+status: experimental
+description: User-Agent 나 URL 에 '() {' 함수 정의 패턴을 넣는 Bash 원격 코드 실행(CVE-2014-6271) 시도.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.initial-access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection_ua:
+    c-useragent|contains:
+    - () {
+    - (){
+  selection_uri:
+    c-uri|contains:
+    - () { :;
+    - (){:;}
+  condition: 1 of selection_*
+falsepositives:
+- 알려진 오탐 없음
+level: critical

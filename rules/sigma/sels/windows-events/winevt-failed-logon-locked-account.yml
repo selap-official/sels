@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 잠긴 계정으로 계속 로그인 시도
+id: 2de7b3a3-1add-59c6-a3d0-b0091f44bd88
+status: experimental
+description: 이미 잠금 처리된 계정으로 로그인 시도가 이어지고 있다. 암호 무작위 대입이 계속되고 있다는 뜻일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1110.001
+- attack.credential_access
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4625
+  sel_code:
+  - SubStatus: '0xc0000234'
+  - Status: '0xc0000234'
+  condition: selection and sel_code
+falsepositives:
+- 잠긴 뒤에도 옛 암호로 재시도하는 휴대폰 메일 앱
+level: low
+license: SelS 자체 작성 규칙

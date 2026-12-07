@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 기본 Administrator 계정 활성화
+id: dfd1c5c9-11e9-5e42-9c24-6e1ca2b653ca
+status: experimental
+description: 보통 꺼 두는 기본 관리자(Administrator, RID 500) 계정이 켜졌다. 이 계정은 잠금 정책이 약해 공격자가
+  자주 노린다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1078.001
+- attack.privilege_escalation
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4722
+    TargetSid|endswith: '-500'
+  condition: selection
+falsepositives:
+- PC 설치·복구 작업 중 IT 담당자가 켜는 경우
+level: medium
+license: SelS 자체 작성 규칙

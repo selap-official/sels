@@ -1,0 +1,45 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷(공인 IP)에서 원격 데스크톱 로그인 성공
+id: aa61d911-8455-5d83-8683-be39322aa7f4
+status: experimental
+description: 사내망이 아닌 인터넷 주소에서 원격 데스크톱(RDP)으로 로그인에 성공했다. RDP 를 인터넷에 열어 두면 랜섬웨어 조직의
+  대표적인 침입 경로가 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1133
+- attack.t1021.001
+- attack.lateral_movement
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4624
+    LogonType: '10'
+    IpAddress|cidr:
+    - 0.0.0.0/0
+    - ::/0
+  filter_private:
+    IpAddress|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - ::1/128
+    - fe80::/10
+    - fc00::/7
+    - ::ffff:10.0.0.0/104
+    - ::ffff:172.16.0.0/108
+    - ::ffff:192.168.0.0/112
+    - ::ffff:127.0.0.0/104
+    - ::ffff:169.254.0.0/112
+    - ::ffff:100.64.0.0/106
+  condition: selection and not filter_private
+falsepositives:
+- VPN 없이 외부에서 RDP 를 쓰도록 허용한 환경
+level: medium
+license: SelS 자체 작성 규칙

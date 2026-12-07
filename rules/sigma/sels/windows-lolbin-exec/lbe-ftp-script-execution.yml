@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ftp.exe 를 스크립트 파일(-s:)로 실행
+id: b7bcace1-dbff-54fd-97ad-eec96826cb13
+status: experimental
+description: 내장 ftp 클라이언트를 명령 파일과 함께 자동 실행한다. 공격자가 파일을 받거나, ftp 안의 ! 명령으로 다른 프로그램을
+  몰래 실행하는 데 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+- attack.defense_evasion
+- attack.t1202
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \ftp.exe
+  - OriginalFileName: ftp.exe
+  sel_cmd:
+    CommandLine|contains|windash: '-s:'
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

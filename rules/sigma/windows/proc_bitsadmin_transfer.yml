@@ -1,0 +1,26 @@
+title: bitsadmin 으로 파일 다운로드
+id: 3841741e-5cc8-48e4-b0d2-c128ff0d8573
+status: experimental
+description: BITS 작업(bitsadmin /transfer 등)을 이용해 파일을 내려받는 LOLBin 기법.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.defense-evasion
+- attack.persistence
+- attack.t1197
+- attack.t1105
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith: \bitsadmin.exe
+  selection_cli:
+    CommandLine|windash|contains:
+    - -transfer
+    - -addfile
+    - -SetNotifyCmdLine
+  condition: all of selection_*
+falsepositives:
+- 오래된 소프트웨어 업데이트 도구
+level: medium

@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자·임시 폴더의 프로그램에 대한 방화벽 허용 규칙 추가
+id: bafde43a-0bf4-5498-a2da-9aa5f561cd17
+status: experimental
+description: Windows 방화벽에 Temp·AppData·공용 폴더의 프로그램을 위한 규칙이 추가됐다. 악성코드가 외부와 통신하거나 원격
+  접속을 받으려고 스스로 규칙을 만든 것일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1562.004
+- attack.defense_evasion
+logsource:
+  product: windows
+  service: firewall-as
+detection:
+  selection:
+    EventID:
+    - 2004
+    - 2097
+    ApplicationPath|contains:
+    - \AppData\Local\Temp\
+    - \Windows\Temp\
+    - \Users\Public\
+    - \PerfLogs\
+    - \Downloads\
+    - \AppData\Roaming\
+  filter_known:
+    ApplicationPath|contains:
+    - \AppData\Roaming\Zoom\
+    - \AppData\Local\Microsoft\Teams\
+    - \AppData\Roaming\Spotify\
+  condition: selection and not filter_known
+falsepositives:
+- 사용자 폴더에 설치되는 메신저·화상회의 프로그램
+level: medium
+license: SelS 자체 작성 규칙

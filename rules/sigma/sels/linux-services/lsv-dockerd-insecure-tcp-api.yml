@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Docker 원격 제어 포트가 암호화·인증 없이 열림
+id: 27a00af3-3cd4-52f2-81ea-377c3c674ec2
+status: experimental
+description: Docker 가 인증서 확인 없이 네트워크에서 명령을 받도록 켜졌다고 경고했다. 이 포트로 누구나 서버 root 권한을 얻을
+  수 있어 채굴·침입에 자주 악용된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1133
+- attack.t1610
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - dockerd
+    - docker
+    message|contains:
+    - without --tlsverify is insecure
+    - API is accessible on http://
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

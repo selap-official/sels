@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 공용·PerfLogs·휴지통 폴더의 DLL 로드
+id: 92a6fe25-3a83-5771-8ac4-78f9ce0ab1d5
+status: experimental
+description: C:\Users\Public, C:\PerfLogs, 휴지통 폴더에 있는 DLL 이 프로그램에 로드됐다. 공격자가 악성 DLL
+  을 숨겨 두고 실행하는 전형적인 위치이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1574
+- attack.t1218.011
+logsource:
+  product: windows
+  category: image_load
+detection:
+  sel:
+    ImageLoaded|contains:
+    - C:\Users\Public\
+    - C:\PerfLogs\
+    - \$Recycle.Bin\
+    - C:\Windows\Tasks\
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

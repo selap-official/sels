@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Defender 가 웹셸(Web Shell) 탐지
+id: b87b81b2-1c9a-5e99-a8de-6afe771597d0
+status: experimental
+description: 웹 서버에 몰래 올려 원격 명령을 실행하는 웹셸이 발견됐다. 홈페이지·그룹웨어 서버가 이미 침해됐다는 뜻이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1505.003
+- attack.persistence
+logsource:
+  product: windows
+  service: windefend
+detection:
+  selection:
+    EventID: 1116
+    Threat Name|contains:
+    - WebShell
+    - Chopper
+    - Webshel
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

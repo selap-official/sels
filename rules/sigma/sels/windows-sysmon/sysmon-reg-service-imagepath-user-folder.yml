@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 서비스 실행 파일 경로가 사용자·임시 폴더로 설정됨
+id: dfb316e9-1084-5bdf-bbdf-9e7d068a1381
+status: experimental
+description: Windows 서비스의 실행 파일(ImagePath)이 임시·공용·AppData 폴더를 가리킨다. 서비스는 시스템 권한으로
+  자동 실행되므로 공격자가 지속성과 권한 상승에 자주 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1543.003
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_key:
+    TargetObject|contains: \CurrentControlSet\Services\
+    TargetObject|endswith: \ImagePath
+  sel_val:
+    Details|contains:
+    - \AppData\Local\Temp\
+    - \Windows\Temp\
+    - \Users\Public\
+    - C:\PerfLogs\
+    - \AppData\Roaming\
+    - \Downloads\
+    - \$Recycle.Bin\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

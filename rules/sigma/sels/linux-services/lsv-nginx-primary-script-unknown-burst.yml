@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 없는 PHP 파일을 찾는 요청 급증 (Primary script unknown)
+id: 1847aa5e-3038-5fea-b8ad-0438acd3f7e8
+status: experimental
+description: 존재하지 않는 PHP 파일 요청이 짧은 시간에 많이 들어왔다. 관리자 페이지나 이미 심어진 웹셸을 찾아다니는 스캐너의 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.003
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - nginx
+    - httpd
+    - apache2
+    message|contains: Primary script unknown
+  timeframe: 5m
+  condition: sel | count() by hostname > 30
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

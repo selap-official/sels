@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Spring Boot actuator 로그 수준 변경 요청
+id: 715ea973-cc67-5010-8c19-373bb58b4f14
+status: experimental
+description: /actuator/loggers 에 POST 로 로그 수준을 바꾸는 요청이다. 공격자가 흔적을 줄이거나 민감 정보를 로그로
+  흘리려고 쓸 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|contains: /actuator/loggers
+  sel_method:
+    cs-method: POST
+  condition: sel and sel_method
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

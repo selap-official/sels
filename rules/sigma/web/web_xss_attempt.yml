@@ -1,0 +1,31 @@
+title: XSS(스크립트 삽입) 시도
+id: e667b390-b45d-4266-9e04-bf03c0b8d436
+status: experimental
+description: '요청 URL 에 스크립트 태그, 이벤트 핸들러, javascript: 프로토콜 등 XSS 페이로드가 포함됨.'
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.initial-access
+- attack.t1189
+logsource:
+  category: webserver
+detection:
+  selection:
+    c-uri|contains:
+    - <script
+    - 'javascript:'
+    - onerror=
+    - onload=
+    - onmouseover=
+    - onfocus=
+    - document.cookie
+    - <svg
+    - <iframe
+    - <img src=
+    - alert(
+    - prompt(
+    - String.fromCharCode(
+  condition: selection
+falsepositives:
+- HTML 을 다루는 정상 서비스 요청
+level: medium

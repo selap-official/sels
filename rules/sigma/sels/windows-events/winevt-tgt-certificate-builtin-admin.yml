@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인증서로 기본 관리자 계정의 Kerberos 티켓 발급
+id: 5fd4bf94-f33f-5dfc-9b97-5ca9c325e67f
+status: experimental
+description: 기본 Administrator 계정이 암호가 아닌 인증서로 로그인 티켓을 받았다. 인증서 서비스를 악용해 관리자 인증서를 위조·발급받은
+  뒤 쓰는 공격(ADCS 악용)에서 나타난다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1649
+- attack.credential_access
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4768
+    PreAuthType:
+    - '16'
+    - '17'
+    TargetSid|endswith: '-500'
+  condition: selection
+falsepositives:
+- 스마트카드로 관리자 계정을 쓰는 환경
+level: medium
+license: SelS 자체 작성 규칙

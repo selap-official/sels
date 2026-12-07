@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 백업 도구(restic) 저장소 열기 실패
+id: 436a0851-0bff-5744-b17a-48baabedd196
+status: experimental
+description: restic 이 백업 저장소를 열지 못했다(비밀번호 불일치·저장소 없음). 공격자가 백업 저장소를 지우거나 비밀번호를 바꿨을
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1490
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: restic
+    message|contains:
+    - 'Fatal: wrong password or no key found'
+    - 'Fatal: unable to open config file'
+    - 'Fatal: unable to open repository'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

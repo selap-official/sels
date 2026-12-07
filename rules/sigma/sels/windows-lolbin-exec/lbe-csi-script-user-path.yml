@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: C# 인터랙티브(csi/rcsi)로 임시 폴더의 스크립트 실행
+id: 49824bb3-53ea-5edf-8d18-969240d0aafe
+status: experimental
+description: Visual Studio 에 포함된 C# 스크립트 실행기 csi·rcsi 로 Temp·Public·Downloads 의 .csx
+  스크립트를 실행한다. 서명된 도구로 악성 코드를 실행하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1127
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith:
+    - \csi.exe
+    - \rcsi.exe
+  sel_path:
+    CommandLine|contains:
+    - \AppData\Local\Temp\
+    - \Users\Public\
+    - \Downloads\
+    - \PerfLogs\
+    - \Windows\Temp\
+    - '%TEMP%'
+    - '%PUBLIC%'
+    - \$Recycle.Bin\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스크립트·명령 도구가 프록시 자동 설정(PAC) 주소를 등록
+id: 1434b97e-2b04-5048-ba38-4fe4175d38ed
+status: experimental
+description: PowerShell·reg·스크립트 실행기가 프록시 자동 설정 주소(AutoConfigURL)를 등록했다. 피싱 악성코드가
+  웹 통신을 가로채기 위해 자주 쓰는 방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1090
+- attack.t1557
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_key:
+    TargetObject|contains: \Internet Settings\
+    TargetObject|endswith:
+    - \AutoConfigURL
+    - \ProxyServer
+  sel_img:
+    Image|endswith:
+    - \reg.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \cmd.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

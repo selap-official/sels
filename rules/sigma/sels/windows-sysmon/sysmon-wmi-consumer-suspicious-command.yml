@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: WMI 이벤트 소비자 명령에 PowerShell·다운로드·임시 폴더 실행이 포함됨
+id: da77981e-741e-5997-a87f-f0ebf233cab7
+status: experimental
+description: WMI 소비자가 실행할 명령에 PowerShell 인코딩 명령, mshta, 인터넷 주소, 임시·공용 폴더 실행 파일이 들어
+  있다. 이미 악성 지속성이 심어졌을 가능성이 매우 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.persistence
+- attack.t1546.003
+- attack.t1059.001
+logsource:
+  product: windows
+  category: wmi_event
+detection:
+  sel_evt:
+    EventID: 20
+  sel_cmd:
+    Destination|contains:
+    - powershell
+    - ' -enc'
+    - mshta
+    - http://
+    - https://
+    - rundll32
+    - regsvr32
+    - \AppData\
+    - \Users\Public\
+    - C:\PerfLogs\
+    - FromBase64String
+    - DownloadString
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

@@ -1,0 +1,19 @@
+title: Windows 계정 생성 (4720)
+id: f4de23d1-c88c-4573-9df5-1d33d9fcbfa6
+status: experimental
+description: 새 사용자 계정이 만들어짐. 예상하지 못한 계정 생성은 공격자의 지속성 확보일 수 있다.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.persistence
+- attack.t1136.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4720
+  condition: selection
+falsepositives:
+- 정상적인 계정 관리
+level: low

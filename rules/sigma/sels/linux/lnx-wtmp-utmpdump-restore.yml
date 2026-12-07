@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그인 기록(wtmp)을 utmpdump 로 고쳐 쓰기
+id: 0963e077-2dd6-50dd-9ecd-c1692d82988b
+status: experimental
+description: utmpdump -r 로 텍스트를 다시 로그인 기록 파일로 만들었다. last 명령에 보이는 접속 기록에서 특정 줄만 지우는
+  조작에 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: utmpdump
+  sel_r:
+    CommandLine|contains:
+    - ' -r'
+    - --reverse
+  condition: sel and sel_r
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

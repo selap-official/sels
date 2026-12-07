@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 원격 데스크톱 다중 접속 허용 또는 네트워크 수준 인증(NLA) 끄기
+id: 1d370960-54d3-5c9d-b258-add1132b29e0
+status: experimental
+description: 한 사용자의 동시 접속을 허용(fSingleSessionPerUser=0)하거나 접속 전 인증(NLA)을 꺼서 원격 접속을
+  쉽게 만들었다. 공격자가 사용자 몰래 원격 세션을 쓰려 할 때 나타난다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1021.001
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith:
+    - \Terminal Server\fSingleSessionPerUser
+    - \WinStations\RDP-Tcp\UserAuthentication
+    - \Terminal Services\UserAuthentication
+    Details: DWORD (0x00000000)
+  filter_ui:
+    Image|endswith:
+    - \SystemPropertiesRemote.exe
+    - \svchost.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

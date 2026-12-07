@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 데이터를 인코딩해 DNS 조회로 전송
+id: 477debae-0d42-56bb-a275-905fda1ca809
+status: experimental
+description: xxd·base32·base64 로 바꾼 데이터를 dig·nslookup·host 조회에 실어 보냈다. 방화벽을 우회하는 DNS
+  터널 방식 데이터 유출이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.exfiltration
+- attack.t1048.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - xxd -p
+    - base32
+    - base64
+    - od -A
+  sel_d:
+    CommandLine|contains:
+    - 'dig '
+    - 'nslookup '
+    - 'host '
+    - 'drill '
+  condition: sel and sel_d
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

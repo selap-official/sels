@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 무제한 위임이 설정된 컴퓨터·계정 검색
+id: f1dadba2-51b7-52f5-8bf2-96b6ffa4444a
+status: experimental
+description: userAccountControl 의 TRUSTED_FOR_DELEGATION(524288) 비트로 무제한 위임 대상을 찾는
+  행위. 도메인 관리자 티켓을 훔칠 수 있는 서버를 찾는 정찰이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.discovery
+- attack.t1087.002
+- attack.t1018
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)4\.803:=524288|trustedfordelegation\s+-eq\s+\$?true
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

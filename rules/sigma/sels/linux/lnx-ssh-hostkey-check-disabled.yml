@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 호스트 확인을 끈 SSH 자동 접속
+id: 53dfb1fe-f7bb-5305-8730-a584bf720c05
+status: experimental
+description: ssh 를 StrictHostKeyChecking=no 와 UserKnownHostsFile=/dev/null 로 실행해 처음
+  보는 서버도 확인 없이 접속하고 기록도 남기지 않았다. 침입자가 스크립트로 다른 서버에 옮겨 갈 때 흔히 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1021.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: StrictHostKeyChecking=no
+    Image|endswith:
+    - /ssh
+    - /scp
+    - /sftp
+    - /rsync
+  sel_k:
+    CommandLine|contains:
+    - UserKnownHostsFile=/dev/null
+    - BatchMode=yes
+    - LogLevel=quiet
+    - LogLevel=ERROR
+  filter:
+    CommandLine|contains:
+    - ControlPath=
+    - ansible
+  condition: sel and sel_k and not filter
+falsepositives:
+- 백업·배포 스크립트가 호스트 확인을 끄고 접속하는 경우
+level: medium
+license: SelS 자체 작성 규칙

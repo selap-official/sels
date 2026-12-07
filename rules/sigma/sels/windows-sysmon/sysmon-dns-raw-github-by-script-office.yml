@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Office·스크립트 실행기가 깃허브 원본 파일 주소 조회
+id: a58a7e01-da1a-5288-88e9-9ea8da4441fc
+status: experimental
+description: Office 프로그램이나 스크립트 실행기·PowerShell 이 raw.githubusercontent.com 등 코드 저장소
+  원본 주소를 조회했다. 공개 저장소에 올려 둔 악성 스크립트를 받아 오는 흔한 방식이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+- attack.t1102
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  sel_q:
+    QueryName:
+    - raw.githubusercontent.com
+    - gist.githubusercontent.com
+    - objects.githubusercontent.com
+    - bitbucket.org
+    - gitlab.com
+  sel_img:
+    Image|endswith:
+    - \winword.exe
+    - \excel.exe
+    - \powerpnt.exe
+    - \outlook.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \certutil.exe
+    - \bitsadmin.exe
+    - \powershell.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

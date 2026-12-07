@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 위험한 커널 권한을 준 컨테이너 실행 (SYS_ADMIN 등)
+id: ad32a932-c870-5ae2-9ff3-25f5b4c0a818
+status: experimental
+description: docker run 에 --cap-add=SYS_ADMIN / SYS_PTRACE / SYS_MODULE / ALL 을 줬다.
+  컨테이너 탈출에 자주 쓰이는 강력한 권한이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1611
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|re: (?:^|/|\s)(?:docker|podman|nerdctl)(?:\s+container)?\s+(?:run|create)\s
+    CommandLine|contains: --cap-add
+  sel_c:
+    CommandLine|re: --cap-add[= ](?:CAP_)?(?:SYS_ADMIN|SYS_PTRACE|SYS_MODULE|DAC_READ_SEARCH|ALL)\b
+  condition: sel and sel_c
+falsepositives:
+- 디버깅용 컨테이너
+level: medium
+license: SelS 자체 작성 규칙

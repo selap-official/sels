@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: JSON 의 $type/@type 에 위험 클래스를 지정한 역직렬화 시도
+id: ab787ee9-38b4-5659-8bf2-5dce364d4b74
+status: experimental
+description: '"$type":"System...." 나 "@type":"com...." 처럼 JSON 안에 클래스 이름을 넣어 Json.NET·Fastjson
+  류 역직렬화로 코드를 실행하려는 시도.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)[\"'](\$type|@type)[\"']\s*:\s*[\"'](system\.(windows|diagnostics|management|configuration|data|io)|com\.sun\.|org\.apache\.|java\.net\.|javax\.|com\.alibaba\.)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

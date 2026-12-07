@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 로 이벤트 로그 서비스 중지·비활성화
+id: d955bd69-4887-5494-8bdd-8401bb686a28
+status: experimental
+description: Windows 이벤트 로그 서비스(EventLog)를 멈추거나 사용 안 함으로 바꾸는 행위. 이후 모든 로그 기록이 멈춘다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.002
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)(stop-service|set-service)[^\r\n]*\beventlog\b[^\r\n]*(-force|disabled|stopped)|(stop-service|set-service)[^\r\n]*(-force|disabled)[^\r\n]*\beventlog\b
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

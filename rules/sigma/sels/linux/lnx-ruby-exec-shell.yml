@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ruby 한 줄 명령으로 셸 실행
+id: 00dc862d-9683-5bc1-a325-031e6f68d73b
+status: experimental
+description: ruby -e 로 exec/system 을 써서 셸을 띄웠다. 개발 도구를 셸 실행 통로로 악용하는 행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1059
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|contains: /ruby
+    CommandLine|contains: ' -e '
+  sel_fn:
+    CommandLine|contains:
+    - 'exec '
+    - exec(
+    - system(
+    - spawn(
+    - Kernel.exec
+  sel_sh:
+    CommandLine|contains:
+    - /bin/sh
+    - /bin/bash
+    - /bin/dash
+    - /bin/zsh
+    - sh -p
+    - bash -p
+    - '"sh"'
+    - '''sh'''
+    - '"bash"'
+    - '''bash'''
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 임시 폴더의 압축·덤프 파일을 scp 로 다른 곳에 전송
+id: 2ac02b09-e9ce-5611-8ce5-cf961a3e1508
+status: experimental
+description: /tmp, /dev/shm 의 압축·DB 덤프 파일을 scp 로 원격 서버에 보냈다. 데이터를 모은 뒤 빼돌리는 단계일 수
+  있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.exfiltration
+- attack.t1048
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /scp
+    CommandLine|contains: '@'
+  sel_s:
+    CommandLine|re: \s/(?:tmp|dev/shm|var/tmp)/\S+\.(?:sql|tar|tgz|gz|zip|7z|dump|rar)\s
+  condition: sel and sel_s
+falsepositives:
+- 임시 폴더를 거치는 수동 이관 작업
+level: medium
+license: SelS 자체 작성 규칙

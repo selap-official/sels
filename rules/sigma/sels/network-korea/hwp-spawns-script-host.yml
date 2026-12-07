@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한글(HWP) 문서가 VBS/JS 스크립트(wscript·cscript)를 실행함
+id: 0022d090-24aa-57af-a1cb-d0c772fc4732
+status: experimental
+description: 한글 프로그램이 Windows 스크립트 실행기를 띄웠다. HWP 안에 숨겨 둔 VBS·JS 파일이 실행되는 정황이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1566.001
+- sels.korea
+- attack.execution
+- attack.t1059.005
+- attack.t1059.007
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \Hwp.exe
+    - \HwpViewer.exe
+    - \Hword.exe
+  sel_child:
+  - Image|endswith:
+    - \wscript.exe
+    - \cscript.exe
+  - OriginalFileName:
+    - wscript.exe
+    - cscript.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음
+level: high
+license: SelS 자체 작성 규칙

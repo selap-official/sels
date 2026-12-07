@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: GoAnywhere MFT 라이선스 응답 서블릿 요청 (CVE-2023-0669 대상)
+id: 29ea2611-e296-5146-8c34-0c0195997ad6
+status: experimental
+description: GoAnywhere MFT 의 /goanywhere/lic/accept 는 관리 콘솔 라이선스 처리 경로로, CVE-2023-0669
+  원격 코드 실행에 쓰였다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2023-0669
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|endswith: /lic/accept
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

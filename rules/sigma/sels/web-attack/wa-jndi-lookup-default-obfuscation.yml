@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ${::-j} 기본값 문법으로 감춘 JNDI 주입
+id: 79c3ed15-ac5b-55b4-8f5f-164bffaee478
+status: experimental
+description: ${::-j}${::-n}${::-d}${::-i} 처럼 '값이 없으면 기본값' 문법으로 jndi 글자를 한 자씩 만들어 탐지를
+  피하는 변형.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: \$\{[^}$]{0,20}:-[jndilap:/]\}
+  sel_ua:
+    c-useragent|re: \$\{[^}$]{0,20}:-[jndilap:/]\}
+  condition: sel or sel_ua
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

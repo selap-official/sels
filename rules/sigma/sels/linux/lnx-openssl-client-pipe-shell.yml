@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: openssl 암호화 연결에 셸을 연결
+id: aa4ecf60-6a79-59ab-a86a-9912dfd7fe9d
+status: experimental
+description: openssl s_client 연결의 입출력을 셸로 이었다. 탐지를 피하려 암호화된 통로로 리버스 셸을 만드는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.command_and_control
+- attack.t1059.004
+- attack.t1573
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: s_client
+  sel_sh:
+    CommandLine|contains:
+    - '|sh'
+    - '| sh'
+    - '|bash'
+    - '| bash'
+    - '|/bin/sh'
+    - '| /bin/sh'
+    - '|/bin/bash'
+    - '| /bin/bash'
+    - '| sudo sh'
+    - '| sudo bash'
+    - '|dash'
+    - '| dash'
+    - /bin/sh -i
+    - bash -i
+  condition: sel and sel_sh
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

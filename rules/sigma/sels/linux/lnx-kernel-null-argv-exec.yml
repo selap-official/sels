@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인자 없이(argv 비어 있음) 프로그램 실행
+id: 5cad4e32-77cb-50b0-ae0a-807ceb840b4e
+status: experimental
+description: 커널이 '빈 argv 로 실행됨' 경고를 남겼다. 정상 프로그램은 거의 하지 않고, pkexec(PwnKit) 같은 권한 상승
+  공격 코드의 특징이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1068
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel:
+    program: kernel
+    message|contains: 'with NULL argv: empty string added'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

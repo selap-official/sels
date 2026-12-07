@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Suricata 가 Log4j(Log4Shell) JNDI 주입 공격을 탐지함
+id: 95873747-4d6e-534a-b602-2eb59843cd31
+status: experimental
+description: 요청 안에 ${jndi:ldap://...} 같은 Log4j 공격 문자열이 들어 있다. 자바 기반 웹·업무 서버가 원격으로
+  장악될 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  product: suricata
+  category: ids
+detection:
+  sel_type:
+    event_type: alert
+  sel_sig:
+    signature|contains:
+    - Log4j
+    - Log4Shell
+    - CVE-2021-44228
+    - CVE-2021-45046
+    - JNDI
+  condition: all of sel_*
+falsepositives:
+- 인가된 취약점 점검
+level: high
+license: SelS 자체 작성 규칙

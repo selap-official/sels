@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 프로그램 종료 시 다른 프로그램 실행(SilentProcessExit MonitorProcess) 등록
+id: cdf344d6-ada6-5cb4-9fb8-821d41884bd6
+status: experimental
+description: SilentProcessExit 의 MonitorProcess 값은 감시 대상 프로그램이 끝날 때 지정한 프로그램을 실행한다.
+  정상적으로 드물게 쓰이며 지속성이나 lsass 덤프에 악용된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546.012
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \CurrentVersion\SilentProcessExit\
+    TargetObject|endswith: \MonitorProcess
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

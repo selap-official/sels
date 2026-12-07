@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 커널 감사 기록 유실 (backlog 초과)
+id: a4dde8d7-9c7a-5ca0-890f-d026f4d668fc
+status: experimental
+description: 커널 감사 기록이 처리 한도를 넘어 일부가 버려졌다. 공격자가 대량 이벤트로 감사 기록을 넘치게 해 행동을 숨기는 수법일 수
+  있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.012
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: kernel
+    message|contains:
+    - 'audit: backlog limit exceeded'
+    - audit_backlog_limit=
+    - 'audit: audit_lost='
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

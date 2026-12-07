@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 로 Windows Defender 기능 자체를 제거
+id: 1905661b-5bf2-589f-a009-68c037f26948
+status: experimental
+description: Uninstall-WindowsFeature 등으로 Windows-Defender 기능을 지우는 행위. 서버에서 백신을 완전히
+  없애려는 시도다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)(uninstall-windowsfeature|remove-windowsfeature|disable-windowsoptionalfeature)[^\r\n]*windows-defender
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

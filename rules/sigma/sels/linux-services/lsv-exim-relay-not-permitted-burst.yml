@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Exim 메일 서버를 중계에 쓰려는 시도 급증
+id: dc3339a5-d11c-5bf9-8024-212599a89b23
+status: experimental
+description: 외부에서 Exim 메일 서버로 다른 곳에 메일을 보내려다 거부된 기록이 몰렸다. 스팸 발송자가 열린 중계 서버를 찾는 중이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program|startswith: exim
+    message|contains: relay not permitted
+  timeframe: 10m
+  condition: sel | count() by hostname > 10
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 프린터 드라이버 설치 경고·권한 확인 끄기(Point and Print)
+id: d331d3c7-d8be-5a95-a74b-2e6cd4c53068
+status: experimental
+description: 일반 사용자가 프린터 드라이버를 설치할 때 경고·관리자 확인을 생략하게 바꿨다. 프린터 드라이버를 이용한 권한 상승(PrintNightmare
+  계열)에 악용된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1068
+- attack.privilege_escalation
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_warn:
+    TargetObject|contains: \Printers\PointAndPrint\
+    TargetObject|endswith:
+    - \NoWarningNoElevationOnInstall
+    - \UpdatePromptSettings
+    Details:
+    - DWORD (0x00000001)
+    - DWORD (0x00000002)
+  sel_restrict:
+    TargetObject|contains: \Printers\PointAndPrint\
+    TargetObject|endswith: \RestrictDriverInstallationToAdministrators
+    Details: DWORD (0x00000000)
+  condition: 1 of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

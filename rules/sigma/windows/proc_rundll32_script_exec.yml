@@ -1,0 +1,27 @@
+title: rundll32 를 통한 스크립트/원격 코드 실행
+id: 94a8315a-78a5-49c6-be05-ead1533cf9ef
+status: experimental
+description: 'rundll32.exe 가 javascript: 프로토콜이나 RunHTMLApplication, 원격 URL 을 인자로 받는 경우.'
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.defense-evasion
+- attack.t1218.011
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith: \rundll32.exe
+  selection_cli:
+    CommandLine|contains:
+    - 'javascript:'
+    - RunHTMLApplication
+    - http://
+    - https://
+    - shell32.dll,ShellExec_RunDLL
+    - url.dll,FileProtocolHandler
+  condition: all of selection_*
+falsepositives:
+- 일부 설치 프로그램의 url.dll 사용
+level: high

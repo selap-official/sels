@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷 전체 스캐너(zgrab, masscan, Nmap NSE) 접속
+id: 6ed2b648-2623-51f9-9b6c-dfc8b735363d
+status: experimental
+description: zgrab, masscan, Nmap Scripting Engine 은 인터넷의 모든 서버를 훑는 스캐너다. 공격 직전의 정찰이거나
+  연구용 수집일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.001
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-useragent|re: (?i)zgrab|masscan|nmap scripting engine|\bnmap\b|zmap
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

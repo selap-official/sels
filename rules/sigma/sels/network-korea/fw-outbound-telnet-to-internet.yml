@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 내부 장비가 인터넷의 텔넷(23/2323) 포트로 연결함
+id: 5e240179-6f0f-5cdd-a0ae-54a3bbabc18f
+status: experimental
+description: 사내 장비가 외부 텔넷 포트로 연결했다. 감염된 공유기·CCTV 가 다른 기기를 찾아 퍼뜨릴 때 나타나는 전형적인 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1210
+- attack.discovery
+- attack.t1046
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port:
+    - 23
+    - 2323
+  src_internal:
+    src_ip|cidr: &id001
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  dst_internal:
+    dst_ip|cidr: *id001
+  condition: sel and src_internal and not dst_internal
+falsepositives:
+- 외부 장비를 텔넷으로 관리하는 경우
+level: medium
+license: SelS 자체 작성 규칙

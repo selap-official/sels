@@ -1,0 +1,38 @@
+title: 관리자 페이지 탐색
+id: 45d09c71-4700-48c2-83b1-1bb0568e13b2
+status: experimental
+description: phpMyAdmin, WordPress 관리자, Tomcat 관리자 등 관리 화면 경로를 찾는 요청 (없는 페이지 응답).
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.reconnaissance
+- attack.t1595.003
+logsource:
+  category: webserver
+detection:
+  selection_path:
+    cs-uri-stem|contains:
+    - /phpmyadmin
+    - /pma/
+    - /myadmin
+    - /wp-admin
+    - /wp-login.php
+    - /administrator/
+    - /manager/html
+    - /admin/login
+    - /adminer
+    - /cpanel
+    - /webadmin
+    - /admin.php
+    - /solr/admin
+    - /jenkins/login
+    - /actuator
+  selection_miss:
+    sc-status:
+    - 401
+    - 403
+    - 404
+  condition: all of selection_*
+falsepositives:
+- 운영자의 정상 로그인 시도
+level: low

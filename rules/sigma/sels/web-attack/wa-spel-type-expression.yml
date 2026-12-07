@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스프링 표현식 T(...) 를 이용한 코드 실행 시도
+id: dbe078e2-8014-5ec3-94a7-b8a7978ea79d
+status: experimental
+description: T(java.lang.Runtime) 같은 스프링 표현식(SpEL)을 파라미터·헤더에 넣어 서버에서 자바 코드를 실행하려는
+  시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)[#$]\{\s*T\s*\(\s*(java|javax|org)\.[\w.]+\s*\)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

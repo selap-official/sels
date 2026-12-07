@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 여러 폴더에 협박 안내문(랜섬 노트) 작성
+id: f1766b43-06f8-5ae8-8f32-d1afe96d22b1
+status: experimental
+description: 반복문으로 여러 폴더에 '파일이 암호화됐다', '비트코인' 같은 내용의 텍스트 파일을 만드는 행위. 랜섬웨어 감염의 마지막
+  단계다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.impact
+- attack.t1486
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_write:
+    ScriptBlockText|re: (?i)set-content|out-file|add-content|writealltext|new-item
+  sel_txt:
+    ScriptBlockText|re: (?i)(bitcoin|btc wallet|monero|your files (are|have been)
+      encrypted|decrypt(ion)? (key|tool)|파일이 암호화|복호화)
+  sel_loop:
+    ScriptBlockText|re: (?i)foreach|%\s*\{|get-childitem[^\r\n]*-directory
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

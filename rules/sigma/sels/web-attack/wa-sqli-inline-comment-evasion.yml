@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SQL 키워드 사이 주석(/**/)으로 필터를 피하는 인젝션
+id: 9d6000b3-c305-58fd-ad19-8fc6ba0e8724
+status: experimental
+description: UNION/**/SELECT 처럼 공백 대신 주석을 넣어 보안 필터를 빠져나가려는 SQL 인젝션 변형.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)\b(union|select|from|where|and|or|order|having)/\*.{0,20}?\*/\s*(select|from|all|union|where|\d|null|\(|concat|and|or)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

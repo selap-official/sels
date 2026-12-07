@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 자체 ETW 기록기(PSEtwLogProvider) 끄기
+id: 1d6cb6fc-c301-5fcb-9257-4c633a4b2e22
+status: experimental
+description: 리플렉션으로 PowerShell 의 ETW 기록기 내부 값을 바꿔 PowerShell 실행 기록이 남지 않게 하는 행위. 스크립트
+  블록 로그를 무력화하려는 시도다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+- attack.t1562.006
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_cls:
+    ScriptBlockText|contains: PSEtwLogProvider
+  sel_set:
+    ScriptBlockText|contains:
+    - etwProvider
+    - m_enabled
+    - SetValue
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

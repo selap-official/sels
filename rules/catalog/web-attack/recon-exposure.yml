@@ -1,0 +1,708 @@
+# 웹 공격: 민감 파일 노출 탐색·관리 페이지·스캐너·인증 남용·프로토콜 이상
+# SelS 자체 작성 규칙 (공개된 공격 기법 설명을 바탕으로 직접 작성)
+area: web-attack
+defaults:
+  logsource: {category: webserver}
+  tags: [attack.reconnaissance]
+rules:
+- key: wa-exposed-git-repo
+  title: 웹에서 .git 저장소 파일 요청
+  description: /.git/config, /.git/HEAD 를 요청해 소스 저장소가 웹에 노출됐는지 확인하는 행위. 노출되면 전체 소스코드와 비밀번호가 새어 나간다.
+  level: medium
+  tags: &id001 [attack.reconnaissance, attack.t1595.003]
+  detection:
+    sel: {cs-uri-stem|re: '(?i)/\.git/(config|head|index|logs/head|refs/|objects/|description|packed-refs|fetch_head|orig_head)'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.git/config HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.git/HEAD HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /docs/git-guide.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.github-logo.png HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-git-repo-success
+  title: .git 저장소 파일이 실제로 내려받아짐(200 응답)
+  description: .git 내부 파일 요청에 200 으로 응답했다. 소스코드 전체가 복원될 수 있으므로 즉시 웹에서 .git 폴더 접근을 막아야 한다.
+  level: high
+  tags: &id002 [attack.credential_access, attack.t1552.001]
+  detection:
+    sel: {cs-uri-stem|re: '(?i)/\.git/(config|head|index|logs/|refs/|objects/|packed-refs)'}
+    sel_ok: {sc-status: 200}
+    condition: all of sel*
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.git/config HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /app/.git/index HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.git/config HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.git/config HTTP/1.1" 403 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-other-vcs
+  title: 웹에서 .svn/.hg/.bzr 등 다른 버전관리 폴더 요청
+  description: Subversion(.svn/entries, wc.db), Mercurial(.hg), Bazaar(.bzr) 폴더가 웹에 노출됐는지 확인하는 요청. 소스코드 유출로 이어진다.
+  level: medium
+  tags: *id001
+  detection:
+    sel: {cs-uri-stem|re: '(?i)/(\.svn/(entries|wc\.db|pristine/|all-wcprops)|\.hg/(store|hgrc|requires|dirstate)|\.bzr/(branch|checkout|repository)|cvs/(entries|root)|_darcs/)'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.svn/entries HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.svn/wc.db HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.hg/hgrc HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /docs/svn-howto.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-dotenv
+  title: 환경설정 파일(.env) 요청
+  description: .env 에는 DB 비밀번호, API 키, 메일 계정 같은 비밀값이 들어 있다. 웹에서 이를 요청하는 것은 비밀값을 노린 자동 탐색이다.
+  level: medium
+  tags: *id002
+  detection:
+    sel: {cs-uri-stem|re: '(?i)/\.env(\.(local|prod|production|dev|development|staging|test|bak|backup|old|save|example|sample|dist))?$'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.env HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /api/.env.production HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /environment.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /static/env.js HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-dotenv-success
+  title: .env 파일 요청에 200 으로 응답
+  description: .env 요청이 성공(200)했다. DB 비밀번호·API 키가 노출됐을 수 있으니 파일 내용을 확인하고 비밀값을 모두 바꿔야 한다.
+  level: high
+  tags: *id002
+  detection:
+    sel: {cs-uri-stem|re: '(?i)/\.env(\.[\w]+)?$'}
+    sel_ok: {sc-status: 200}
+    condition: all of sel*
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.env HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.env HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.env HTTP/1.1" 302 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-ds-store
+  title: macOS 폴더 정보 파일(.DS_Store) 요청
+  description: .DS_Store 에는 폴더 안 파일 이름 목록이 들어 있어, 숨겨진 백업·관리 파일 이름을 알아내는 데 쓰인다.
+  level: low
+  tags: *id001
+  detection:
+    sel: {cs-uri-stem|re: '(?i)/\.ds_store$'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.DS_Store HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /uploads/.DS_Store HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /store/ds-list HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-web-config
+  title: IIS/ASP.NET 설정 파일(web.config) 직접 요청
+  description: web.config 에는 DB 연결 문자열·암호 키(machineKey)가 들어 있다. 웹 주소로 직접 요청하는 것은 설정 노출을 노린 시도다.
+  level: medium
+  tags: *id002
+  detection:
+    sel: {cs-uri-stem|re: '(?i)/web\.config(\.(bak|old|txt|orig|save|backup|1|config))?$'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /web.config HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /web.config.bak HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /web/config.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /webconfig-guide HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-config-backup
+  title: 설정·소스 파일의 백업본(.bak, .old, ~ 등) 요청
+  description: wp-config.php.bak, config.php~, index.jsp.old 처럼 수정 중 남은 백업 파일은 실행되지 않고 소스 그대로 내려받아져 비밀번호가 노출된다.
+  level: medium
+  tags: *id002
+  detection:
+    sel: {cs-uri-stem|re: '(?i)\.(php\d?|asp|aspx|jsp|config|conf|cfg|ini|ya?ml|xml|json|properties|inc|env)(\.(bak|backup|old|orig|original|save|sav|swp|swo|tmp|temp|copy|dist|1|2|txt)|~|\#)$|/[\w.-]+\.(php|config)\.\d{6,8}$'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /wp-config.php.bak HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /config.php~ HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.config.php.swp HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /config.php HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /backup/schedule.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-db-dump
+  title: 웹 루트의 DB 덤프 파일(.sql, .db 등) 요청
+  description: /backup.sql, /db.sqlite 같은 DB 덤프 파일을 찾는 요청. 실제로 있으면 회원정보 전체가 유출될 수 있다.
+  level: medium
+  tags: *id002
+  detection:
+    sel: {cs-uri-stem|re: '(?i)^/(?:[\w.-]+/)?[\w.-]+\.(sql|sql\.gz|sql\.zip|sql\.bz2|sql\.tar\.gz|dump|sqlite3?|db|mdb|accdb|dmp)$'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /backup.sql HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /db/data.sqlite HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /dump.sql.gz HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /docs/sql-tutorial.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /api/db/status HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-site-archive
+  title: 사이트 전체 압축 백업 파일 요청
+  description: /backup.zip, /www.tar.gz, /사이트도메인.zip 같은 사이트 전체 압축본을 찾는 요청. 소스코드·설정·DB 를 통째로 가져가려는 탐색이다.
+  level: medium
+  tags: *id002
+  detection:
+    sel: {cs-uri-stem|re: '(?i)^/(backups?|site|www|wwwroot|htdocs|public_html|html|web|webroot|db|database|data|dump|old|archive|src|source|code|release|deploy|admin|bak|[\w-]+\.(com|net|org|kr|co\.kr|or\.kr|go\.kr))\.(zip|tar|tar\.gz|tgz|rar|7z|gz|bz2|tar\.bz2|war)$'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /backup.zip HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /www.tar.gz HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /example.co.kr.zip HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /downloads/manual.zip HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /catalog-2026.zip HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-ssh-key
+  title: SSH 개인키·인증 파일 요청
+  description: id_rsa, authorized_keys, .ssh/ 같은 SSH 키 파일을 웹으로 찾는 요청. 키가 새면 서버에 비밀번호 없이 접속당한다.
+  level: high
+  tags: [attack.credential_access, attack.t1552.001, attack.t1552.004]
+  detection:
+    sel: {c-uri|re: '(?i)/(\.ssh/|id_(rsa|dsa|ecdsa|ed25519)(\.pub|\.key)?($|&|\?)|authorized_keys|known_hosts\b)'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.ssh/id_rsa HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /id_rsa HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /download?f=../../root/.ssh/authorized_keys HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /docs/ssh-key-guide.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /board?id=rsa HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-htpasswd
+  title: Apache 비밀번호 파일(.htpasswd/.htaccess) 요청
+  description: .htpasswd 에는 관리자 계정과 비밀번호 해시가, .htaccess 에는 서버 접근 규칙이 들어 있다. 웹에서 이를 요청하는 것은 정보 탈취 시도다.
+  level: medium
+  tags: *id002
+  detection:
+    sel: {cs-uri-stem|re: '(?i)/\.ht(passwd|access|digest|group)$'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.htpasswd HTTP/1.1" 403 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /admin/.htaccess HTTP/1.1" 403 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /docs/htaccess-guide.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-cloud-credentials
+  title: 클라우드·개발 도구 인증 파일(.aws/credentials 등) 요청
+  description: .aws/credentials, .docker/config.json, .kube/config, .git-credentials, .npmrc 처럼 계정 키가 든 파일을 웹에서 찾는 요청.
+  level: high
+  tags: *id002
+  detection:
+    sel: {c-uri|re: '(?i)/(\.aws/(credentials|config)|\.docker/config\.json|\.kube/config|\.npmrc|\.pypirc|\.git-credentials|\.netrc|\.s3cfg|\.boto|\.azure/|\.config/gcloud/|\.bash_history|\.zsh_history|\.mysql_history|\.psql_history)'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.aws/credentials HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.git-credentials HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.bash_history HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /docs/aws-guide.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-phpinfo
+  title: phpinfo 등 서버 정보 페이지 탐색
+  description: phpinfo.php, info.php 는 PHP 설정·경로·환경변수를 모두 보여 주는 페이지다. 공격자가 서버 정보를 얻으려고 자주 찾는다.
+  level: low
+  tags: *id001
+  detection:
+    sel: {cs-uri-stem|re: '(?i)/(phpinfo|php_info|info|pinfo|php-info|i|test|infos|_phpinfo|phpversion)\.php$'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /phpinfo.php HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /info.php HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /information.php HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /board/info.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-server-status
+  title: 웹서버 상태 페이지(server-status 등) 요청
+  description: Apache server-status/server-info, nginx_status, php-fpm 상태 페이지는 접속 중인 주소·내부 경로를 보여 준다. 외부에 열려 있으면 정보가 샌다.
+  level: low
+  tags: *id001
+  detection:
+    sel: {cs-uri-stem|re: '(?i)^/(server-status|server-info|nginx_status|nginx-status|fpm-status|php-fpm-status|status\.php|basic_status|stub_status)/?$'}
+    filter_local:
+      c-ip|cidr: [127.0.0.0/8, '::1/128']
+    condition: sel and not filter_local
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /server-status HTTP/1.1" 403 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /nginx_status HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /order/status HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /server-status-guide.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '127.0.0.1 - - [02/Dec/2026:10:00:00 +0900] "GET /server-status?auto HTTP/1.1" 200 512 "-" "Go-http-client/1.1"'}
+- key: wa-exposed-actuator-env
+  title: 스프링 Actuator 설정 조회 엔드포인트(env, configprops) 요청
+  description: /actuator/env, /configprops 는 서버 환경변수·설정값(비밀번호 포함)을 보여 준다. 외부에서 요청하면 비밀값 노출을 노린 탐색이다.
+  level: medium
+  tags: *id002
+  detection:
+    sel: {cs-uri-stem|re: '(?i)(/actuator/(env|configprops|beans|mappings|conditions|scheduledtasks|caches|flyway|liquibase|startup)|^/(env|configprops))$'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /actuator/env HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /api/actuator/configprops HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /env HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /actuator/health HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /environment HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /company/info HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /shop/coffee/beans HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-actuator-dump
+  title: 스프링 Actuator 메모리 덤프(heapdump, threaddump) 요청
+  description: /actuator/heapdump 는 서버 메모리 전체를 파일로 내려준다. 안에 로그인 세션·비밀번호가 그대로 들어 있어 매우 위험하다.
+  level: high
+  tags: *id002
+  detection:
+    sel: {cs-uri-stem|re: '(?i)(/actuator/(heapdump|threaddump|dump|jolokia(/list)?|logfile|httptrace|trace|auditevents|sessions)|^/(heapdump|threaddump|jolokia(/list)?))$'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /actuator/heapdump HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /heapdump HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /actuator/jolokia/list HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /actuator/health HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /support/dump-truck HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /api/sessions HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-actuator-dangerous
+  title: 스프링 Actuator 위험 기능(shutdown, gateway, loggers 변경) 호출
+  description: /actuator/shutdown, /actuator/gateway/routes, /actuator/restart 는 서버를 멈추거나 경로를 바꿀 수 있는 기능이다. 외부 호출은 공격 시도로 본다.
+  level: high
+  tags: [attack.t1190]
+  detection:
+    sel: {cs-uri-stem|re: '(?i)(^|/)actuator/(shutdown|restart|pause|refresh|gateway/(routes|refresh)|loggers/[\w.]+|env/reset|serviceregistry)$'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "POST /actuator/shutdown HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "POST /actuator/gateway/routes HTTP/1.1" 201 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /actuator/health HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /actuator/loggers HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-debug-console
+  title: 웹 디버그 콘솔(/console, h2-console 등) 접근
+  description: 개발용 디버그 콘솔(Werkzeug /console, H2 DB 콘솔 등)이 외부에 열려 있으면 그 자리에서 코드를 실행할 수 있다.
+  level: medium
+  tags: [attack.t1190]
+  detection:
+    sel: {cs-uri-stem|re: '(?i)^/(console|h2-console|_debugger|debug/console|werkzeug|__debugger__|jmx-console|web-console|admin/console|groovyconsole)(/|$)'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /console HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /h2-console/login.jsp HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /consoles/ps5 HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /game/console-list HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /script/app.js HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-go-pprof
+  title: Go 디버그 프로파일링(/debug/pprof, /debug/vars) 노출 탐색
+  description: /debug/pprof, /debug/vars 는 Go 서버의 메모리·명령줄·내부 상태를 보여 준다. 외부에 노출되면 정보 유출과 서비스 거부에 악용된다.
+  level: medium
+  tags: *id001
+  detection:
+    sel: {cs-uri-stem|re: '(?i)^/debug/(pprof|vars|requests|events)(/|$)'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /debug/pprof/ HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /debug/vars HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /debugging-tips.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-framework-debug
+  title: 웹 프레임워크 디버그 도구(_profiler, telescope, _ignition 등) 접근
+  description: Symfony _profiler, Laravel telescope/_ignition, Django __debug__ 같은 개발용 화면은 요청 내용·환경변수를 보여 줘 운영 서버에서 열려 있으면 위험하다.
+  level: medium
+  tags: *id001
+  detection:
+    sel: {cs-uri-stem|re: '(?i)^/(_profiler|app_dev\.php|telescope|_ignition|__debug__|_debugbar|elmah|glimpse\.axd|debug\.php|_wdt|rails/info|__clockwork)(/|$)'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /_profiler/phpinfo HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /_ignition/health-check HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /telescope/requests HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /profile/me HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /tele/scope HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-api-docs
+  title: API 문서(swagger, openapi, graphiql) 탐색
+  description: swagger-ui, v2/api-docs, openapi.json 을 찾는 요청. API 목록을 얻어 인증 없는 기능을 찾는 사전 탐색에 쓰인다.
+  level: low
+  tags: *id001
+  falsepositives: [개발자가 직접 API 문서를 보는 경우]
+  detection:
+    sel: {cs-uri-stem|re: '(?i)/(swagger-ui(\.html)?|swagger-resources|swagger\.(json|ya?ml)|v[123]/api-docs|api-docs|openapi\.(json|ya?ml)|graphiql|altair|playground|api/swagger)(/|$)'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /swagger-ui.html HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /v2/api-docs HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /openapi.json HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /api/v2/products HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /docs/api-guide.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-graphql-introspection
+  title: GraphQL 스키마 전체 조회(introspection) 요청
+  description: __schema, __type 질의로 GraphQL API 의 모든 타입과 기능 목록을 받아 숨은 관리 기능을 찾으려는 탐색.
+  level: medium
+  tags: *id001
+  detection:
+    sel: {cs-uri-query|re: '(?i)(__schema\s*\{|__type\s*\(|introspectionquery|query\s*=\s*\{?\s*__schema)'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /graphql?query=%7B__schema%7Btypes%7Bname%7D%7D%7D HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /graphql?query=query+IntrospectionQuery+%7B__schema%7B HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /graphql?query=%7Bproducts%7Bname%7D%7D HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-dev-project-files
+  title: 개발 프로젝트 파일(composer.json, docker-compose.yml 등) 요청
+  description: composer.lock, package.json, docker-compose.yml, .vscode/, .idea/ 같은 개발 파일로 사용 라이브러리 버전·내부 구성을 알아내려는 탐색.
+  level: low
+  tags: *id001
+  detection:
+    sel: {cs-uri-stem|re: '(?i)^/([\w-]+/)?(composer\.(json|lock)|package-lock\.json|yarn\.lock|gemfile(\.lock)?|requirements\.txt|pipfile(\.lock)?|docker-compose\.ya?ml|dockerfile|\.dockerignore|\.gitlab-ci\.yml|\.travis\.yml|jenkinsfile|\.vscode/[\w.-]+|\.idea/[\w.-]+|\.project|\.classpath|pom\.xml|build\.gradle|web\.xml)$'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /composer.json HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /docker-compose.yml HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.idea/workspace.xml HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /docs/composer-guide.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /package/list HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-exposed-log-file
+  title: 웹에서 로그 파일(*.log) 직접 요청
+  description: error.log, debug.log, laravel.log 같은 로그 파일을 웹으로 받으려는 요청. 로그에는 내부 경로·SQL·때로는 비밀번호가 남는다.
+  level: medium
+  tags: *id001
+  detection:
+    sel: {cs-uri-stem|re: '(?i)/([\w-]+[_.-])?(error|access|debug|laravel|application|app|php_errors?|catalina|install|server|sql|wp-debug)(\.\d+)?\.log$|/storage/logs/|/logs?/[\w.-]+\.log$'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /error.log HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /storage/logs/laravel.log HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /wp-content/debug.log HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /blog/how-to-read-logs HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /catalog.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-aspnet-trace-elmah
+  title: ASP.NET 진단 페이지(trace.axd, elmah.axd) 요청
+  description: trace.axd 와 elmah.axd 는 최근 요청·오류 상세(쿠키·세션 포함)를 보여 주는 진단 페이지다. 외부에서 열람되면 세션 탈취로 이어질 수 있다.
+  level: medium
+  tags: *id001
+  detection:
+    sel: {cs-uri-stem|re: '(?i)/(trace|elmah)\.axd$'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /trace.axd HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /elmah.axd HTTP/1.1" 403 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /WebResource.axd HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /ScriptResource.axd HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-aspnet-viewstate-error
+  title: ViewState 값 조작 후 서버 오류(500)
+  description: __VIEWSTATE 값을 조작해 보낸 요청이 500 오류를 냈다. 역직렬화 공격으로 원격 코드 실행을 노릴 때 이런 흔적이 남는다.
+  level: medium
+  tags: [attack.t1190]
+  detection:
+    sel: {cs-uri-query|contains: __VIEWSTATE=}
+    sel_err: {sc-status: 500}
+    condition: all of sel*
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /default.aspx?__VIEWSTATE=%2FwEPDwUKLTkyMTY0MDUxMg9kFgICAw HTTP/1.1" 500 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /default.aspx?__VIEWSTATE=%2FwEPDwUKLTkyMTY0MDUxMg9kFgICAw HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /default.aspx HTTP/1.1" 500 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-iis-shortname-scan
+  title: IIS 8.3 짧은 파일 이름(~1) 추측 스캔
+  description: /*~1*/ 이나 ABCDEF~1.ASP 처럼 ~1 을 넣어 IIS 가 숨겨진 파일·폴더 이름의 앞 6글자를 알려 주는지 확인하는 스캔.
+  level: medium
+  tags: *id001
+  detection:
+    sel: {cs-uri-stem|re: '(?i)(\*|/[\w$-]{6})~[1-9][\w*?.]*(/|$)'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /*~1*/a.aspx HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /BACKUP~1.ZIP HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "OPTIONS /a*~1*/.aspx HTTP/1.1" 400 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /~john/index.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /docs/2026~report.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /files/plan~2.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-admin-db-tool-probe
+  title: DB 관리 도구(phpMyAdmin, Adminer 등) 경로 탐색
+  description: /phpmyadmin, /pma, /adminer.php 같은 DB 관리 도구 주소를 찾는 요청. 찾으면 비밀번호 대입이나 취약점 공격으로 DB 를 노린다.
+  level: low
+  tags: *id001
+  detection:
+    sel: {cs-uri-stem|re: '(?i)^/(phpmyadmin[\w.-]*|pma|myadmin|mysqladmin|mysql-admin|dbadmin|sqladmin|sqlweb|websql|phppgadmin|pgadmin|adminer[\w.-]*\.php|adminer|sqlbuddy|mongo-express|rockmongo)(/|$)'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /phpmyadmin/ HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /pma/index.php HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /adminer-4.8.1.php HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /admin/ HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /pmalist.html HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-admin-panel-auth-failure
+  title: 관리자 페이지 인증 실패(401/403) 응답
+  description: /admin, /manager/html, /administrator 같은 관리자 경로에 대한 요청이 401/403 으로 거부됐다. 반복되면 관리자 계정 비밀번호 대입 시도로 본다.
+  level: low
+  tags: [attack.credential_access, attack.t1110]
+  detection:
+    sel: {cs-uri-stem|re: '(?i)^/(admin|administrator|admin\.php|adm|manage|manager/html|host-manager/html|management|cpanel|webadmin|siteadmin|admincp|admin_area|backend|wp-admin|controlpanel)(/|$)'}
+    sel_s:
+      sc-status: [401, 403]
+    condition: all of sel*
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /manager/html HTTP/1.1" 401 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "POST /admin/login HTTP/1.1" 403 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /admin/ HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /administration-guide.html HTTP/1.1" 403 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-admin-default-credentials-in-url
+  title: 기본 계정·비밀번호를 주소에 담아 로그인 시도
+  description: user=admin&password=admin 처럼 흔한 기본 계정을 GET 파라미터로 보내는 요청. 자동화 도구로 기본 비밀번호를 대입해 보는 전형적인 모습이다.
+  level: medium
+  tags: [attack.credential_access, attack.t1110.001]
+  detection:
+    sel: {cs-uri-query|re: '(?i)(^|&)(user(name)?|login|id|userid|uid|account|usr)=(admin|root|administrator|test|guest|manager|tomcat|sa|user)&(pass(word)?|pwd|passwd|pw)=(admin|root|password|passw0rd|123456|12345678|1234|toor|test|guest|tomcat|manager|admin123|qwerty|1q2w3e4r)(&|$)'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /login?user=admin&password=admin HTTP/1.1" 401 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /cgi-bin/login.cgi?username=root&pwd=toor HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /login?user=kim&password=******** HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /login?user=admin HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-login-post-by-script-client
+  title: 스크립트 도구가 로그인 페이지에 POST 요청
+  description: 브라우저가 아닌 python-requests, curl, Go 기본 클라이언트 등이 로그인 주소에 POST 하는 기록. 자격증명 대입·크리덴셜 스터핑 도구의 전형적인 흔적이다.
+  level: medium
+  tags: [attack.credential_access, attack.t1110.004]
+  detection:
+    sel_m: {cs-method: POST}
+    sel_p: {cs-uri-stem|re: '(?i)/(login|log-in|signin|sign-in|logon|wp-login\.php|user/login|users/sign_in|account/login|auth|authenticate|session|j_security_check|xmlrpc\.php)(\.\w{2,4})?/?$'}
+    sel_ua: {c-useragent|re: '(?i)^(python-requests|python-urllib|python-httpx|aiohttp|go-http-client|curl/|wget/|libwww-perl|lwp::simple|mechanize|httpie|scrapy|-$)'}
+    condition: all of sel_*
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "POST /wp-login.php HTTP/1.1" 200 512 "-" "python-requests/2.32.3"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "POST /api/login HTTP/1.1" 401 512 "-" "Go-http-client/1.1"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "POST /xmlrpc.php HTTP/1.1" 200 512 "-" "-"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "POST /wp-login.php HTTP/1.1" 302 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /login HTTP/1.1" 200 512 "-" "curl/8.5.0"'}
+- key: wa-ua-sqlmap
+  title: SQL 인젝션 자동화 도구(sqlmap) 사용 흔적
+  description: User-Agent 에 sqlmap 이 남은 요청. 공개 SQL 인젝션 자동 공격 도구로 사이트 DB 를 노리고 있다는 뜻이다.
+  level: high
+  tags: &id003 [attack.reconnaissance, attack.t1595.002]
+  detection:
+    sel: {c-useragent|contains: sqlmap}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /item?id=1 HTTP/1.1" 200 512 "-" "sqlmap/1.8.11#stable (https://sqlmap.org)"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /item?id=1 HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-ua-nikto
+  title: 웹 취약점 스캐너 Nikto 사용 흔적
+  description: User-Agent 에 Nikto 가 남은 요청. 오래된 파일·위험 설정을 대량으로 훑는 공개 스캐너다.
+  level: medium
+  tags: *id003
+  detection:
+    sel: {c-useragent|contains: nikto}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /admin/ HTTP/1.1" 404 512 "-" "Mozilla/5.00 (Nikto/2.5.0) (Evasions:None) (Test:000001)"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /admin/ HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6) Safari/605.1.15"'}
+- key: wa-ua-nuclei
+  title: 템플릿 기반 취약점 스캐너(Nuclei) 사용 흔적
+  description: Nuclei 는 수천 개의 공개 취약점 점검 템플릿을 한꺼번에 돌리는 스캐너다. 기본 User-Agent 나 projectdiscovery 흔적이 남는다.
+  level: medium
+  tags: *id003
+  detection:
+    sel: {c-useragent|re: '(?i)nuclei|projectdiscovery|interactsh'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.env HTTP/1.1" 404 512 "-" "Mozilla/5.0 (compatible; Nuclei - Open-source project (github.com/projectdiscovery/nuclei))"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.env HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Linux; Android 14) Chrome/131.0 Mobile"'}
+- key: wa-ua-internet-wide-scanner
+  title: 인터넷 전체 스캐너(zgrab, masscan, Nmap NSE) 접속
+  description: zgrab, masscan, Nmap Scripting Engine 은 인터넷의 모든 서버를 훑는 스캐너다. 공격 직전의 정찰이거나 연구용 수집일 수 있다.
+  level: low
+  tags: [attack.reconnaissance, attack.t1595.001]
+  detection:
+    sel: {c-useragent|re: '(?i)zgrab|masscan|nmap scripting engine|\bnmap\b|zmap'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET / HTTP/1.1" 400 512 "-" "Mozilla/5.0 zgrab/0.x"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /nice%20ports%2C/Tri%6Eity.txt%2ebak HTTP/1.1" 404 512 "-" "Mozilla/5.0 (compatible; Nmap Scripting Engine; https://nmap.org/book/nse.html)"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET / HTTP/1.1" 200 512 "-" "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"'}
+- key: wa-ua-dir-bruteforcer
+  title: 디렉터리·파일 무차별 탐색 도구(gobuster, ffuf 등) 사용 흔적
+  description: gobuster, dirbuster, dirb, ffuf, wfuzz, feroxbuster 는 단어 목록으로 숨은 경로를 대량으로 찾는 도구다.
+  level: medium
+  tags: *id001
+  detection:
+    sel: {c-useragent|re: '(?i)gobuster|dirbuster|\bdirb\b|fuzz faster u fool|\bffuf\b|wfuzz|feroxbuster|dirsearch|ffuf/'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /backup/ HTTP/1.1" 404 512 "-" "gobuster/3.6"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /old HTTP/1.1" 404 512 "-" "Fuzz Faster U Fool v2.1.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /backup/ HTTP/1.1" 404 512 "-" "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0"'}
+- key: wa-ua-login-bruteforcer
+  title: 비밀번호 대입 도구(Hydra, Medusa 등) 사용 흔적
+  description: User-Agent 에 Hydra, Medusa 같은 비밀번호 대입 도구 이름이 남은 요청. 로그인 페이지 계정 탈취 시도다.
+  level: high
+  tags: [attack.credential_access, attack.t1110]
+  detection:
+    sel: {c-useragent|re: '(?i)\bhydra\b|medusa|ncrack|patator|crowbar'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "POST /login HTTP/1.1" 401 512 "-" "Mozilla/4.0 (Hydra)"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "POST /login HTTP/1.1" 302 512 "-" "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Mobile/15E148"'}
+- key: wa-ua-commercial-vuln-scanner
+  title: 상용·오픈소스 취약점 스캐너(Acunetix, Nessus, OpenVAS 등) 접속
+  description: Acunetix, Nessus, OpenVAS, Qualys, Netsparker, AppScan, w3af 같은 취약점 스캐너의 흔적. 허가된 점검이 아니라면 공격 전 정찰이다.
+  level: low
+  tags: *id003
+  falsepositives: [회사가 허가한 정기 취약점 점검]
+  detection:
+    sel: {c-useragent|re: '(?i)acunetix|nessus|openvas|greenbone|qualys|netsparker|invicti|appscan|w3af|arachni|skipfish|vega/|zaproxy|owasp zap|burp(suite)?\b|wapiti|nexpose|rapid7'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET / HTTP/1.1" 200 512 "-" "Mozilla/5.0 (compatible; Nessus SOAP)"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET / HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.21 acunetix_wvs_security_test"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET / HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Edg/131.0"'}
+- key: wa-ua-cms-scanner
+  title: CMS 전용 스캐너(WPScan, JoomScan, droopescan 등) 사용 흔적
+  description: 워드프레스·줌라·드루팔 같은 CMS 의 플러그인·취약 버전을 찾는 전용 스캐너의 흔적.
+  level: medium
+  tags: *id003
+  detection:
+    sel: {c-useragent|re: '(?i)wpscan|joomscan|joomlavs|droopescan|cmsmap|whatweb|wappalyzer-cli|cmseek'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /wp-json/ HTTP/1.1" 200 512 "-" "WPScan v3.8.27 (https://wpscan.com/wordpress-security-scanner)"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /wp-json/ HTTP/1.1" 200 512 "-" "WordPress/6.7; https://example.com"'}
+- key: wa-ua-injection-tool
+  title: 주입 공격 자동화 도구(commix, XSStrike, dalfox 등) 사용 흔적
+  description: 명령 주입(commix), XSS(XSStrike, dalfox), NoSQL 주입(nosqlmap) 같은 공격 자동화 도구의 User-Agent 가 남은 요청.
+  level: high
+  tags: *id003
+  detection:
+    sel: {c-useragent|re: '(?i)commix|xsstrike|dalfox|nosqlmap|tplmap|sstimap|jexboss|ysoserial|xsser|ghauri'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /ping.php?host=x HTTP/1.1" 200 512 "-" "commix/v4.0-stable (https://commixproject.com)"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /ping.php?host=x HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Whale/3.28"'}
+- key: wa-tool-client-admin-path
+  title: 스크립트 HTTP 클라이언트로 관리자 경로 접근
+  description: python-requests, Go-http-client 같은 프로그램용 클라이언트가 /admin, /manager 같은 관리 경로를 두드리는 요청. 사람이 아닌 자동화 도구의 탐색이다.
+  level: low
+  tags: *id001
+  detection:
+    sel_ua: {c-useragent|re: '(?i)^(python-requests|python-urllib|python-httpx|aiohttp|go-http-client|curl/|wget/|libwww-perl|lwp::simple|mechanize|httpie|scrapy|-$)'}
+    sel_p: {cs-uri-stem|re: '(?i)^/(admin|administrator|manager|manager/html|wp-admin|phpmyadmin|console|jenkins|cpanel|webadmin)/?$|^/(admin\.php|setup\.php|install\.php|wp-admin/install\.php|wp-admin/setup-config\.php)$'}
+    condition: all of sel_*
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /wp-admin/ HTTP/1.1" 404 512 "-" "python-requests/2.31.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /admin HTTP/1.1" 404 512 "-" "Go-http-client/1.1"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /admin HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /api/status HTTP/1.1" 200 512 "-" "Go-http-client/1.1"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "POST /wp-admin/admin-ajax.php HTTP/1.1" 200 512 "-" "curl/8.5.0"'}
+- key: wa-tool-client-sensitive-file
+  title: curl/wget 등으로 민감 파일(.env, .git 등) 요청
+  description: curl, wget, python 같은 명령줄 도구가 .env, .git/config, wp-config 같은 비밀값 파일을 바로 요청한 기록. 노출 파일을 자동 수집하는 봇에 흔하다.
+  level: medium
+  tags: *id002
+  detection:
+    sel_ua: {c-useragent|re: '(?i)^(python-requests|python-urllib|python-httpx|aiohttp|go-http-client|curl/|wget/|libwww-perl|lwp::simple|mechanize|httpie|scrapy|-$)'}
+    sel_p: {cs-uri-stem|re: '(?i)/(\.env|\.git/|\.svn/|wp-config\.php|web\.config|\.htpasswd|\.aws/|config\.php|settings\.py|database\.yml|id_rsa|\.ssh/)'}
+    condition: all of sel_*
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.env HTTP/1.1" 404 512 "-" "curl/7.88.1"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.git/config HTTP/1.1" 404 512 "-" "python-urllib3/2.2.1"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /.env HTTP/1.1" 404 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /index.html HTTP/1.1" 200 512 "-" "curl/8.5.0"'}
+- key: wa-abnormally-long-uri
+  title: 비정상적으로 긴 URL(2000자 이상) 요청
+  description: 주소 길이가 2000자를 넘는 요청은 버퍼 넘침, 웹 방화벽 검사 길이 초과 우회, 대량 페이로드 주입에 쓰이는 경우가 많다.
+  level: low
+  tags: [attack.t1190]
+  detection:
+    sel: {c-uri-raw|re: '^.{2000,}$'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /search?q=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /search?q=%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC%EC%BB%A4%ED%94%BC HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-smuggling-header-in-uri
+  title: 요청 주소 안의 HTTP 헤더·요청줄 흔적(요청 밀반입 의심)
+  description: '주소 안에 ''HTTP/1.1'', ''Transfer-Encoding: chunked'', ''Content-Length:'' 같은 문구가 들어 있는 경우. 앞단 서버와 뒷단 서버의 해석 차이를 노린 요청 밀반입의 흔적이다.'
+  level: medium
+  tags: [attack.defense_evasion, attack.t1190]
+  detection:
+    sel: {c-uri-raw|re: '(?i)(transfer-encoding(:|%3a)(\s|%20|%09)*chunked|content-length(:|%3a)(\s|%20)*\d+|(%0d%0a|%0a)(get|post|head|put)(%20|\s)/|(%20)http/1\.[01](%0d%0a|%0a))'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /a?x=1%0d%0aContent-Length:%200%0d%0a%0d%0aGET%20/admin%20HTTP/1.1 HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /x%0aGET%20/admin%20HTTP/1.1 HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /docs?q=content+length+header HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+- key: wa-path-normalization-bypass
+  title: 슬래시·점 조합으로 경로 검사를 피하는 접근 시도
+  description: /admin/./, //admin, /%2e/admin 처럼 의미는 같지만 모양이 다른 경로로 관리 페이지 접근 제한을 우회하려는 시도.
+  level: medium
+  tags: [attack.defense_evasion, attack.t1190]
+  detection:
+    sel: {c-uri-raw|re: '(?i)^(/\.|/%2e)+/(admin|manager|console|actuator|api/admin|internal|private)|^//+(admin|manager|console|actuator|internal)|/(admin|manager|actuator|console)(/\.|/%2e|%2f|;)+(/|$)'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /%2e/admin/users HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET //admin/ HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /admin/./ HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    nomatch:
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /admin/ HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}
+    - {web: '203.0.113.7 - - [02/Dec/2026:10:00:00 +0900] "GET /static/./app.js HTTP/1.1" 200 512 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"'}

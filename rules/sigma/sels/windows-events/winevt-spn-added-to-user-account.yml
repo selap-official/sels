@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자 계정에 서비스 이름(SPN) 추가 (표적 Kerberoasting 준비)
+id: a175711d-81bc-54a2-a37e-c32dbb20597d
+status: experimental
+description: 일반 사용자 계정에 서비스 이름(SPN)이 추가됐다. SPN 이 있는 계정은 누구나 티켓을 요청해 암호를 오프라인으로 풀 수
+  있어, 공격자가 노린 계정에 일부러 붙인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1558.003
+- attack.t1098
+- attack.credential_access
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5136
+    ObjectClass: user
+    AttributeLDAPDisplayName: servicePrincipalName
+    OperationType: '%%14674'
+  condition: selection
+falsepositives:
+- 새 서비스 계정 구성
+level: medium
+license: SelS 자체 작성 규칙

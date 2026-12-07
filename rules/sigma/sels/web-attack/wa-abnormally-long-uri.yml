@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 비정상적으로 긴 URL(2000자 이상) 요청
+id: ba124dca-be2b-5315-b81f-0dc6c6edbae8
+status: experimental
+description: 주소 길이가 2000자를 넘는 요청은 버퍼 넘침, 웹 방화벽 검사 길이 초과 우회, 대량 페이로드 주입에 쓰이는 경우가 많다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri-raw|re: ^.{2000,}$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

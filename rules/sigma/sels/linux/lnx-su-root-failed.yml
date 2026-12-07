@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: su 로 root 전환 실패
+id: 6f9b5882-5714-50ea-8edc-7a3393bc69f0
+status: experimental
+description: su 로 root 가 되려다 비밀번호가 틀렸다. root 비밀번호를 추측하는 시도일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110.001
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel:
+    program: su
+    message|contains:
+    - FAILED SU (to root)
+    - authentication failure
+  sel_root:
+    message|contains:
+    - (to root)
+    - user=root
+  condition: sel and sel_root
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

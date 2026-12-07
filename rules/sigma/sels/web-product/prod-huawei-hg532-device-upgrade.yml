@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Huawei HG532 공유기 업그레이드 경로 요청 (CVE-2017-17215 대상)
+id: d849895b-2b5b-5435-98e4-fa02e9b44b10
+status: experimental
+description: Huawei HG532 의 /ctrlt/DeviceUpgrade_1 은 CVE-2017-17215 로 Mirai 계열 봇넷이
+  감염에 쓴 UPnP 경로다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2017-17215
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /ctrlt/DeviceUpgrade
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

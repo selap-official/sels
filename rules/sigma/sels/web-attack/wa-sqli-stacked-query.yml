@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 세미콜론으로 별도 SQL 문을 이어 붙이는 스택 쿼리 인젝션
+id: ebd25aae-774b-5d8f-873f-83006db4ddf4
+status: experimental
+description: 파라미터 끝에 ; 를 넣고 DROP TABLE, INSERT INTO, 사용자 생성 같은 새 SQL 문을 실행시키려는 시도.
+  데이터 삭제·변조로 이어질 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)['\")\d]\s*;\s*(drop\s+(table|database)\s|truncate\s+table\s|insert\s+into\s|delete\s+from\s|update\s+\w+\s+set\s|create\s+(table|user|login)\s|alter\s+(table|user|login)\s|declare\s+@|exec(ute)?\s+(master|sp_|xp_)|shutdown\b)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

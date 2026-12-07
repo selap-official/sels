@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PsExec 유사 도구(PAExec·RemCom·CSExec) 서비스가 프로그램을 실행함
+id: 3c8ab0b6-1f7d-58ca-a880-947b8239e77b
+status: experimental
+description: PAExec, RemCom, CSExec 같은 PsExec 대체 도구의 원격 서비스가 프로그램을 띄웠다. 공격 프레임워크가
+  내부 확산에 자주 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1569.002
+- attack.t1021.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+  - ParentImage|contains: \PAExec
+  - ParentImage|endswith:
+    - \RemComSvc.exe
+    - \csexecsvc.exe
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

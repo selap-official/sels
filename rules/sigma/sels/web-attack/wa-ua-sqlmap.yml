@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SQL 인젝션 자동화 도구(sqlmap) 사용 흔적
+id: 212e84ab-4bbd-5383-9b4d-0a41d63e598b
+status: experimental
+description: User-Agent 에 sqlmap 이 남은 요청. 공개 SQL 인젝션 자동 공격 도구로 사이트 DB 를 노리고 있다는 뜻이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.002
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-useragent|contains: sqlmap
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

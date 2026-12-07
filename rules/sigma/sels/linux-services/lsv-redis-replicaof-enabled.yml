@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Redis 가 다른 서버의 복제본으로 전환됨 (REPLICAOF)
+id: 9c158bf2-15f4-50d5-aae0-32f93eec1264
+status: experimental
+description: Redis 가 명령으로 다른 서버를 따라가는 복제 모드로 바뀌었다. 공격자 서버를 '주인'으로 지정해 악성 모듈을 심는 대표적인
+  Redis 공격 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - redis-server
+    - redis
+    - redis-sentinel
+    message|contains:
+    - 'REPLICAOF '
+    - 'SLAVE OF '
+    - MASTER MODE enabled
+  sel_req:
+    message|contains: enabled (user request from
+  condition: sel and sel_req
+falsepositives:
+- 관리자가 복제 구성을 바꾸는 작업
+level: high
+license: SelS 자체 작성 규칙

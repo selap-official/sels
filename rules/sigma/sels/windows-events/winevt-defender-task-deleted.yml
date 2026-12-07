@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Microsoft Defender 예약 작업 삭제
+id: c0f8e5f2-77b4-5896-b709-15ad0182c2a8
+status: experimental
+description: Defender 정기 검사·정리용 예약 작업이 삭제됐다. 공격자가 백신 검사가 돌지 않도록 하려는 행위일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1562.001
+- attack.defense_evasion
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4699
+    TaskName|contains: \Microsoft\Windows\Windows Defender\
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

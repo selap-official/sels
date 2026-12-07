@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령줄에서 로컬 계정을 만들어 바로 관리자 그룹에 추가
+id: 6f5b424f-ab0e-5b5d-aefa-22c9889fc6a2
+status: experimental
+description: 한 줄의 powershell 명령으로 New-LocalUser 와 Administrators 그룹 추가를 함께 하는 행위.
+  공격자가 백도어 관리자 계정을 만드는 흔한 방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.persistence
+- attack.t1136.001
+- attack.t1098
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel_u:
+    CommandLine|contains: New-LocalUser
+  sel_g:
+    CommandLine|re: (?i)add-localgroupmember[^\r\n]*(administrators|관리자)|net(\.exe)?\s+localgroup\s+(administrators|관리자)[^\r\n]*/add
+  condition: all of sel_*
+falsepositives:
+- PC 초기 설정 스크립트
+level: medium
+license: SelS 자체 작성 규칙

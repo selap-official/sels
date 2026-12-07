@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로컬 Administrators(관리자) 그룹에 구성원 추가
+id: e45909f2-4257-5ea9-9c03-48fc6a0eb5a7
+status: experimental
+description: 이 PC/서버의 관리자 그룹에 계정이 추가됐다. 공격자가 권한을 높이거나 유지할 때 가장 흔히 하는 일이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1098
+- attack.privilege_escalation
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4732
+    TargetSid: S-1-5-32-544
+  condition: selection
+falsepositives:
+- IT 담당자의 계획된 관리자 권한 부여
+level: medium
+license: SelS 자체 작성 규칙

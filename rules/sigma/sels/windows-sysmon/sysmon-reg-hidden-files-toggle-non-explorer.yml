@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 탐색기 숨김 파일 표시 설정을 탐색기가 아닌 프로그램이 변경
+id: 02d8ef03-1d45-531e-a22d-fcc948322b61
+status: experimental
+description: 숨김 파일·보호된 시스템 파일을 보이지 않게 하는 설정을 탐색기·설정 앱이 아닌 프로그램이 바꿨다. 악성 파일을 숨기려고 악성코드가
+  직접 바꾸는 경우가 많다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1564.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_hidden:
+    TargetObject|endswith: \Explorer\Advanced\Hidden
+    Details: DWORD (0x00000002)
+  sel_super:
+    TargetObject|endswith: \Explorer\Advanced\ShowSuperHidden
+    Details: DWORD (0x00000000)
+  filter_ui:
+    Image|endswith:
+    - \explorer.exe
+    - \SystemSettings.exe
+    - \SystemSettingsAdminFlows.exe
+    - \rundll32.exe
+  condition: 1 of sel_* and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

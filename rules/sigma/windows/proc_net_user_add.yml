@@ -1,0 +1,25 @@
+title: net 명령으로 로컬 계정 생성
+id: 05a2b611-fc44-40aa-b1aa-02670813464e
+status: experimental
+description: net user <이름> <암호> /add 형태로 새 계정을 만드는 명령. 공격자의 백도어 계정 생성에 흔하다.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.persistence
+- attack.t1136.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith:
+    - \net.exe
+    - \net1.exe
+  selection_cli:
+    CommandLine|contains|all:
+    - ' user '
+    - /add
+  condition: all of selection_*
+falsepositives:
+- 관리자의 정상 계정 생성
+level: medium

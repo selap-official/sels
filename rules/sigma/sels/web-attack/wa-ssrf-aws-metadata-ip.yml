@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 클라우드 메타데이터 주소(169.254.169.254) 접근 유도(SSRF)
+id: 437d5f45-58db-5fe3-9df9-7bb7f013b691
+status: experimental
+description: 서버가 대신 접속하는 기능에 169.254.169.254 를 넣어 클라우드 서버의 임시 접근 키·설정을 빼내려는 서버측 요청
+  위조(SSRF) 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.credential_access
+- attack.t1552.005
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: 169\.254\.169\.254|\[?fd00:ec2::254\]?
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

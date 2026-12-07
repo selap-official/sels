@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 방화벽 서비스 중지 명령
+id: 1aa3e36c-22ee-50c8-9ad2-c90e04ec5c2d
+status: experimental
+description: systemctl/service 로 firewalld·ufw·nftables·netfilter-persistent 서비스를
+  멈추거나 껐다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - systemctl
+    - 'service '
+  sel_a:
+    CommandLine|contains:
+    - ' stop'
+    - ' disable'
+    - ' mask'
+  sel_s:
+    CommandLine|contains:
+    - firewalld
+    - ufw
+    - nftables
+    - netfilter-persistent
+    - iptables.service
+  condition: all of sel*
+falsepositives:
+- 관리자의 일시적인 문제 해결
+level: medium
+license: SelS 자체 작성 규칙

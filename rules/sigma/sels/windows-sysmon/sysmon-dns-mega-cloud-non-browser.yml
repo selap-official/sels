@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 브라우저·전용 앱이 아닌 프로그램이 MEGA 클라우드 주소 조회
+id: f851561d-80d7-5543-8ca5-4efef64a3016
+status: experimental
+description: MEGA 클라우드는 랜섬웨어 조직이 훔친 자료를 올리는 곳으로 자주 쓰인다. 브라우저나 MEGA 전용 앱이 아닌 프로그램(rclone
+  등)의 접속은 자료 유출 신호일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.exfiltration
+- attack.t1567.002
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  sel:
+    QueryName|endswith:
+    - mega.nz
+    - mega.co.nz
+    - mega.io
+    - userstorage.mega.co.nz
+  filter_browser:
+    Image|endswith:
+    - \chrome.exe
+    - \msedge.exe
+    - \firefox.exe
+    - \iexplore.exe
+    - \opera.exe
+    - \brave.exe
+    - \whale.exe
+    - \msedgewebview2.exe
+    - \vivaldi.exe
+  filter_mega:
+    Image|endswith:
+    - \MEGAsync.exe
+    - \MEGAupdater.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

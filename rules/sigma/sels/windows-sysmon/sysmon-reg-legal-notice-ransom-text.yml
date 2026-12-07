@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그인 전 안내문(legalnoticetext)에 협박·복구 안내 문구 설정
+id: 90d9d3f8-875f-5c93-97b9-9bab4f95f147
+status: experimental
+description: 로그인 화면 전에 보이는 법적 고지 문구가 '암호화', '복구', '비트코인' 같은 내용으로 바뀌었다. 랜섬웨어가 협박 문구를
+  띄우는 방법 중 하나이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.impact
+- attack.t1491.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_key:
+    TargetObject|endswith:
+    - \Policies\System\legalnoticetext
+    - \Policies\System\legalnoticecaption
+  sel_val:
+    Details|contains:
+    - encrypt
+    - decrypt
+    - bitcoin
+    - ransom
+    - recover your
+    - .onion
+    - tox
+    - 암호화
+    - 복구
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

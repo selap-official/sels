@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 상용·오픈소스 취약점 스캐너(Acunetix, Nessus, OpenVAS 등) 접속
+id: 8eac0e43-dc7d-5620-9899-70a3b563f0f6
+status: experimental
+description: Acunetix, Nessus, OpenVAS, Qualys, Netsparker, AppScan, w3af 같은 취약점 스캐너의
+  흔적. 허가된 점검이 아니라면 공격 전 정찰이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.002
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-useragent|re: (?i)acunetix|nessus|openvas|greenbone|qualys|netsparker|invicti|appscan|w3af|arachni|skipfish|vega/|zaproxy|owasp
+      zap|burp(suite)?\b|wapiti|nexpose|rapid7
+  condition: sel
+falsepositives:
+- 회사가 허가한 정기 취약점 점검
+level: low
+license: SelS 자체 작성 규칙

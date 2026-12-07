@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Alibaba Druid 모니터 화면 요청
+id: a70b1bea-e171-5c20-a4eb-b6fb8a0037a6
+status: experimental
+description: Java DB 연결 풀 Druid 의 /druid/index.html, /druid/websession.html 모니터는 SQL
+  과 세션 정보를 보여 준다. 기본 설정으로 외부에 노출된 경우가 많다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1083
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: /druid/(index|websession|sql|weburi|datasource|spring)\.(html|json)$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 내부 PC 가 인터넷의 VNC(5900) 포트로 연결함
+id: 6943596f-8bb6-56f1-9e55-772375b21cd9
+status: experimental
+description: 사내 PC 가 외부 VNC 포트로 연결했다. 공격자가 심은 역방향 VNC(화면 원격 조종) 악성코드나 무단 원격지원일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1219
+- attack.t1021.005
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port:
+    - 5900
+    - 5901
+    - 5500
+  src_internal:
+    src_ip|cidr: &id001
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  dst_internal:
+    dst_ip|cidr: *id001
+  condition: sel and src_internal and not dst_internal
+falsepositives:
+- 외부 서버를 VNC 로 관리하는 경우
+level: low
+license: SelS 자체 작성 규칙

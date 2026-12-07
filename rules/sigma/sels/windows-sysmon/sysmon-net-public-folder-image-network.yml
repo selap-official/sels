@@ -1,0 +1,43 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 공용·PerfLogs·휴지통 폴더 프로그램이 인터넷과 통신
+id: 993d08ed-a9db-52ae-bc1e-72ffa0c822b6
+status: experimental
+description: C:\Users\Public, C:\PerfLogs, 휴지통 같은 곳에 있는 프로그램이 외부와 연결했다. 공격자가 악성 도구를
+  숨겨 두는 대표적 위치이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1071
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  sel:
+    Image|contains:
+    - \Users\Public\
+    - C:\PerfLogs\
+    - \$Recycle.Bin\
+    - C:\Windows\Tasks\
+    - \Windows\debug\
+    Initiated: 'true'
+  filter_priv:
+    DestinationIp|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - 0.0.0.0/32
+    - 224.0.0.0/4
+    - 255.255.255.255/32
+    - ::1/128
+    - fe80::/10
+    - fc00::/7
+    - ff00::/8
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

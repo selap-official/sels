@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: XE·라이믹스 설정 폴더(/files/config)에 직접 접근함
+id: 111b7a5a-7d52-503d-b0c9-84ac5abadda1
+status: experimental
+description: DB 접속 정보가 든 /files/config/ 의 설정 파일을 웹으로 직접 요청했다. 서버 설정이 잘못되면 DB 계정이 그대로
+  노출될 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.credential_access
+- attack.t1552.001
+- attack.reconnaissance
+- attack.t1595.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|contains: /files/config/
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음
+level: medium
+license: SelS 자체 작성 규칙

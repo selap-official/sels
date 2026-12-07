@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: iptables 기본 정책을 모두 허용으로 변경
+id: 25b895c1-fa9c-5cef-a84c-24e51368c307
+status: experimental
+description: iptables -P INPUT ACCEPT 처럼 기본 정책을 허용으로 바꿨다. 규칙 삭제와 함께 쓰면 방화벽이 완전히 무력화된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|re: ^(?:\S*/)?(?:iptables|ip6tables|iptables-legacy|iptables-nft)(?=\s|$).*\s-P\s+INPUT\s+ACCEPT
+  condition: sel
+falsepositives:
+- 방화벽 초기화 스크립트
+level: low
+license: SelS 자체 작성 규칙

@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스크립트가 explorer.exe 로 실행 파일 열기
+id: cc6ebaea-18e7-5575-89c5-bc81926d74ca
+status: experimental
+description: VBS/JS·mshta·cmd 스크립트가 explorer.exe 에 실행 파일 경로를 넘겨 실행시킨다. 원래 부모 프로세스를
+  숨기는 간접 실행 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1202
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \explorer.exe
+  - OriginalFileName: EXPLORER.EXE
+  sel_parent:
+    ParentImage|endswith:
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+  sel_exe:
+    CommandLine|re: (?i)\.(exe|bat|cmd|vbs|js|hta|scr)"?\s*$
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

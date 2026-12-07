@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 보안 프로그램 설치 관리자(베라포트)가 명령창·스크립트를 실행함
+id: 74c9268e-9d2e-58ac-962a-6bdd6890c8c6
+status: experimental
+description: 은행·공공 사이트의 보안 프로그램 설치 관리자인 위즈베라 베라포트가 cmd·PowerShell·스크립트 실행기를 띄웠다. 베라포트
+  배포 경로를 악용한 공급망 공격이 공개적으로 보고된 바 있어, 정상 설치 과정이 아닌지 확인해야 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.initial_access
+- attack.t1195.002
+- attack.execution
+- attack.t1059
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|contains:
+    - \Wizvera\
+    - veraport
+  sel_child:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \hh.exe
+  condition: all of sel_*
+falsepositives:
+- 일부 보안 프로그램 설치 과정에서 배치 파일을 쓰는 경우 (명령줄 확인)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,21 @@
+title: ntdsutil 로 AD 데이터베이스(NTDS.dit) 복사
+id: 464c1874-2efd-4b36-8683-f5ceeac76379
+status: experimental
+description: ntdsutil 의 IFM 생성 기능으로 도메인 계정 데이터베이스를 복사하는 행위.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.credential-access
+- attack.t1003.003
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    CommandLine|contains|all:
+    - ntdsutil
+    - ifm
+  condition: selection
+falsepositives:
+- 도메인 컨트롤러 구축 시 IFM 매체 생성
+level: high

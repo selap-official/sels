@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 'DB 감사 기록: 쿼리 기록 파일 위치를 바꿈 (웹셸 수법)'
+id: a40179c3-f1a8-5dd9-aea3-2630aa532792
+status: experimental
+description: DB 쿼리 기록 파일(general_log_file) 위치를 SQL 로 바꿨다. 기록 파일을 웹 폴더의 .php 로 지정해
+  웹셸을 만드는 공격 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1505.003
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: mysql-server_auditing
+    message|contains:
+    - general_log_file
+    - slow_query_log_file
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

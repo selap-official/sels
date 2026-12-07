@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: net view /all 로 다른 PC의 숨김 공유까지 조회
+id: d09f7a0f-b418-5ae2-8aeb-e18fa110dce7
+status: experimental
+description: 다른 컴퓨터의 관리용 숨김 공유(C$, ADMIN$ 등)까지 포함해 공유 폴더 목록을 확인했다. 원격 침투 경로를 찾는 정찰일
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1135
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \net.exe
+    - \net1.exe
+  - OriginalFileName:
+    - net.exe
+    - net1.exe
+  sel_cmd:
+    CommandLine|re|i: \bview\s+\\\\\S+\s+/all\b
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

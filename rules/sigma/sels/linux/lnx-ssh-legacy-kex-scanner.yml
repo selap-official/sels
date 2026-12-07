@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 오래된 암호 방식만 제안하는 SSH 접속 (자동 스캐너)
+id: ac859daf-0b8f-5f34-8a09-d5fe981a4174
+status: experimental
+description: 접속 상대가 오래된 키 교환 방식만 제안해 연결이 거절됐다. 인터넷 스캐너나 오래된 공격 도구가 흔히 남기는 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.001
+logsource:
+  product: linux
+  service: sshd
+detection:
+  sel:
+    program: sshd
+    message|contains|all:
+    - Unable to negotiate with
+    - 'Their offer:'
+  sel_old:
+    message|contains:
+    - diffie-hellman-group1-sha1
+    - diffie-hellman-group14-sha1
+    - ssh-dss
+    - 3des-cbc
+  condition: sel and sel_old
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

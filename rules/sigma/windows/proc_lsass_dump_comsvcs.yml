@@ -1,0 +1,24 @@
+title: comsvcs.dll MiniDump 로 LSASS 메모리 덤프
+id: 26c3f5fc-89d5-48ea-bd7b-8af8dbc50e9c
+status: experimental
+description: rundll32 + comsvcs.dll 의 MiniDump 함수로 lsass 프로세스 메모리를 덤프하여 자격증명을 탈취하는 행위.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.credential-access
+- attack.t1003.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_dll:
+    CommandLine|contains: comsvcs
+  selection_fn:
+    CommandLine|contains:
+    - MiniDump
+    - '#24'
+    - '#+24'
+  condition: all of selection_*
+falsepositives:
+- 알려진 오탐 없음
+level: critical

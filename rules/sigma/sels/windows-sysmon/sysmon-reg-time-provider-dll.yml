@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 시간 동기화 공급자(Time Providers) DLL 변경
+id: cc280e4c-9c8d-5af7-a635-38d1d7066702
+status: experimental
+description: Windows 시간 서비스가 불러오는 공급자 DLL 이 바뀌었다. 시간 서비스는 시스템 권한으로 항상 실행되므로 악성 DLL
+  을 숨겨 두는 지속성 위치가 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.003
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Services\W32Time\TimeProviders\
+    TargetObject|endswith: \DllName
+  filter_default:
+    Details|endswith:
+    - \w32time.dll
+    - \vmictimeprovider.dll
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

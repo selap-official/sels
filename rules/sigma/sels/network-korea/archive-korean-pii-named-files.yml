@@ -1,0 +1,40 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 고객·회원·개인정보 이름이 붙은 파일·폴더를 압축함
+id: 62b4194b-2eed-5042-91e1-ca1ce23c4f4d
+status: experimental
+description: 압축 프로그램이나 PowerShell 로 이름에 '고객', '회원', '개인정보', '주민', '명단' 이 들어간 파일을 묶었다.
+  개인정보를 한꺼번에 빼내기 직전의 준비 동작일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.collection
+- attack.t1560.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_tool:
+  - Image|endswith:
+    - \7z.exe
+    - \7za.exe
+    - \7zG.exe
+    - \rar.exe
+    - \WinRAR.exe
+    - \bz.exe
+    - \Bandizip.exe
+    - \tar.exe
+  - CommandLine|contains: Compress-Archive
+  sel_name:
+    CommandLine|contains:
+    - 고객
+    - 회원
+    - 개인정보
+    - 주민
+    - 명단
+    - 임직원
+  condition: all of sel_*
+falsepositives:
+- 담당자의 정상 백업·이관 작업
+level: medium
+license: SelS 자체 작성 규칙

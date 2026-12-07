@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 다른 사용자 이름(SAN)이 들어간 인증서 발급
+id: f7034701-726e-537f-b240-742245cc2731
+status: experimental
+description: 요청자가 지정한 다른 사용자 이름이 들어간 인증서가 실제로 발급됐다. 이 인증서로 그 사용자(관리자 등)처럼 로그인할 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1649
+- attack.credential_access
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4887
+    Attributes|contains: 'SAN:'
+    Attributes|re: (?i)(upn|email)=
+  condition: selection
+falsepositives:
+- 요청자가 이름을 지정하도록 설계된 템플릿
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 관리자 계정 잠김
+id: d60af7a7-aec0-5019-b925-0076b320df76
+status: experimental
+description: Administrator 같은 관리자 계정이 암호 실패 누적으로 잠겼다. 관리자 계정을 노린 암호 대입이 진행 중일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1110
+- attack.credential_access
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4740
+  sel_admin:
+  - TargetSid|endswith: '-500'
+  - TargetUserName:
+    - administrator
+    - admin
+    - 관리자
+  condition: selection and sel_admin
+falsepositives:
+- 관리자 본인의 암호 오입력
+level: medium
+license: SelS 자체 작성 규칙

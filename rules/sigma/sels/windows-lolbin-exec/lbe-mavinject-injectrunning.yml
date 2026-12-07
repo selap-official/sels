@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: mavinject 로 실행 중인 프로세스에 DLL 주입
+id: c7e05d82-ecc6-5db4-b1ef-3307e9573082
+status: experimental
+description: App-V 도구 mavinject 의 /INJECTRUNNING 옵션으로 다른 프로세스에 DLL 을 넣는다. 정상 App-V
+  환경 밖에서는 악성 코드 주입으로 봐야 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.013
+- attack.t1055.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith:
+    - \mavinject.exe
+    - \mavinject32.exe
+    - \mavinject64.exe
+  sel_cmd:
+    CommandLine|contains: injectrunning
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

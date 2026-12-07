@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: '%0d%0a 줄바꿈으로 응답 헤더를 끼워 넣는 CRLF 주입'
+id: e63564b2-8b26-50c0-81de-535607e32a08
+status: experimental
+description: '파라미터에 %0d%0aSet-Cookie: 같은 줄바꿈+헤더를 넣어 서버 응답에 가짜 헤더(쿠키 심기·이동)를 끼워 넣으려는
+  시도.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri-raw|re: (?i)(%0d%0a|%0a|%0d|%250d%250a|%e5%98%8a%e5%98%8d)(%20|%09|\+)*(set-cookie|location|content-(type|length|security-policy)|x-[\w-]+|refresh|access-control-allow-[\w-]+|host)(%3a|:)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

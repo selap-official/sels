@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 CCTV·녹화기 영상 포트(RTSP 554) 접속이 허용됨
+id: 933fcbc2-cad1-56be-8549-df5c03622612
+status: experimental
+description: 외부 주소가 영상 스트리밍(RTSP) 포트에 접속했다. 기본 비밀번호의 CCTV 영상이 그대로 노출되거나 녹화기가 봇넷에 감염될
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.collection
+- attack.t1125
+- attack.initial_access
+- attack.t1133
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port: 554
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and not src_internal and not blocked
+falsepositives:
+- 스마트폰 앱으로 매장 CCTV 를 보기 위해 포트를 연 경우 (비밀번호 변경 필수)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,45 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 실행 중인 백신·보안 제품 프로세스 찾기
+id: c2476941-c99e-530a-84e9-960f7aefa109
+status: experimental
+description: tasklist 결과에서 Defender·카스퍼스키·ESET 등 보안 제품 프로세스 이름을 골라 찾았다. 악성코드가 어떤 백신이
+  있는지 확인해 피하거나 끄려는 행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1518.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \cmd.exe
+  - OriginalFileName:
+    - Cmd.Exe
+  sel_t:
+    CommandLine|contains: tasklist
+  sel_f:
+    CommandLine|contains:
+    - findstr
+    - 'find '
+  sel_av:
+    CommandLine|contains:
+    - msmpeng
+    - avp.exe
+    - ekrn
+    - sophos
+    - csfalcon
+    - sentinel
+    - mbam
+    - avast
+    - bdagent
+    - cylance
+    - carbonblack
+    - sysmon
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

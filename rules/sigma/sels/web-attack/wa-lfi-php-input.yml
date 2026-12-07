@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: php://input 으로 요청 본문 코드를 실행시키는 시도
+id: 7e8c1338-f820-57b6-a907-51f1c597b086
+status: experimental
+description: 파일 포함 파라미터에 php://input 을 넣고 본문에 PHP 코드를 보내 서버에서 실행시키려는 원격 코드 실행 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.discovery
+- attack.t1083
+- attack.execution
+- attack.t1059
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)=\s*php://(input|stdin|fd/0)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

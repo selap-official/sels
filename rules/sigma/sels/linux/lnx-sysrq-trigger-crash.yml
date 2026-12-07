@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 커널 강제 재부팅·충돌 명령 (sysrq-trigger)
+id: b4ab5871-8d31-5c4d-8e82-f951efe971ec
+status: experimental
+description: /proc/sysrq-trigger 에 c(충돌)·b(즉시 재부팅)·o(즉시 종료)를 써서 서버를 갑자기 멈췄다. 디스크 정리
+  없이 꺼지므로 데이터가 손상될 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1529
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|re: echo\s+[cbo]\s*>\s*/proc/sysrq-trigger
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

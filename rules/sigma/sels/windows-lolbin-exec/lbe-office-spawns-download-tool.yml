@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 오피스 문서가 다운로드 도구(certutil/bitsadmin) 실행
+id: 3533ba80-3a16-5d19-89e3-37efdd05875a
+status: experimental
+description: 오피스 프로그램이 certutil·bitsadmin 을 실행했다. 악성 매크로가 다음 단계 악성코드를 받아 오는 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1204.002
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \WINWORD.EXE
+    - \EXCEL.EXE
+    - \POWERPNT.EXE
+    - \MSACCESS.EXE
+    - \MSPUB.EXE
+    - \VISIO.EXE
+    - \WORDPAD.EXE
+    - \EQNEDT32.EXE
+  sel_child:
+    Image|endswith:
+    - \certutil.exe
+    - \bitsadmin.exe
+    - \certreq.exe
+    - \esentutl.exe
+    - \expand.exe
+    - \extrac32.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

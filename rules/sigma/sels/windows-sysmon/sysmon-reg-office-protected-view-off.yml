@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Office 보호된 보기(Protected View) 끄기
+id: 1572d19e-8223-5956-88f7-42498fd07fff
+status: experimental
+description: 인터넷·메일 첨부 문서를 읽기 전용 격리 상태로 여는 보호된 보기 기능이 꺼졌다. 악성 문서를 열자마자 공격 코드가 동작할
+  수 있게 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Microsoft\Office\
+    TargetObject|endswith:
+    - \ProtectedView\DisableInternetFilesInPV
+    - \ProtectedView\DisableAttachmentsInPV
+    - \ProtectedView\DisableUnsafeLocationsInPV
+    Details: DWORD (0x00000001)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

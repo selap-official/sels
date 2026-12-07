@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 계정·권한 파일을 누구나 쓸 수 있게 변경
+id: 233608be-b3aa-53e2-a551-f77de5d92b8a
+status: experimental
+description: /etc/passwd, /etc/shadow, /etc/sudoers 의 권한을 누구나 쓰기 가능하게 바꿨다. 일반 계정이
+  root 를 얻는 길을 열어 두는 행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1222.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /chmod
+    CommandLine|contains:
+    - /etc/passwd
+    - /etc/shadow
+    - /etc/sudoers
+    - /etc/group
+  sel_m:
+    CommandLine|re: (\b[0-7]?[0-7][0-7][2367]\b|o\+w|a\+w|\+w\b|777|666)
+  condition: sel and sel_m
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

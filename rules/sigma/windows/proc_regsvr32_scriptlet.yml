@@ -1,0 +1,25 @@
+title: regsvr32 원격 스크립틀릿 실행 (Squiblydoo)
+id: 63575ce9-b264-4d41-89ea-a3a4a7dd9641
+status: experimental
+description: regsvr32.exe 가 /i:URL 또는 scrobj.dll 로 원격 COM 스크립틀릿을 실행하는 우회 기법.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.defense-evasion
+- attack.t1218.010
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith: \regsvr32.exe
+  selection_cli:
+  - CommandLine|windash|contains:
+    - -i:http
+    - -i:\\\\
+    - -i:ftp
+  - CommandLine|contains: scrobj.dll
+  condition: all of selection_*
+falsepositives:
+- 알려진 오탐 없음
+level: high

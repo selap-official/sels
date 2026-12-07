@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그인한 계정이 남의 주소로 메일 발송 시도
+id: 03dd7a69-f6e7-52b5-a611-c83f95961e06
+status: experimental
+description: '메일 계정으로 로그인한 사용자가 자기 것이 아닌 보낸 사람 주소(예: 대표 메일)로 보내려다 거부됐다. 탈취한 계정으로 사칭
+  메일을 보내려는 시도일 수 있다.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1656
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program|startswith: postfix/
+    message|contains: 'Sender address rejected: not owned by user'
+  condition: sel
+falsepositives:
+- 메일 별칭 설정이 빠진 정상 사용자
+level: medium
+license: SelS 자체 작성 규칙

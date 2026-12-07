@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 이벤트 로그 파일(.evtx) 직접 삭제
+id: febc2e9d-1945-5e22-8550-5ba4dc395290
+status: experimental
+description: C:\Windows\System32\winevt\Logs 의 이벤트 로그 파일이 지워졌다. 이벤트 로그 서비스가 아닌 프로세스의
+  삭제는 공격 흔적을 없애려는 행위이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1070.001
+logsource:
+  product: windows
+  category: file_delete
+detection:
+  sel:
+    TargetFilename|contains: \winevt\Logs\
+    TargetFilename|endswith: .evtx
+  filter_svc:
+    Image|endswith:
+    - \svchost.exe
+    - \wevtutil.exe
+    - \TiWorker.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

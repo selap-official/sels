@@ -1,0 +1,21 @@
+title: at.exe 로 예약 작업 등록
+id: 35b00071-6fd7-466c-b4fe-508d610c1d1b
+status: experimental
+description: 구형 at 명령으로 작업을 예약하는 행위. 최근 시스템에서는 정상적으로 거의 쓰이지 않는다.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.persistence
+- attack.execution
+- attack.t1053.002
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    Image|endswith: \at.exe
+    CommandLine|contains: ':'
+  condition: selection
+falsepositives:
+- 레거시 배치 작업
+level: medium

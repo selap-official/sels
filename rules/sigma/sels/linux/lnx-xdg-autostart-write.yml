@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 데스크톱 자동 시작(autostart) 항목 생성
+id: a135805b-e69e-58c2-9df8-b5f5437c6028
+status: experimental
+description: 로그인 때 자동 실행되는 .config/autostart 또는 /etc/xdg/autostart 에 .desktop 파일이
+  생겼다. 리눅스 PC에서 악성 프로그램을 자동 실행하는 방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.013
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+  - TargetFilename|contains: /.config/autostart/
+  - TargetFilename|startswith: /etc/xdg/autostart/
+  sel_ext:
+    TargetFilename|endswith: .desktop
+  filter:
+    Image|endswith:
+    - /dpkg
+    - /rpm
+    - /apt
+    - /apt-get
+    - /yum
+    - /dnf
+    - /zypper
+    - /unattended-upgrade
+    - /packagekitd
+    - /snapd
+    - /microdnf
+    - /pacman
+    - /gnome-session-properties
+    - /gnome-tweaks
+  condition: sel and sel_ext and not filter
+falsepositives:
+- 사용자가 메신저 등을 자동 시작으로 등록
+level: medium
+license: SelS 자체 작성 규칙

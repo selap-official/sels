@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 리소스 기반 제한 위임(RBCD) 속성 설정
+id: 83d622cf-1843-5462-b924-3d2b9e2bb817
+status: experimental
+description: 컴퓨터 계정에 '다른 계정이 나를 대신해 인증해도 된다'는 위임 속성이 추가됐다. 공격자가 이 속성을 넣어 해당 컴퓨터의 관리자
+  권한을 얻는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1098
+- attack.t1558
+- attack.privilege_escalation
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5136
+    AttributeLDAPDisplayName: msDS-AllowedToActOnBehalfOfOtherIdentity
+    OperationType: '%%14674'
+  condition: selection
+falsepositives:
+- IT 팀이 계획한 위임 구성
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 클립보드 내용을 바로 실행하는 PowerShell
+id: 5c1116aa-ff1c-5af0-8fdb-8b06c6c487d1
+status: experimental
+description: Get-Clipboard 결과를 IEX 로 실행하는 명령. 가짜 오류 페이지가 악성 명령을 클립보드에 넣고 실행을 유도하는
+  수법(ClickFix 류)에서 보인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.t1204.004
+- attack.t1115
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel_c:
+    CommandLine|re: (?i)get-clipboard|\bgcb\b|clipboard\]::gettext
+  sel_iex:
+    CommandLine|re: (?i)\biex\b|invoke-expression
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

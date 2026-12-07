@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 문서 파일을 압축한 뒤 외부로 업로드
+id: 275a12da-ffef-5104-8b66-fc66ece875ba
+status: experimental
+description: Compress-Archive 로 사용자 문서를 묶은 뒤 Invoke-RestMethod/WebClient 로 외부에 보내는
+  행위. 정보 유출의 전형적인 순서다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.exfiltration
+- attack.t1560.001
+- attack.t1041
+- attack.t1567
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_zip:
+    ScriptBlockText|contains: Compress-Archive
+  sel_src:
+    ScriptBlockText|re: (?i)\\documents|\\desktop|\\downloads|\$env:userprofile|\*\.(docx?|xlsx?|pptx?|pdf|hwpx?)
+  sel_up:
+    ScriptBlockText|re: (?i)(invoke-restmethod|invoke-webrequest|\birm\b|\biwr\b)[^\r\n]*-method\s+(post|put)|uploadfile|uploaddata|-infile\s
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: sudo 에 LD_PRELOAD 환경변수 전달
+id: cf444058-3534-5e29-9e1d-a39ced6cf630
+status: experimental
+description: sudo 실행 때 LD_PRELOAD 등 라이브러리 경로 변수를 함께 넘겼다. root 권한 프로그램에 악성 라이브러리를 끼워
+  넣는 권한 상승 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1574.006
+logsource:
+  product: linux
+  service: sudo
+detection:
+  sel:
+    program: sudo
+    message|contains:
+    - ENV=LD_PRELOAD=
+    - ENV=LD_LIBRARY_PATH=
+    - ' LD_PRELOAD='
+    - ENV=LD_AUDIT=
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

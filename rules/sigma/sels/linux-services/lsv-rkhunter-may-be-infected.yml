@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: '루트킷 검사(rkhunter) 경고: 감염 의심'
+id: 421dab9d-0750-5b40-88dc-1aa2e253fd1d
+status: experimental
+description: rkhunter 가 검사 후 '이 서버가 감염됐을 수 있으니 확인하라'고 경고했다. 시스템 명령 바꿔치기나 숨은 파일 등이
+  발견된 상태다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1014
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: rkhunter
+    message|contains: Please inspect this machine, because it may be infected
+  condition: sel
+falsepositives:
+- 패키지 업데이트 후 파일 속성 데이터 미갱신
+level: medium
+license: SelS 자체 작성 규칙

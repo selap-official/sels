@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: '감사 기록: 보안 로그 파일이 지워짐'
+id: ca3bb8b6-fe8a-5481-afe5-ae7b4ee0d74b
+status: experimental
+description: auditd 가 auth.log·secure·wtmp·audit.log 같은 보안 로그 파일의 삭제를 기록했다(logrotate
+  가 지운 경우 제외). 침입 흔적 지우기일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070.002
+logsource:
+  product: linux
+  service: auditd
+detection:
+  sel:
+    syscall_name:
+    - unlink
+    - unlinkat
+    deleted|endswith:
+    - /auth.log
+    - /secure
+    - /syslog
+    - /messages
+    - /wtmp
+    - /btmp
+    - /lastlog
+    - /audit.log
+    - /kern.log
+  filter:
+    exe|endswith:
+    - /logrotate
+    - /rsyslogd
+    - /auditd
+  condition: sel and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

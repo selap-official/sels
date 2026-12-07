@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 제한된 관리 모드(Restricted Admin)로 원격 데스크톱 로그인
+id: aef39e5c-eec0-5e29-8634-19bc9e4f3350
+status: experimental
+description: 암호 대신 해시만으로도 RDP 로그인이 가능한 '제한된 관리 모드'로 접속했다. 탈취한 해시로 원격 접속하는 데 악용된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1550.002
+- attack.t1021.001
+- attack.lateral_movement
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4624
+    LogonType: '10'
+    RestrictedAdminMode:
+    - '%%1842'
+    - 'Yes'
+  condition: selection
+falsepositives:
+- 보안 정책상 제한된 관리 모드를 의도적으로 쓰는 IT 팀
+level: medium
+license: SelS 자체 작성 규칙

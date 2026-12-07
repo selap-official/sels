@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 워드·엑셀 등 오피스 문서가 명령창/PowerShell 실행
+id: ef8f6873-ec68-57ad-81c3-b10eac7b7a86
+status: experimental
+description: 워드·엑셀·파워포인트 같은 오피스 프로그램이 cmd 나 powershell 을 실행했다. 악성 매크로나 문서 취약점이 실행된
+  대표적인 신호다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1204.002
+- attack.t1059
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \WINWORD.EXE
+    - \EXCEL.EXE
+    - \POWERPNT.EXE
+    - \MSACCESS.EXE
+    - \MSPUB.EXE
+    - \VISIO.EXE
+    - \WORDPAD.EXE
+    - \EQNEDT32.EXE
+  sel_child:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+  condition: all of sel_*
+falsepositives:
+- 매크로로 명령을 실행하는 사내 업무 문서
+level: high
+license: SelS 자체 작성 규칙

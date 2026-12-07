@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령 기록 파일을 /dev/null 로 연결
+id: eec9d2c4-b699-5c4f-a9da-7a19e6eb6ec1
+status: experimental
+description: ln 으로 .bash_history 를 /dev/null 에 연결해 앞으로 입력하는 명령이 기록되지 않게 했다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070.003
+- attack.t1562.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /ln
+    CommandLine|contains: /dev/null
+  sel_h:
+    CommandLine|contains: history
+  condition: sel and sel_h
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

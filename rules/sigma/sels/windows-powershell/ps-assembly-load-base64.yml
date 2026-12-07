@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Base64 로 숨긴 .NET 프로그램을 메모리에 로드
+id: cda093c6-26b7-531e-86f9-3f7cd03645c0
+status: experimental
+description: Base64 문자열을 풀어 Reflection.Assembly.Load 로 바로 메모리에 올리는 행위. 디스크에 파일을 남기지
+  않고 공격 도구를 실행하는 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1620
+- attack.t1027
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_load:
+    ScriptBlockText|contains:
+    - Reflection.Assembly]::Load(
+    - AppDomain]::CurrentDomain.Load(
+  sel_b64:
+    ScriptBlockText|contains:
+    - FromBase64String
+    - GZipStream
+    - DeflateStream
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

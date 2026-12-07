@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: systeminfo /s 로 다른 PC의 시스템 정보 조회
+id: 57ebd97f-ebfc-58b5-bb01-bacfe6c83c7a
+status: experimental
+description: systeminfo /s <원격PC> 로 다른 컴퓨터의 OS·패치·도메인 정보를 원격으로 조회했다. 내부 확산 대상을 고르는
+  정찰일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1082
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \systeminfo.exe
+  - OriginalFileName:
+    - sysinfo.exe
+  sel_s:
+    CommandLine|re|i: \s/s\s+\S
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

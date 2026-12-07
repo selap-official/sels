@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Squirrel 업데이터(Update.exe)로 임의 주소 파일 받기
+id: e142fa3a-368d-5442-af16-5a00c2b06b3d
+status: experimental
+description: Teams·Discord 등이 쓰는 Squirrel 업데이터에 --download/--update 와 웹 주소를 직접 넣어
+  실행한다. 정상 업데이트는 프로그램이 알아서 호출하므로 명령줄에 외부 주소가 나오는 것은 드물다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith: \Update.exe
+  sel_cmd:
+    CommandLine|contains:
+    - --download
+    - --update
+  sel_url:
+    CommandLine|contains:
+    - http://
+    - https://
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

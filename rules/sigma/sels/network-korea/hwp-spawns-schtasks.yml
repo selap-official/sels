@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한글(HWP) 문서가 예약 작업(schtasks)을 등록함
+id: f1dc0289-6dad-5e33-9866-311d9531bac9
+status: experimental
+description: 한글 프로그램이 schtasks 로 예약 작업을 만들었다. 악성 문서가 PC 를 껐다 켜도 악성코드가 다시 실행되도록 자리
+  잡는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1566.001
+- sels.korea
+- attack.persistence
+- attack.t1053.005
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \Hwp.exe
+    - \HwpViewer.exe
+    - \Hword.exe
+  sel_child:
+  - Image|endswith: \schtasks.exe
+  - OriginalFileName: schtasks.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음
+level: critical
+license: SelS 자체 작성 규칙

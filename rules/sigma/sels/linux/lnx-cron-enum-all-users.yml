@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 모든 사용자의 예약 작업을 한꺼번에 조회
+id: 8e6cd8dd-05ee-5e65-9952-7b545ea44702
+status: experimental
+description: 반복문으로 모든 계정의 crontab 을 차례로 조회했다. 다른 사용자의 예약 작업에서 권한 상승 기회를 찾는 정찰이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1087.001
+- attack.t1053.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: crontab -l
+  sel_l:
+    CommandLine|contains:
+    - 'for '
+    - 'while '
+    - xargs
+    - 'cut -d:'
+  condition: sel and sel_l
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

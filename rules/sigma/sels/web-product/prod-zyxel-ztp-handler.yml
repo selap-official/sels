@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Zyxel 방화벽 ZTP 핸들러 요청 (CVE-2022-30525 대상)
+id: 64d24391-480d-532b-ac89-2ef19f6a5236
+status: experimental
+description: Zyxel 방화벽의 /ztp/cgi-bin/handler 는 CVE-2022-30525 로 인증 없이 명령이 실행된 경로다.
+  외부에서 요청되면 공격 시도다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2022-30525
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /ztp/cgi-bin/handler
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: sudo 비밀번호 3회 오류
+id: d65249d0-d3bf-577d-bb66-25f9edf97325
+status: experimental
+description: sudo 비밀번호를 연속으로 틀렸다. 다른 사람이 계정을 차지해 관리자 비밀번호를 맞혀 보는 중일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110.001
+logsource:
+  product: linux
+  service: sudo
+detection:
+  sel:
+    program: sudo
+    message|contains:
+    - 3 incorrect password attempts
+  condition: sel
+falsepositives:
+- 비밀번호를 잊은 관리자
+level: low
+license: SelS 자체 작성 규칙

@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: AD 통합 DNS 에 WPAD 레코드 생성
+id: 783f726b-dcbb-5c40-a5e5-dabaf5fbc071
+status: experimental
+description: 웹 프록시 자동 설정용 이름(wpad)이 DNS 에 등록됐다. 공격자가 회사 PC 들의 웹 트래픽과 인증 정보를 가로채는 데
+  쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1557
+- attack.credential_access
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5137
+    ObjectDN|startswith: DC=wpad,
+  condition: selection
+falsepositives:
+- 실제로 WPAD 를 운영하는 회사
+level: high
+license: SelS 자체 작성 규칙

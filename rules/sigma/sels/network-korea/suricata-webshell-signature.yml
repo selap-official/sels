@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Suricata 가 웹셸 통신을 탐지함
+id: c2693430-603a-5235-a15f-acea1ccccc05
+status: experimental
+description: 웹 서버에 심어진 웹셸(원격 명령 실행 파일)과 주고받는 통신 특징이 잡혔다. 웹 서버가 이미 장악됐을 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1505.003
+logsource:
+  product: suricata
+  category: ids
+detection:
+  sel_type:
+    event_type: alert
+  sel_sig:
+    signature|contains:
+    - WebShell
+    - Web Shell
+    - Webshell
+    - China Chopper
+    - Godzilla
+    - Behinder
+  condition: all of sel_*
+falsepositives:
+- 보안 점검용 웹셸 탐지 시험
+level: high
+license: SelS 자체 작성 규칙

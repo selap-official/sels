@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Consul 에이전트 API 요청
+id: 597a346b-51e2-544a-b828-8e6d773ee20d
+status: experimental
+description: HashiCorp Consul 의 /v1/agent/self, /v1/agent/service/register 등은 클러스터
+  정보 조회와 서비스 등록(명령 실행 가능)을 하는 API 다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith:
+    - /v1/agent/
+    - /v1/acl/
+    - /v1/catalog/nodes
+    - /v1/kv/
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

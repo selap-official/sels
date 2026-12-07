@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 프로그램 실행 가로채기(IFEO Debugger) 레지스트리 설정
+id: 93b0552d-5118-5562-94cb-4ee21ca5dff9
+status: experimental
+description: 특정 프로그램이 실행될 때 다른 프로그램이 대신 실행되도록 하는 'Debugger' 값이 설정됐다. 화면 키보드·고정 키를
+  가로채는 뒷문이나 보안 프로그램 무력화에 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1546.012
+- attack.privilege_escalation
+- attack.persistence
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4657
+    ObjectName|contains: \Image File Execution Options\
+    ObjectValueName: Debugger
+  condition: selection
+falsepositives:
+- 개발자의 디버거 설정
+- Process Explorer 의 작업 관리자 대체 기능
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷 익스플로러 확장(BHO) 등록
+id: 8b75ccd9-1ad4-5455-b7d4-537aa89b236b
+status: experimental
+description: 브라우저 도우미 개체(BHO)가 새로 등록됐다. 오래된 방식이지만 애드웨어·정보 탈취 악성코드가 브라우저 안에서 실행되려고
+  쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1176
+logsource:
+  product: windows
+  category: registry_event
+detection:
+  sel:
+    TargetObject|contains: \Explorer\Browser Helper Objects\
+  filter_pf:
+    Image|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

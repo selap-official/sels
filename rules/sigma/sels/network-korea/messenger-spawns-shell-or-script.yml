@@ -1,0 +1,40 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 텔레그램·라인·네이트온 메신저가 명령창·스크립트를 실행함
+id: 9015367a-6943-544e-a465-51c7ac60ce90
+status: experimental
+description: 메신저 프로그램이 cmd·PowerShell·스크립트 실행기를 직접 띄웠다. 대화방으로 받은 악성 파일을 메신저에서 바로 연
+  정황이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.execution
+- attack.t1204.002
+- attack.t1059
+- attack.initial_access
+- attack.t1566.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \Telegram.exe
+    - \LINE.exe
+    - \NateOn.exe
+  sel_child:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \hh.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 거의 없음
+level: high
+license: SelS 자체 작성 규칙

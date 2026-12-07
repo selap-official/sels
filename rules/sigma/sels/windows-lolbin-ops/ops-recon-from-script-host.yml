@@ -1,0 +1,48 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스크립트 실행기(wscript·mshta)가 정찰 명령을 실행함
+id: c5562f69-3135-5edc-ba61-d74eacf10572
+status: experimental
+description: VBS·JS·HTA 스크립트 실행기가 whoami, nltest, systeminfo 등을 실행했다. 메일 첨부 스크립트가
+  감염 직후 PC와 도메인 정보를 모으는 행위일 수 있다. 로그온 스크립트의 net use / net time 은 제외한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1059.005
+- attack.t1033
+- attack.t1082
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith:
+    - \whoami.exe
+    - \net.exe
+    - \net1.exe
+    - \systeminfo.exe
+    - \ipconfig.exe
+    - \nltest.exe
+    - \quser.exe
+    - \qwinsta.exe
+    - \tasklist.exe
+    - \netstat.exe
+    - \arp.exe
+    - \hostname.exe
+    - \route.exe
+    - \dsquery.exe
+    - \nslookup.exe
+  sel_parent:
+    ParentImage|endswith:
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+  filter_logon:
+    CommandLine|contains:
+    - ' use '
+    - ' time '
+  condition: all of sel_* and not filter_logon
+falsepositives:
+- 도메인 로그온 스크립트가 진단 명령을 호출하는 경우
+level: medium
+license: SelS 자체 작성 규칙

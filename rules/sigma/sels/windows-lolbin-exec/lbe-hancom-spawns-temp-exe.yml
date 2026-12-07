@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한컴오피스 문서가 임시·사용자 폴더의 실행 파일 실행
+id: 720d83e0-973b-58d0-8b05-5ed942a6a26b
+status: experimental
+description: 한글 등 한컴오피스 프로그램이 Temp·AppData·Public 의 실행 파일을 실행했다. 문서에 숨겨진 악성 파일이 풀려
+  실행된 것일 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \Hwp.exe
+    - \HCell.exe
+    - \HShow.exe
+    - \HwpViewer.exe
+    - \Hword.exe
+  sel_child:
+    Image|contains:
+    - \AppData\Local\Temp\
+    - \AppData\Roaming\
+    - \Users\Public\
+    - \ProgramData\
+    - \Windows\Temp\
+  filter_hnc:
+    Image|contains:
+    - \HNC\
+    - \Hnc\
+    - \Hancom
+  condition: all of sel_* and not filter_hnc
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: wmic 의 /format 으로 원격·사용자 XSL 스크립트 실행
+id: c3903c6a-458a-56e8-8e27-b19882661a20
+status: experimental
+description: wmic 결과 서식(/format)에 웹 주소나 임의 .xsl 파일을 넣으면 그 안의 스크립트가 실행된다. 앱 차단을 우회하는
+  알려진 공격 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1220
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \WMIC.exe
+  - OriginalFileName: wmic.exe
+  sel_fmt:
+    CommandLine|contains: 'format:'
+  sel_tgt:
+    CommandLine|contains:
+    - http://
+    - https://
+    - .xsl
+    - \\\\
+  filter_builtin:
+    CommandLine|re: (?i)format:"?(csv|list|table|htable|hform|rawxml|xml|textvaluelist|value|mof)(\.xsl)?"?(\s|$)
+  condition: all of sel_* and not filter_builtin
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

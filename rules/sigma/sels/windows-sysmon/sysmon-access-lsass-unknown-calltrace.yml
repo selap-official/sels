@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 출처를 알 수 없는 메모리 코드에서 lsass 접근
+id: 0cd4e346-6c3a-5215-b58a-39c7d3dc4c05
+status: experimental
+description: lsass 에 접근한 호출 경로에 파일로 존재하지 않는 메모리 영역(UNKNOWN)이 들어 있다. 메모리에 주입된 셸코드나
+  공격 도구가 비밀번호를 빼내려는 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.credential_access
+- attack.t1003.001
+- attack.t1055
+logsource:
+  product: windows
+  category: process_access
+detection:
+  sel:
+    TargetImage|endswith: \lsass.exe
+    CallTrace|contains: UNKNOWN(
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

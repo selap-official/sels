@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 시스템 계정이 아닌 사용자가 WMI 필터-소비자 연결(바인딩) 생성
+id: 8aca69b0-7987-5b5f-a6ee-005de3b2a5bf
+status: experimental
+description: WMI 이벤트 필터와 소비자를 묶는 바인딩이 일반 사용자 계정으로 만들어졌다. 관리 도구는 보통 시스템 계정으로 만들기 때문에
+  공격자가 지속성을 완성한 순간일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.persistence
+- attack.t1546.003
+logsource:
+  product: windows
+  category: wmi_event
+detection:
+  sel:
+    EventID: 21
+  filter_system:
+    User|contains:
+    - NT AUTHORITY\SYSTEM
+    - SYSTEM
+    - NT AUTHORITY\NETWORK SERVICE
+    - NT AUTHORITY\LOCAL SERVICE
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

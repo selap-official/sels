@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ..\ (역슬래시) 경로 조작으로 윈도우 서버 파일 접근
+id: 6c301c61-7d1a-514e-8593-460f61ec921e
+status: experimental
+description: 윈도우 서버를 노려 ..\..\ 처럼 역슬래시로 상위 폴더로 올라가려는 경로 조작 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.discovery
+- attack.t1083
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (\.\.\\){2,}
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

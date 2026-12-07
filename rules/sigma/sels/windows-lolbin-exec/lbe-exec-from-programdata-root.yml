@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ProgramData 최상위 폴더에서 실행 파일 실행
+id: 022b5740-d869-5ee9-a42e-6dcca7672490
+status: experimental
+description: C:\ProgramData 바로 아래에 놓인 실행 파일이 실행됐다. 정상 프로그램은 보통 회사·제품 이름의 하위 폴더를 쓰므로
+  최상위 실행 파일은 의심스럽다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    Image|re: (?i)^[A-Z]:\\ProgramData\\[^\\]+\.(exe|scr|com|pif)$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

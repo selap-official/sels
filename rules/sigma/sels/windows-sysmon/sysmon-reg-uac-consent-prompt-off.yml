@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 관리자 권한 확인 창 없이 자동 승인(ConsentPromptBehaviorAdmin=0)
+id: bc21698e-e060-5ad3-b63d-e58c45d1e4d0
+status: experimental
+description: 관리자 계정이 권한 상승을 할 때 묻는 확인 창을 없앴다. 악성 프로그램이 사용자 모르게 관리자 권한을 얻을 수 있게 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1548.002
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Policies\System\ConsentPromptBehaviorAdmin
+    Details: DWORD (0x00000000)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

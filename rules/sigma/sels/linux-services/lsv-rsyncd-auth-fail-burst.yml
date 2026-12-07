@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 백업 서버(rsync) 인증 실패 반복
+id: 07d0d7da-39b6-5e23-ba9b-60479802c43f
+status: experimental
+description: rsync 백업 서버의 비밀번호 인증이 짧은 시간에 여러 번 실패했다. 백업 저장소를 노린 비밀번호 대입 공격일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110.001
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - rsyncd
+    - rsync
+    message|contains: auth failed on module
+  timeframe: 5m
+  condition: sel | count() by hostname > 5
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

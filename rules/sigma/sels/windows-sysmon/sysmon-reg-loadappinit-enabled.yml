@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: AppInit_DLLs 기능 켜기(LoadAppInit_DLLs=1)
+id: 63fd497b-396c-58e7-8049-6712a48b7bf2
+status: experimental
+description: 기본으로 꺼져 있는 AppInit_DLLs 로딩 기능을 켰다. AppInit_DLLs 에 등록한 악성 DLL 이 실제로 실행되도록
+  하는 준비 단계이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546.010
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Windows NT\CurrentVersion\Windows\LoadAppInit_DLLs
+    Details: DWORD (0x00000001)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

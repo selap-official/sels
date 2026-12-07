@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령 프롬프트가 임시 폴더의 실행 파일을 삭제(악성코드 자기 삭제)
+id: d37ab060-cebd-5c6f-b1e8-ff0dc5eea1ce
+status: experimental
+description: cmd 가 임시·AppData·공용 폴더의 실행 파일을 지웠다. 악성코드가 할 일을 마친 뒤 자기 자신을 지워 흔적을 없애는
+  흔한 동작이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1070.004
+logsource:
+  product: windows
+  category: file_delete
+detection:
+  sel_img:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+  sel_dst:
+    TargetFilename|contains:
+    - \AppData\Local\Temp\
+    - \Windows\Temp\
+    - \Users\Public\
+    - \AppData\Roaming\
+    - C:\PerfLogs\
+    TargetFilename|endswith:
+    - .exe
+    - .dll
+    - .scr
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

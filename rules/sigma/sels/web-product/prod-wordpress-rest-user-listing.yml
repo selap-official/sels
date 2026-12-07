@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: WordPress REST API 사용자 목록 조회
+id: f81025ef-9cbd-53dc-ad8b-54278a865778
+status: experimental
+description: /wp-json/wp/v2/users 는 글쓴이 계정 이름 목록을 돌려준다. 공격자는 이 목록으로 로그인 대입 공격 대상을
+  고른다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.002
+logsource:
+  category: webserver
+detection:
+  sel_path:
+    cs-uri-stem|startswith: /wp-json/wp/v2/users
+  sel_route:
+    cs-uri-query|contains: rest_route=/wp/v2/users
+  condition: 1 of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

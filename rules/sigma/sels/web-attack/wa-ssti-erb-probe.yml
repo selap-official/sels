@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: <%= %> 형태의 템플릿(ERB/JSP) 주입 탐색
+id: afbb8886-73db-5b5c-ac22-17b940530e60
+status: experimental
+description: <%= 7*7 %> 를 넣어 루비 ERB 나 JSP 스타일 템플릿이 입력값을 실행하는지 떠보는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: <%=?\s*(\d+\s*[*+]\s*\d+|system|`|exec|eval|file\.|io\.|runtime|request|out\.print)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

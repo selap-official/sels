@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그 속도 제한으로 시스템 로그가 버려짐 (rsyslog)
+id: c1ff49ff-7b9c-5680-b33f-2c6d7e76eb24
+status: experimental
+description: rsyslog 가 한 프로그램의 로그가 너무 많아 기록을 버리기 시작했다. 로그 홍수로 침입 흔적이 묻힐 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.006
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - rsyslogd
+    - rsyslog
+    message|contains: begins to drop messages from pid
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: meta refresh 태그 주입으로 강제 이동
+id: df063942-4daa-5c83-972a-bb2edf02be7f
+status: experimental
+description: <meta http-equiv=refresh content=0;url=...> 를 넣어 방문자를 피싱 사이트로 자동 이동시키려는
+  시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1189
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)<\s*meta\b[^>]*http-equiv\s*=\s*['\"]?\s*refresh
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

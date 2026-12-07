@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 임시 폴더의 파일로 crontab 등록
+id: 94e1b6ba-d231-5d7b-8061-31389558febe
+status: experimental
+description: crontab 명령에 /tmp 같은 임시 폴더의 파일을 넘겨 예약 작업을 등록했다. 정상 관리 작업은 보통 crontab -e
+  를 쓰며, 내려받은 설정을 그대로 넣는 것은 침입 흔적인 경우가 많다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /crontab
+    CommandLine|contains:
+    - /tmp/
+    - /dev/shm/
+    - /var/tmp/
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

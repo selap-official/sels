@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Office 프로그램이 예약 작업·WMI 조작 DLL 로드
+id: 4c646d94-1fa8-5061-9eed-41e03991c36e
+status: experimental
+description: Word·Excel 이 예약 작업(taskschd.dll)이나 WMI 실행(wbemdisp.dll) DLL 을 불러왔다. 악성
+  매크로가 예약 작업을 만들거나 WMI 로 프로그램을 실행하려는 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.execution
+- attack.t1053.005
+- attack.t1047
+logsource:
+  product: windows
+  category: image_load
+detection:
+  sel:
+    Image|endswith:
+    - \winword.exe
+    - \excel.exe
+    - \powerpnt.exe
+    - \mspub.exe
+    ImageLoaded|endswith:
+    - \taskschd.dll
+    - \wbemdisp.dll
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

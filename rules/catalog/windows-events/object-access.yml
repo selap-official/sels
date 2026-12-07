@@ -1,0 +1,274 @@
+# 파일 공유·개체 접근·레지스트리 감사 (Security 5140/5145/4656/4663/4657)
+area: windows-events
+x-lists:
+  private: &private
+    - '10.0.0.0/8'
+    - '172.16.0.0/12'
+    - '192.168.0.0/16'
+    - '127.0.0.0/8'
+    - '169.254.0.0/16'
+    - '100.64.0.0/10'
+    - '::1/128'
+    - 'fe80::/10'
+    - 'fc00::/7'
+    - '::ffff:10.0.0.0/104'
+    - '::ffff:172.16.0.0/108'
+    - '::ffff:192.168.0.0/112'
+    - '::ffff:127.0.0.0/104'
+  lsass_ok: &lsass_ok
+    - 'C:\Windows\System32\'
+    - 'C:\Windows\SysWOW64\'
+    - 'C:\Program Files\'
+    - 'C:\Program Files (x86)\'
+    - 'C:\ProgramData\Microsoft\Windows Defender\'
+defaults:
+  logsource: {product: windows, service: security}
+  tags: [attack.credential_access]
+rules:
+  # ------------------------------------------------------------------ 5145/5140 공유 폴더
+  - key: winevt-share-ntds-dit-access
+    title: 관리 공유를 통해 AD 데이터베이스(ntds.dit) 접근
+    description: 네트워크 공유로 도메인 컨트롤러의 계정 데이터베이스 파일 ntds.dit 에 접근했다. 회사 전체 계정의 암호 해시를 빼 가려는 행위다.
+    level: high
+    tags: [attack.t1003.003]
+    detection:
+      selection:
+        EventID: 5145
+        RelativeTargetName|contains: 'ntds.dit'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5145, Channel: security, Data: {SubjectUserName: lee.acct, ShareName: '\\*\C$', RelativeTargetName: 'Windows\Temp\ifm\Active Directory\ntds.dit', IpAddress: 192.168.10.99, AccessList: '%%4416'}}
+      nomatch:
+        - win: {EventID: 5145, Channel: security, Data: {SubjectUserName: lee.acct, ShareName: '\\*\Share', RelativeTargetName: '회계\2026\결산.xlsx', IpAddress: 192.168.10.44, AccessList: '%%4416'}}
+
+  - key: winevt-share-registry-hive-access
+    title: 관리 공유를 통해 SAM·SYSTEM·SECURITY 레지스트리 파일 접근
+    description: 네트워크 공유로 로컬 계정 암호가 들어 있는 레지스트리 파일(SAM 등)이나 그 복사본에 접근했다. 원격 암호 해시 탈취 도구의 전형적인 흔적이다.
+    level: high
+    tags: [attack.t1003.002]
+    detection:
+      selection:
+        EventID: 5145
+        RelativeTargetName|endswith:
+          - '\config\SAM'
+          - '\config\SYSTEM'
+          - '\config\SECURITY'
+          - 'sam.save'
+          - 'system.save'
+          - 'security.save'
+          - 'sam.hiv'
+          - 'system.hiv'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5145, Channel: security, Data: {SubjectUserName: it.admin, ShareName: '\\*\ADMIN$', RelativeTargetName: 'Temp\sam.save', IpAddress: 192.168.10.99, AccessList: '%%4416'}}
+      nomatch:
+        - win: {EventID: 5145, Channel: security, Data: {SubjectUserName: it.admin, ShareName: '\\*\ADMIN$', RelativeTargetName: 'Temp\setup.log', IpAddress: 192.168.10.30, AccessList: '%%4416'}}
+
+  - key: winevt-share-psexec-style-pipe
+    title: 원격 실행 도구(PsExec 계열) 통신 파이프 접근
+    description: PsExec·PAExec·RemCom 같은 원격 명령 실행 도구가 쓰는 통신 통로(이름 있는 파이프)에 접근했다. 다른 PC 에서 이 PC 로 명령을 실행하고 있다는 뜻이다.
+    level: medium
+    tags: [attack.t1021.002, attack.t1569.002, attack.lateral_movement]
+    falsepositives: [IT 담당자의 PsExec 사용]
+    detection:
+      selection:
+        EventID: 5145
+        ShareName|endswith: '\IPC$'
+        RelativeTargetName|startswith: [PSEXESVC, RemCom_, PAExec, csexec]
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5145, Channel: security, Data: {SubjectUserName: it.admin, ShareName: '\\*\IPC$', RelativeTargetName: 'PSEXESVC-PC01-1234-stdin', IpAddress: 192.168.10.30}}
+      nomatch:
+        - win: {EventID: 5145, Channel: security, Data: {SubjectUserName: 'PC01$', ShareName: '\\*\IPC$', RelativeTargetName: 'srvsvc', IpAddress: 192.168.10.30}}
+
+  - key: winevt-share-atsvc-pipe
+    title: 원격 작업 스케줄러 파이프(atsvc) 접근
+    description: 네트워크로 다른 PC 의 작업 스케줄러에 연결했다. 원격 예약 작업으로 명령을 실행하는 측면 이동 도구(atexec 등)가 이 통로를 쓴다.
+    level: medium
+    tags: [attack.t1053.005, attack.lateral_movement]
+    falsepositives: [원격으로 예약 작업을 관리하는 IT 도구]
+    detection:
+      selection:
+        EventID: 5145
+        ShareName|endswith: '\IPC$'
+        RelativeTargetName: atsvc
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5145, Channel: security, Data: {SubjectUserName: it.admin, ShareName: '\\*\IPC$', RelativeTargetName: 'atsvc', IpAddress: 192.168.10.99}}
+      nomatch:
+        - win: {EventID: 5145, Channel: security, Data: {SubjectUserName: 'PC01$', ShareName: '\\*\IPC$', RelativeTargetName: 'lsarpc', IpAddress: 192.168.10.30}}
+
+  - key: winevt-share-wmiexec-output-file
+    title: 원격 명령 결과 임시 파일(__숫자) 접근 (wmiexec 계열)
+    description: ADMIN$ 공유에 '__' 와 숫자로 된 임시 파일이 쓰였다. WMI 로 원격 명령을 실행하고 결과를 이 파일로 받아 가는 공격 도구의 특징이다.
+    level: high
+    tags: [attack.t1047, attack.execution, attack.lateral_movement]
+    detection:
+      selection:
+        EventID: 5145
+        ShareName|endswith: ['\ADMIN$', '\C$']
+        RelativeTargetName|re: '(^|\\)__\d{9,11}(\.\d+)?$'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5145, Channel: security, Data: {SubjectUserName: it.admin, ShareName: '\\*\ADMIN$', RelativeTargetName: '__1733270400.1234567', IpAddress: 192.168.10.99}}
+      nomatch:
+        - win: {EventID: 5145, Channel: security, Data: {SubjectUserName: it.admin, ShareName: '\\*\ADMIN$', RelativeTargetName: 'Temp\install_1733270400.log', IpAddress: 192.168.10.30}}
+
+  - key: winevt-share-admin-executable-write
+    title: 관리 공유(ADMIN$·C$)에 실행 파일·스크립트 쓰기
+    description: 네트워크 관리 공유를 통해 실행 파일이나 스크립트가 써졌다. 다른 PC 에 악성 프로그램을 복사한 뒤 서비스로 실행하는 측면 이동의 첫 단계다.
+    level: medium
+    tags: [attack.t1021.002, attack.t1570, attack.lateral_movement]
+    falsepositives: [소프트웨어 배포 도구, IT 담당자의 수동 설치]
+    detection:
+      selection:
+        EventID: 5145
+        ShareName|endswith: ['\ADMIN$', '\C$']
+        RelativeTargetName|endswith: ['.exe', '.dll', '.bat', '.ps1', '.vbs', '.hta', '.scr']
+        AccessList|contains: '%%4417'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5145, Channel: security, Data: {SubjectUserName: it.admin, ShareName: '\\*\ADMIN$', RelativeTargetName: 'abcd1234.exe', IpAddress: 192.168.10.99, AccessList: "%%1538\n%%4417"}}
+      nomatch:
+        - win: {EventID: 5145, Channel: security, Data: {SubjectUserName: it.admin, ShareName: '\\*\ADMIN$', RelativeTargetName: 'System32\drivers\etc\hosts', IpAddress: 192.168.10.30, AccessList: '%%4416'}}
+
+  - key: winevt-admin-share-from-public-ip
+    title: 인터넷 주소에서 관리 공유(ADMIN$·C$) 접속
+    description: 외부 인터넷 주소에서 C$·ADMIN$ 같은 관리자 전용 공유에 접속했다. SMB 가 인터넷에 노출돼 원격 장악을 시도받고 있을 수 있다.
+    level: high
+    tags: [attack.t1021.002, attack.lateral_movement]
+    detection:
+      selection:
+        EventID: 5140
+        ShareName|endswith: ['\ADMIN$', '\C$']
+        IpAddress|cidr: ['0.0.0.0/0', '::/0']
+      filter_private:
+        IpAddress|cidr: *private
+      condition: selection and not filter_private
+    tests:
+      match:
+        - win: {EventID: 5140, Channel: security, Data: {SubjectUserName: administrator, ShareName: '\\*\C$', IpAddress: 203.0.113.80, ShareLocalPath: '\??\C:\'}}
+      nomatch:
+        - win: {EventID: 5140, Channel: security, Data: {SubjectUserName: it.admin, ShareName: '\\*\C$', IpAddress: 192.168.10.30, ShareLocalPath: '\??\C:\'}}
+
+  # ------------------------------------------------------------------ 4656/4663 개체 접근
+  - key: winevt-lsass-handle-requested
+    title: 시스템 밖 경로의 프로그램이 LSASS(로그인 암호 관리) 메모리 접근 요청
+    description: 로그인 암호를 메모리에 들고 있는 lsass.exe 에 대해 메모리를 읽을 수 있는 권한을 요청했다. 미미캐츠 같은 암호 탈취 도구의 핵심 동작이다.
+    level: high
+    tags: [attack.t1003.001]
+    falsepositives: [Program Files 밖에 설치된 보안 제품]
+    detection:
+      selection:
+        EventID: 4656
+        ObjectName|endswith: '\lsass.exe'
+        AccessMask: ['0x1010', '0x1410', '0x1438', '0x143a', '0x1fffff', '0x1f3fff', '0x10', '0x1418']
+      filter_trusted:
+        ProcessName|startswith: *lsass_ok
+      condition: selection and not filter_trusted
+    tests:
+      match:
+        - win: {EventID: 4656, Channel: security, Data: {SubjectUserName: lee.acct, ObjectType: Process, ObjectName: '\Device\HarddiskVolume3\Windows\System32\lsass.exe', AccessMask: '0x1010', ProcessName: 'C:\Users\lee.acct\AppData\Local\Temp\m.exe'}}
+      nomatch:
+        - win: {EventID: 4656, Channel: security, Data: {SubjectUserName: 'PC01$', ObjectType: Process, ObjectName: '\Device\HarddiskVolume3\Windows\System32\lsass.exe', AccessMask: '0x1010', ProcessName: 'C:\Windows\System32\wininit.exe'}}
+
+  - key: winevt-ntds-file-object-access
+    title: lsass 가 아닌 프로그램의 AD 데이터베이스(ntds.dit) 파일 접근
+    description: 도메인 컨트롤러에서 lsass 가 아닌 프로그램이 ntds.dit 파일에 접근했다. 섀도 복사본 등을 이용해 계정 DB 를 통째로 복사하려는 행위일 수 있다.
+    level: high
+    tags: [attack.t1003.003]
+    falsepositives: [Windows Server 백업]
+    detection:
+      selection:
+        EventID: 4663
+        ObjectName|endswith: '\ntds.dit'
+      filter_lsass:
+        ProcessName|endswith: ['\lsass.exe', '\wbengine.exe', '\VSSVC.exe']
+      condition: selection and not filter_lsass
+    tests:
+      match:
+        - win: {EventID: 4663, Channel: security, Data: {SubjectUserName: it.admin, ObjectName: '\Device\HarddiskVolumeShadowCopy1\Windows\NTDS\ntds.dit', ProcessName: 'C:\Windows\System32\cmd.exe', AccessMask: '0x1'}}
+      nomatch:
+        - win: {EventID: 4663, Channel: security, Data: {SubjectUserName: 'DC01$', ObjectName: 'C:\Windows\NTDS\ntds.dit', ProcessName: 'C:\Windows\System32\lsass.exe', AccessMask: '0x1'}}
+
+  - key: winevt-sam-file-object-access
+    title: 일반 프로그램의 SAM(로컬 계정 암호) 파일 접근
+    description: 로컬 계정 암호 해시가 저장된 SAM 파일을 일반 프로그램이 읽었다. 섀도 복사본에서 SAM 을 빼내 암호를 푸는 공격(HiveNightmare 등)의 흔적이다.
+    level: high
+    tags: [attack.t1003.002]
+    detection:
+      selection:
+        EventID: 4663
+        ObjectName|endswith: '\config\SAM'
+      filter_system:
+        ProcessName|endswith: ['\lsass.exe', '\svchost.exe', '\services.exe', '\VSSVC.exe', '\wbengine.exe']
+      filter_kernel:
+        ProcessName: [System, Registry, '-']
+      condition: selection and not filter_system and not filter_kernel
+    tests:
+      match:
+        - win: {EventID: 4663, Channel: security, Data: {SubjectUserName: lee.acct, ObjectName: '\Device\HarddiskVolumeShadowCopy3\Windows\System32\config\SAM', ProcessName: 'C:\Users\lee.acct\Downloads\hive.exe', AccessMask: '0x1'}}
+      nomatch:
+        - win: {EventID: 4663, Channel: security, Data: {SubjectUserName: 'PC01$', ObjectName: 'C:\Windows\System32\config\SAM', ProcessName: 'C:\Windows\System32\VSSVC.exe', AccessMask: '0x1'}}
+
+  - key: winevt-browser-credential-store-access
+    title: 브라우저가 아닌 프로그램이 브라우저 저장 암호·쿠키 파일 접근
+    description: 크롬·엣지·웨일·파이어폭스의 저장된 암호나 쿠키 파일을 브라우저가 아닌 프로그램이 읽었다. 정보 탈취형 악성코드(인포스틸러)의 전형적인 행동이다.
+    level: medium
+    tags: [attack.t1555.003]
+    falsepositives: [백업·동기화 프로그램, 보안 제품 검사]
+    detection:
+      selection:
+        EventID: 4663
+        ObjectName|endswith: ['\Login Data', '\Network\Cookies', '\Web Data', '\key4.db', '\logins.json', '\Local State']
+      filter_browsers:
+        ProcessName|endswith: ['\chrome.exe', '\msedge.exe', '\whale.exe', '\firefox.exe', '\brave.exe', '\opera.exe', '\MsMpEng.exe', '\msedgewebview2.exe']
+      condition: selection and not filter_browsers
+    tests:
+      match:
+        - win: {EventID: 4663, Channel: security, Data: {SubjectUserName: choi.yuna, ObjectName: 'C:\Users\choi.yuna\AppData\Local\Google\Chrome\User Data\Default\Login Data', ProcessName: 'C:\Users\choi.yuna\AppData\Roaming\upd\svc.exe', AccessMask: '0x1'}}
+      nomatch:
+        - win: {EventID: 4663, Channel: security, Data: {SubjectUserName: choi.yuna, ObjectName: 'C:\Users\choi.yuna\AppData\Local\Google\Chrome\User Data\Default\Login Data', ProcessName: 'C:\Program Files\Google\Chrome\Application\chrome.exe', AccessMask: '0x1'}}
+
+  # ------------------------------------------------------------------ 4657 레지스트리 값 변경
+  - key: winevt-wdigest-uselogoncredential-enabled
+    title: WDigest 평문 암호 저장 기능 켜기
+    description: 로그인 암호를 메모리에 평문으로 남기는 WDigest 설정이 켜졌다. 이후 암호 탈취 도구로 실제 암호를 그대로 빼낼 수 있게 된다.
+    level: high
+    tags: [attack.t1112, attack.t1003.001, attack.defense_evasion]
+    detection:
+      selection:
+        EventID: 4657
+        ObjectName|contains: '\Control\SecurityProviders\WDigest'
+        ObjectValueName: UseLogonCredential
+        NewValue: ['1', '0x1', '0x00000001']
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4657, Channel: security, Data: {SubjectUserName: lee.acct, ObjectName: '\REGISTRY\MACHINE\SYSTEM\ControlSet001\Control\SecurityProviders\WDigest', ObjectValueName: UseLogonCredential, OldValue: '0', NewValue: '1', ProcessName: 'C:\Windows\System32\reg.exe'}}
+      nomatch:
+        - win: {EventID: 4657, Channel: security, Data: {SubjectUserName: it.admin, ObjectName: '\REGISTRY\MACHINE\SYSTEM\ControlSet001\Control\SecurityProviders\WDigest', ObjectValueName: UseLogonCredential, OldValue: '1', NewValue: '0', ProcessName: 'C:\Windows\System32\reg.exe'}}
+
+  - key: winevt-ifeo-debugger-set
+    title: 프로그램 실행 가로채기(IFEO Debugger) 레지스트리 설정
+    description: 특정 프로그램이 실행될 때 다른 프로그램이 대신 실행되도록 하는 'Debugger' 값이 설정됐다. 화면 키보드·고정 키를 가로채는 뒷문이나 보안 프로그램 무력화에 쓰인다.
+    level: medium
+    tags: [attack.t1546.012, attack.privilege_escalation, attack.persistence]
+    falsepositives: [개발자의 디버거 설정, Process Explorer 의 작업 관리자 대체 기능]
+    detection:
+      selection:
+        EventID: 4657
+        ObjectName|contains: '\Image File Execution Options\'
+        ObjectValueName: Debugger
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4657, Channel: security, Data: {SubjectUserName: lee.acct, ObjectName: '\REGISTRY\MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sethc.exe', ObjectValueName: Debugger, NewValue: 'C:\Windows\System32\cmd.exe', ProcessName: 'C:\Windows\System32\reg.exe'}}
+      nomatch:
+        - win: {EventID: 4657, Channel: security, Data: {SubjectUserName: 'PC01$', ObjectName: '\REGISTRY\MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\chrome.exe', ObjectValueName: MitigationOptions, NewValue: '0x100', ProcessName: 'C:\Windows\System32\svchost.exe'}}

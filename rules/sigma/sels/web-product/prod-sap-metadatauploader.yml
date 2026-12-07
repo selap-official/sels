@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SAP NetWeaver metadatauploader 요청 (CVE-2025-31324 대상)
+id: e533cb1f-8165-517e-a7ee-ee891d0eab27
+status: experimental
+description: SAP NetWeaver Visual Composer 의 /developmentserver/metadatauploader 는
+  인증 없이 파일을 올릴 수 있던 경로(CVE-2025-31324)다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2025-31324
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /developmentserver/metadatauploader
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

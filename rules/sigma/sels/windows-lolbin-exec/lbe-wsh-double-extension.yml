@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 문서처럼 위장한 이중 확장자 스크립트 실행 (.pdf.js 등)
+id: 459589bf-a14d-5302-8d3b-e67cd8252762
+status: experimental
+description: 파일 이름이 .pdf.js·.docx.vbs·.jpg.wsf 처럼 문서 확장자 뒤에 스크립트 확장자가 붙어 있다. 확장자 숨김
+  설정을 노려 문서인 척 실행을 유도하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1036.007
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \wscript.exe
+    - \cscript.exe
+  - OriginalFileName:
+    - wscript.exe
+    - cscript.exe
+  sel_ext:
+    CommandLine|re: (?i)\.(pdf|docx?|xlsx?|pptx?|hwpx?|jpe?g|png|txt|zip)\s*\.(js|jse|vbs|vbe|wsf|wsh)\b
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

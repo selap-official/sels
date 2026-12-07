@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령줄에서 WMI 이벤트 구독(지속성) 생성
+id: 9e9e6c1d-23e5-5a54-8ca3-4e0e68fd6394
+status: experimental
+description: powershell 명령줄에 CommandLineEventConsumer 나 __FilterToConsumerBinding
+  생성이 보이는 경우. 찾기 어려운 WMI 지속성을 만드는 행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.persistence
+- attack.t1546.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel:
+    CommandLine|contains:
+    - CommandLineEventConsumer
+    - ActiveScriptEventConsumer
+    - __FilterToConsumerBinding
+  sel_set:
+    CommandLine|re: (?i)set-wmiinstance|new-ciminstance|\.put\(
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

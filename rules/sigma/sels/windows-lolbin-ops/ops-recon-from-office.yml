@@ -1,0 +1,49 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 문서 프로그램(워드·엑셀 등)이 시스템 정보 확인 명령을 실행함
+id: d5866cc4-25a5-5abf-a28b-4c99e489cf4b
+status: experimental
+description: 워드·엑셀·아웃룩 같은 문서 프로그램이 whoami, net, ipconfig 등 정찰 명령을 직접 실행했다. 악성 매크로가
+  든 문서를 연 직후 공격자가 PC 정보를 수집하는 전형적인 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1204.002
+- attack.t1033
+- attack.t1016
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith:
+    - \whoami.exe
+    - \net.exe
+    - \net1.exe
+    - \systeminfo.exe
+    - \ipconfig.exe
+    - \nltest.exe
+    - \quser.exe
+    - \qwinsta.exe
+    - \tasklist.exe
+    - \netstat.exe
+    - \arp.exe
+    - \hostname.exe
+    - \route.exe
+    - \dsquery.exe
+    - \nslookup.exe
+  sel_parent:
+    ParentImage|endswith:
+    - \winword.exe
+    - \excel.exe
+    - \powerpnt.exe
+    - \outlook.exe
+    - \msaccess.exe
+    - \mspub.exe
+    - \onenote.exe
+    - \visio.exe
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

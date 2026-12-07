@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자 영역에서 COM 개체 대체(TreatAs) 설정
+id: e27537be-334b-571d-92a5-d7df9ba6e784
+status: experimental
+description: HKCU 에서 TreatAs 값을 설정해 기존 COM 개체를 다른 COM 개체로 바꿔치기했다. 정상 프로그램이 거의 쓰지 않는
+  COM 하이재킹 변형이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546.015
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|startswith: HKU\
+    TargetObject|contains: Classes\CLSID\
+    TargetObject|endswith: \TreatAs\(Default)
+  filter_pf:
+    Image|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

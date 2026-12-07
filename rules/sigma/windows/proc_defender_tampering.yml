@@ -1,0 +1,39 @@
+title: Microsoft Defender 무력화 시도
+id: 2a768ea3-f006-4dfd-b00b-8a5bca2d0434
+status: experimental
+description: 실시간 보호 끄기, 검사 예외 경로 추가, Defender 서비스 중지, 정의 파일 삭제 등 백신 무력화 명령.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.defense-evasion
+- attack.t1562.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_ps:
+    CommandLine|contains:
+    - DisableRealtimeMonitoring
+    - DisableBehaviorMonitoring
+    - DisableIOAVProtection
+    - DisableScriptScanning
+    - Add-MpPreference -ExclusionPath
+    - Add-MpPreference -ExclusionProcess
+    - Set-MpPreference -ExclusionPath
+  selection_svc:
+    CommandLine|contains:
+    - stop WinDefend
+    - config WinDefend start= disabled
+    - delete WinDefend
+  selection_mpcmd:
+    CommandLine|contains|all:
+    - MpCmdRun
+    - -RemoveDefinitions
+  selection_reg:
+    CommandLine|contains|all:
+    - Windows Defender
+    - DisableAntiSpyware
+  condition: 1 of selection_*
+falsepositives:
+- 다른 백신 설치 과정
+level: high

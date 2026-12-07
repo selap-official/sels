@@ -1,0 +1,26 @@
+title: 클라우드 메타데이터(SSRF) 접근 시도
+id: 89a9bc96-8752-4271-b94c-5a8b6cf9bd40
+status: experimental
+description: 요청 파라미터에 클라우드 인스턴스 메타데이터 주소가 들어 있음. SSRF 로 자격증명 탈취를 노린다.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.initial-access
+- attack.t1190
+- attack.credential-access
+- attack.t1552.005
+logsource:
+  category: webserver
+detection:
+  selection:
+    c-uri|contains:
+    - 169.254.169.254
+    - metadata.google.internal
+    - 100.100.100.200
+    - 169.254.170.2
+    - /latest/meta-data
+    - computeMetadata/v1
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음
+level: high

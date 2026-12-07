@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: LSASS 보호 기능이 서명 안 된 모듈 로드 차단
+id: bff954f4-35d8-5820-99ef-1238a8695323
+status: experimental
+description: 로그인 암호를 관리하는 lsass.exe 에 서명 요건을 만족하지 못한 DLL 을 넣으려는 시도가 막혔다. 암호를 가로채는
+  악성 인증 모듈(SSP) 설치 시도일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1547.008
+- attack.t1003.001
+- attack.credential_access
+logsource:
+  product: windows
+  service: codeintegrity-operational
+detection:
+  selection:
+    EventID:
+    - 3033
+    - 3063
+    Process Name|endswith: \lsass.exe
+  condition: selection
+falsepositives:
+- LSA 보호와 호환되지 않는 오래된 보안·스마트카드 모듈
+level: high
+license: SelS 자체 작성 규칙

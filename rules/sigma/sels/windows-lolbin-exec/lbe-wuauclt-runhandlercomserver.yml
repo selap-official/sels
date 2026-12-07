@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: wuauclt 로 임의 DLL 실행 (/RunHandlerComServer)
+id: 86d6e964-046f-5688-b10a-358d51618278
+status: experimental
+description: Windows 업데이트 클라이언트 wuauclt 에 /UpdateDeploymentProvider 와 DLL 경로를 넣어 코드를
+  실행한다. 정상 업데이트는 이런 명령줄을 쓰지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \wuauclt.exe
+  - OriginalFileName: wuauclt.exe
+  sel_cmd:
+    CommandLine|contains|all:
+    - UpdateDeploymentProvider
+    - RunHandlerComServer
+  sel_path:
+    CommandLine|contains:
+    - \AppData\
+    - \Users\
+    - \Temp\
+    - \ProgramData\
+    - \PerfLogs\
+    - \\\\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

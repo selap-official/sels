@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: schtasks 로 Defender 예약 작업 끄기
+id: b3d645ff-75b4-58a5-a2f7-b7700d3f0ad1
+status: experimental
+description: schtasks /change /disable 로 Defender 의 정기 검사·업데이트 작업을 껐다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \schtasks.exe
+  - OriginalFileName:
+    - schtasks.exe
+  sel_cmd:
+    CommandLine|contains|all:
+    - /change
+    - /disable
+    - windows defender
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

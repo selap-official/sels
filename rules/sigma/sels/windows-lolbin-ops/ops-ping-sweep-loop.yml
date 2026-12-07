@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: for 반복문으로 내부망 전체 ping 훑기
+id: fdfe78a7-93b1-5146-9807-e6581d218902
+status: experimental
+description: cmd 의 for 반복문으로 IP 대역 전체에 ping 을 보냈다. 살아 있는 PC를 찾는 단순 네트워크 스캔이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1018
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \cmd.exe
+  - OriginalFileName:
+    - Cmd.Exe
+  sel_for:
+    CommandLine|contains|all:
+    - 'for '
+    - '/l '
+    - 'ping '
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

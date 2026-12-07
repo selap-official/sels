@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 텔레그램으로 받은 실행 파일·스크립트가 실행됨
+id: d2fd07ef-0a3d-59e3-b8bb-e633289fdad5
+status: experimental
+description: 텔레그램 PC 다운로드 폴더(Downloads\Telegram Desktop)의 실행 파일이나 스크립트가 실행됐다. 텔레그램은
+  악성코드·해킹 도구 유포 경로로 자주 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.execution
+- attack.t1204.002
+- attack.initial_access
+- attack.t1566.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|contains: \Downloads\Telegram Desktop\
+  sel_cmd:
+    Image|endswith:
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \hh.exe
+    - \cmd.exe
+    - \powershell.exe
+    CommandLine|contains: \Downloads\Telegram Desktop\
+  condition: 1 of sel_*
+falsepositives:
+- 텔레그램으로 받은 정상 프로그램
+level: medium
+license: SelS 자체 작성 규칙

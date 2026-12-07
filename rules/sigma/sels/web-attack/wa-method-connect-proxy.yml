@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버를 프록시로 쓰려는 CONNECT/절대 주소 요청
+id: ae61c0d0-2af3-55a3-8e63-063429e6bea5
+status: experimental
+description: CONNECT 나 'GET http://다른사이트/' 처럼 웹 서버를 중계 서버로 쓸 수 있는지 떠보는 열린 프록시 탐색.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.t1090
+logsource:
+  category: webserver
+detection:
+  sel_c:
+    cs-method: CONNECT
+  sel_abs:
+    cs-uri-stem|re: (?i)^(https?|ftp)://
+  condition: 1 of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

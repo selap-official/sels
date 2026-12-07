@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Microsoft.Workflow.Compiler 로 코드 실행
+id: 10b9306f-b10a-59a6-8322-2afb39cfe8d5
+status: experimental
+description: .NET 워크플로 컴파일러에 XML 설정 파일을 넣어 임의의 C# 코드를 컴파일·실행한다. 일반 PC 에서 쓰일 일이 거의
+  없는 도구다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1127
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith: \Microsoft.Workflow.Compiler.exe
+  sel_args:
+    CommandLine|contains:
+    - .xml
+    - .txt
+    - .dat
+    - \Temp\
+    - \Public\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: root 권한 프로그램(sudo/pkexec 등) 메모리 오류 종료
+id: 5439bf56-d13d-5068-a070-40a766f5c13e
+status: experimental
+description: sudo, pkexec, su 처럼 root 권한으로 도는 프로그램이 메모리 오류(segfault)로 죽었다. 권한 상승 취약점
+  공격 코드가 실패할 때 자주 남는 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1068
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: kernel
+    message|contains: segfault at
+    message|re: '(?:^|\s)(?:sudo|sudoedit|su|pkexec|passwd|chsh|chfn|newgrp|gpasswd|mount|umount|fusermount3?|polkitd|sshd|at|crontab|exim4?)\[\d+\]:
+      segfault at'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

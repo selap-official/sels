@@ -1,0 +1,40 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: reg 명령으로 자동 실행(Run) 키에 사용자 폴더 프로그램 등록
+id: 5ec07219-60f3-5f23-861f-72ee2ef65db8
+status: experimental
+description: reg add 로 로그인 시 자동 실행되는 Run 키에 임시·공용·AppData 폴더 프로그램을 넣었다. 악성코드의 가장 흔한
+  지속 실행 방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \reg.exe
+  - OriginalFileName:
+    - reg.exe
+  sel_op:
+    CommandLine|contains: ' add '
+  sel_key:
+    CommandLine|contains:
+    - \currentversion\run
+    - \currentversion\policies\explorer\run
+  sel_dir:
+    CommandLine|contains:
+    - \AppData\
+    - \Temp\
+    - \Users\Public\
+    - \ProgramData\
+    - \Downloads\
+    - \PerfLogs\
+    - \Windows\Tasks\
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

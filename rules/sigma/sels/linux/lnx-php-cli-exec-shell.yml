@@ -1,0 +1,45 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: php 명령줄로 셸 실행
+id: b10ac4e6-a07f-5921-85d4-55d1c4b50048
+status: experimental
+description: php -r 로 system/passthru/exec 를 써서 셸을 띄웠다. 웹 서버에 있는 php 를 셸 실행 통로로 쓰는
+  행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1059
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|contains: /php
+    CommandLine|contains: ' -r '
+  sel_fn:
+    CommandLine|contains:
+    - system(
+    - passthru(
+    - shell_exec(
+    - exec(
+    - pcntl_exec(
+    - proc_open(
+    - popen(
+  sel_sh:
+    CommandLine|contains:
+    - /bin/sh
+    - /bin/bash
+    - /bin/dash
+    - /bin/zsh
+    - sh -p
+    - bash -p
+    - '"sh"'
+    - '''sh'''
+    - '"bash"'
+    - '''bash'''
+    - sh -i
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

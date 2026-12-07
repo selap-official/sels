@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: rundll32 WebDAV 클라이언트(davclnt)로 원격 주소 접근
+id: eb6be0f5-42cc-5416-b381-950a162e5145
+status: experimental
+description: 외부 WebDAV 서버의 파일을 열면 rundll32 davclnt.dll,DavSetCookie 가 실행된다. 피싱 바로가기나
+  문서가 외부 서버의 악성 파일을 불러올 때 흔히 나타난다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \rundll32.exe
+  - OriginalFileName: RUNDLL32.EXE
+  sel_cmd:
+    CommandLine|contains|all:
+    - davclnt
+    - DavSetCookie
+  sel_url:
+    CommandLine|contains:
+    - http://
+    - https://
+  filter_corp:
+    CommandLine|contains:
+    - .sharepoint.com
+    - .onmicrosoft.com
+  condition: all of sel_* and not filter_corp
+falsepositives:
+- 회사에서 SharePoint/WebDAV 공유를 쓰는 경우
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: schtasks 로 스크립트 실행기를 예약 작업 등록
+id: 4ad7adf6-d642-5331-bbbc-a73bef0d43e7
+status: experimental
+description: 예약 작업의 실행 대상이 powershell·mshta·wscript·rundll32 같은 스크립트 실행기다. 파일 없이 동작하는
+  악성코드가 지속 실행을 위해 자주 쓰는 형태다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \schtasks.exe
+  - OriginalFileName:
+    - schtasks.exe
+  sel_c:
+    CommandLine|contains: /create
+  sel_tr:
+    CommandLine|contains:
+    - powershell
+    - pwsh
+    - mshta
+    - wscript
+    - cscript
+    - rundll32
+    - regsvr32
+    - cmd /c
+    - cmd.exe /c
+  condition: all of sel*
+falsepositives:
+- 관리자가 PowerShell 스크립트를 정기 실행하도록 등록한 경우
+level: medium
+license: SelS 자체 작성 규칙

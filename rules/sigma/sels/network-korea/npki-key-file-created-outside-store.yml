@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인증서 개인키 파일(signPri.key)이 인증서 저장소 밖에 생성됨
+id: 86228323-b368-5ed9-98b6-f5f6a8931c19
+status: experimental
+description: signPri.key·signCert.der 또는 GPKI 개인키 파일이 NPKI·GPKI 폴더가 아닌 곳(Temp·Public
+  등)에 만들어졌다. 인증서를 수집해 유출할 준비를 하는 정황이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1552.004
+- sels.korea
+- attack.collection
+- attack.t1005
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel_name:
+    TargetFilename|endswith:
+    - \signPri.key
+    - \signCert.der
+    - \kmPri.key
+    - \kmCert.der
+    - _sig.key
+    - _env.key
+  filter_store:
+    TargetFilename|contains:
+    - \NPKI\
+    - \GPKI\
+    - \EPKI\
+  condition: sel_name and not filter_store
+falsepositives:
+- 사용자가 인증서 관리 프로그램으로 다른 위치에 내보내기 한 경우
+level: high
+license: SelS 자체 작성 규칙

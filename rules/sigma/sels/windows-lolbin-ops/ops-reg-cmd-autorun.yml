@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: reg 명령으로 명령 프롬프트 자동 실행(AutoRun) 등록
+id: 1430c01a-c883-52c7-8baf-9732880dd3d0
+status: experimental
+description: Command Processor 의 AutoRun 값을 설정해 cmd.exe 가 뜰 때마다 지정한 명령이 먼저 실행되게 했다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \reg.exe
+  - OriginalFileName:
+    - reg.exe
+  sel_op:
+    CommandLine|contains: ' add '
+  sel_k:
+    CommandLine|contains: command processor
+  sel_v:
+    CommandLine|contains: autorun
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

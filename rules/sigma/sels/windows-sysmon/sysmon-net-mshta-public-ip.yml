@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: mshta 가 인터넷(공인 IP)과 통신
+id: fc6a035a-92bd-5840-94b8-15aeda254967
+status: experimental
+description: HTML 응용 프로그램 실행기 mshta 가 외부와 통신했다. 피싱 메일의 HTA·원격 스크립트를 받아 실행하는 공격에서 흔히
+  보인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1218.005
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  sel:
+    Image|endswith: \mshta.exe
+    Initiated: 'true'
+  filter_priv:
+    DestinationIp|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - 0.0.0.0/32
+    - 224.0.0.0/4
+    - 255.255.255.255/32
+    - ::1/128
+    - fe80::/10
+    - fc00::/7
+    - ff00::/8
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

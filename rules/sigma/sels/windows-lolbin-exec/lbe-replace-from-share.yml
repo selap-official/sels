@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: replace.exe 로 원격 공유의 파일 복사
+id: 4ef5597c-ea61-5b52-986a-35d92d7dbc99
+status: experimental
+description: 파일 교체 도구 replace 로 \\서버\공유 경로의 파일을 가져온다. 잘 쓰이지 않는 도구를 이용한 파일 반입이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \replace.exe
+  - OriginalFileName: replace.exe
+  sel_unc:
+    CommandLine|contains: \\\\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: NFS 공유 연결 거부 급증
+id: b092d364-268c-5310-9c8a-d9d86086750c
+status: experimental
+description: 허용되지 않은 장비의 NFS 공유 연결 요청이 짧은 시간에 많이 거부됐다. 네트워크 공유를 찾아다니는 스캐너의 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1135
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: rpc.mountd
+    message|contains: refused mount request from
+  timeframe: 5m
+  condition: sel | count() by hostname > 10
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

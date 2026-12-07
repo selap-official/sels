@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell·명령 프롬프트 등에서 다른 계정 자격 증명으로 원격 접속
+id: 11018445-7357-5360-a46a-902ff291db92
+status: experimental
+description: 스크립트 실행 도구가 로그인한 사용자와 다른 계정 정보를 직접 넣어 다른 서버에 접속했다. 훔친 계정으로 옆 PC 로 이동할
+  때 흔한 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1078
+- attack.t1021
+- attack.lateral_movement
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4648
+    ProcessName|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+    - \cmd.exe
+    - \wmic.exe
+    - \rundll32.exe
+    - \mshta.exe
+    - \wscript.exe
+    - \cscript.exe
+  filter_local:
+    TargetServerName:
+    - localhost
+    - 127.0.0.1
+    - '-'
+  condition: selection and not filter_local
+falsepositives:
+- 관리 스크립트에서 자격 증명을 지정하는 경우
+level: low
+license: SelS 자체 작성 규칙

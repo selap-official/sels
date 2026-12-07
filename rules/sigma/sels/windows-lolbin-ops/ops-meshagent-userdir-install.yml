@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자 폴더에서 MeshAgent 원격 관리 에이전트 설치
+id: 255c8e1e-2718-5034-bd0b-b06f158933d5
+status: experimental
+description: MeshCentral 의 에이전트가 임시·공용 폴더에서 -fullinstall 로 설치됐다. 공개 원격 관리 도구를 뒷문으로
+  쓰는 사례가 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1219
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|contains: meshagent
+  sel_cmd:
+    CommandLine|windash|contains: -fullinstall
+  sel_dir:
+    Image|contains:
+    - \AppData\
+    - \Temp\
+    - \Users\Public\
+    - \ProgramData\
+    - \Downloads\
+    - \PerfLogs\
+    - \Windows\Tasks\
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

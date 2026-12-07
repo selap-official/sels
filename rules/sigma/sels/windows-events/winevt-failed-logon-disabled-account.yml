@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용이 중지된 계정으로 로그인 시도
+id: 87800aea-792f-577e-bb9c-7a51b4f50ff2
+status: experimental
+description: 비활성화된(퇴사자 등) 계정으로 로그인하려는 시도가 있었다. 예전 계정 정보를 가진 사람이나 공격자가 접근을 시도하는 신호일
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1078
+- attack.t1110
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4625
+  sel_code:
+  - SubStatus: '0xc0000072'
+  - Status: '0xc0000072'
+  condition: selection and sel_code
+falsepositives:
+- 퇴사자 PC 에 남아 있는 예약 작업·드라이브 연결
+level: low
+license: SelS 자체 작성 규칙

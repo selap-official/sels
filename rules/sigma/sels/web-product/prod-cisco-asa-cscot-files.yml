@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Cisco ASA/FTD 번역 테이블 경로 요청 (CVE-2020-3452 대상)
+id: 32006899-2d6e-5178-82d3-47c1040be8fe
+status: experimental
+description: Cisco ASA 웹 VPN 의 /+CSCOT+/translation-table, /+CSCOT+/oem-customization
+  은 CVE-2020-3452 파일 읽기 취약점에 쓰인 경로다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2020-3452
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri-raw|re: ^/(\+|%2B)CSCOT(\+|%2B)/(translation-table|oem-customization)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

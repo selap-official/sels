@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: WAITFOR DELAY 를 이용한 MSSQL 블라인드 SQL 인젝션
+id: b10429cb-a1e6-5412-8a5e-aaec841e9b44
+status: experimental
+description: MSSQL 의 WAITFOR DELAY '0:0:5' 구문으로 응답을 지연시켜 취약 여부와 데이터를 알아내는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)waitfor\s+(delay|time)\s+'\d{1,2}:\d{1,2}
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

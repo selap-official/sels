@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 카카오톡으로 문서처럼 위장한 실행 파일(이중 확장자)을 받음
+id: d6ad6299-58de-5aab-a826-31454209e514
+status: experimental
+description: PC 의 '카카오톡 받은 파일' 폴더에 '사진.jpg.exe' 처럼 문서·사진 확장자 뒤에 실행 확장자가 붙은 파일이 저장됐다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.defense_evasion
+- attack.t1036.007
+- attack.initial_access
+- attack.t1566.003
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel_path:
+    TargetFilename|contains: \카카오톡 받은 파일\
+  sel_ext:
+    TargetFilename|re: (?i)\.(pdf|hwp|hwpx|docx?|xlsx?|pptx?|jpe?g|png|gif|zip|txt|mp4)\s*\.(exe|scr|com|pif|bat|cmd|vbs|js|jse|hta|lnk|cpl)$
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음
+level: high
+license: SelS 자체 작성 규칙

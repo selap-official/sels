@@ -1,0 +1,66 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 계정 도구가 아닌 프로그램이 /etc/passwd·shadow 수정
+id: 57aefd05-c0aa-5dce-9c91-d52fe3a371d8
+status: experimental
+description: useradd, passwd 같은 계정 관리 도구가 아닌 프로그램이 계정 파일을 고쳤다. 직접 편집으로 숨은 계정을 만드는
+  행위일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1098
+- attack.persistence
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+    TargetFilename:
+    - /etc/passwd
+    - /etc/shadow
+    - /etc/group
+    - /etc/gshadow
+  filter:
+    Image|endswith:
+    - /useradd
+    - /usermod
+    - /userdel
+    - /groupadd
+    - /groupmod
+    - /groupdel
+    - /passwd
+    - /chpasswd
+    - /chage
+    - /chfn
+    - /chsh
+    - /gpasswd
+    - /vipw
+    - /vigr
+    - /newusers
+    - /adduser
+    - /deluser
+    - /pwconv
+    - /grpconv
+    - /systemd-sysusers
+    - /accounts-daemon
+    - /sss_cache
+    - /systemd-homed
+    - /lusermod
+    - /luseradd
+    - /dpkg
+    - /rpm
+    - /apt
+    - /apt-get
+    - /yum
+    - /dnf
+    - /zypper
+    - /pacman
+    - /snapd
+    - /microdnf
+    - /packagekitd
+    - /unattended-upgrade
+  condition: sel and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

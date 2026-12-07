@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: schtasks 로 1분마다 실행되는 예약 작업 등록
+id: 1c5bf8e7-2533-5a01-aaf6-b904a66001f8
+status: experimental
+description: 1분 간격으로 반복 실행되는 예약 작업을 만들었다. 악성코드가 꺼져도 곧바로 되살아나게 하는 설정이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \schtasks.exe
+  - OriginalFileName:
+    - schtasks.exe
+  sel_c:
+    CommandLine|contains: /create
+  sel_m:
+    CommandLine|re|i: /sc\s+minute\s+/mo\s+1\b
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

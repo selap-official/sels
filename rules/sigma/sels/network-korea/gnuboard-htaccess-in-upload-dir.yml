@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 업로드 폴더(/data)의 .htaccess 파일에 요청이 들어옴
+id: 8ae2679d-045c-56f6-a3d3-1970154f3aa5
+status: experimental
+description: 그누보드 /data/ 폴더 안의 .htaccess 파일을 요청했다. 공격자가 PHP 실행을 막아 둔 설정을 확인하거나, 자신이
+  올린 .htaccess 로 이미지 확장자를 PHP 처럼 실행하게 만들었는지 확인하는 정황이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.defense_evasion
+- attack.t1562
+- attack.persistence
+- attack.t1505.003
+logsource:
+  category: webserver
+detection:
+  sel_path:
+    cs-uri-stem|contains: /data/
+  sel_name:
+    cs-uri-stem|endswith:
+    - /.htaccess
+    - /.user.ini
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 거의 없음
+level: medium
+license: SelS 자체 작성 규칙

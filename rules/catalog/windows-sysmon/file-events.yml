@@ -1,0 +1,599 @@
+# Sysmon 파일 생성(11)·대체 데이터 스트림(15)·파일 삭제(23/26)·프로세스 변조(25)
+area: windows-sysmon
+anchors:
+  f_pf: &f_pf {Image|startswith: ['C:\Program Files\', 'C:\Program Files (x86)\']}
+  f_setup: &f_setup {Image|endswith: ['\msiexec.exe', '\TrustedInstaller.exe', '\TiWorker.exe', '\DismHost.exe', '\poqexec.exe']}
+  exe_ext: &exe_ext ['.exe', '.dll', '.scr', '.ps1', '.vbs', '.vbe', '.js', '.jse', '.hta', '.bat', '.cmd', '.wsf', '.cpl', '.msi', '.lnk', '.jar']
+  office: &office ['\winword.exe', '\excel.exe', '\powerpnt.exe', '\outlook.exe', '\mspub.exe', '\msaccess.exe', '\onenote.exe', '\visio.exe']
+defaults:
+  logsource: {product: windows, category: file_event}
+  tags: [attack.execution]
+rules:
+  # ---------------------------------------------------------------- 시작프로그램 폴더
+  - key: sysmon-file-startup-folder-executable
+    title: 시작프로그램 폴더에 실행 파일·스크립트 생성
+    description: 로그인할 때 자동 실행되는 시작프로그램 폴더에 .exe·.bat·.vbs 같은 실행 가능한 파일이 생겼다. 악성코드가 지속성을 만드는 가장 단순하고 흔한 방법이다.
+    level: high
+    tags: [attack.persistence, attack.t1547.001]
+    detection:
+      sel_dir: {TargetFilename|contains: '\Start Menu\Programs\Startup\'}
+      sel_ext: {TargetFilename|endswith: ['.exe', '.dll', '.scr', '.ps1', '.vbs', '.vbe', '.js', '.jse', '.hta', '.bat', '.cmd', '.wsf', '.jar', '.pif', '.com']}
+      filter_setup: *f_setup
+      filter_pf: *f_pf
+      condition: all of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wscript.exe', TargetFilename: 'C:\Users\kim\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\update.vbs'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\explorer.exe', TargetFilename: 'C:\Users\kim\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Notes.lnk'}}
+
+  - key: sysmon-file-startup-folder-lnk-by-script
+    title: 스크립트·명령 도구가 시작프로그램 폴더에 바로가기(.lnk) 생성
+    description: PowerShell·wscript·cmd 등이 시작프로그램 폴더에 바로가기를 만들었다. 사용자가 직접 만드는 경우(탐색기)와 달리 악성 스크립트의 지속성 설정일 가능성이 높다.
+    level: medium
+    tags: [attack.persistence, attack.t1547.001, attack.t1547.009]
+    detection:
+      sel_dir: {TargetFilename|contains: '\Start Menu\Programs\Startup\', TargetFilename|endswith: ['.lnk', '.url']}
+      sel_img: {Image|endswith: ['\powershell.exe', '\pwsh.exe', '\wscript.exe', '\cscript.exe', '\mshta.exe', '\cmd.exe', '\rundll32.exe', '\regsvr32.exe']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', TargetFilename: 'C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup\OneDrive.lnk'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\explorer.exe', TargetFilename: 'C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup\OneDrive.lnk'}}
+
+  # ---------------------------------------------------------------- Office / 브라우저 다운로드
+  - key: sysmon-file-office-drops-executable
+    title: Office 프로그램이 실행 파일·스크립트를 생성
+    description: Word·Excel·Outlook 등이 .exe·.dll·.vbs·.ps1 같은 실행 가능한 파일을 만들었다. 악성 매크로 문서가 2단계 악성코드를 떨어뜨리는 전형적인 모습이다.
+    level: high
+    tags: [attack.t1204.002, attack.t1105]
+    detection:
+      sel_img: {Image|endswith: *office}
+      sel_ext: {TargetFilename|endswith: ['.exe', '.dll', '.scr', '.ps1', '.vbs', '.vbe', '.js', '.jse', '.hta', '.bat', '.cmd', '.wsf', '.cpl', '.pif']}
+      filter_outlook_cache: {Image|endswith: '\outlook.exe', TargetFilename|contains: '\Content.Outlook\'}
+      condition: all of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE', TargetFilename: 'C:\Users\kim\AppData\Local\Temp\inv.dll'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE', TargetFilename: 'C:\Users\kim\AppData\Local\Temp\~WRS0001.tmp'}}
+
+  - key: sysmon-file-office-writes-windows-temp
+    title: Office 프로그램이 C:\Windows\Temp·ProgramData·공용 폴더에 파일 생성
+    description: Office 프로그램은 보통 사용자 임시 폴더만 쓴다. C:\Windows\Temp, ProgramData, 공용 폴더에 파일을 만들었다면 매크로가 악성 파일을 숨겨 두는 모습일 수 있다.
+    level: medium
+    tags: [attack.t1204.002, attack.t1105]
+    detection:
+      sel_img: {Image|endswith: *office}
+      sel_dir: {TargetFilename|startswith: ['C:\Windows\Temp\', 'C:\Users\Public\', 'C:\PerfLogs\'], TargetFilename|endswith: ['.exe', '.dll', '.ps1', '.vbs', '.js', '.bat', '.cmd', '.hta', '.txt', '.dat', '.bin', '.tmp']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE', TargetFilename: 'C:\Windows\Temp\x.bin'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE', TargetFilename: 'C:\Users\kim\AppData\Local\Temp\x.tmp'}}
+
+  - key: sysmon-file-hta-downloaded
+    title: 다운로드 폴더에 HTML 응용 프로그램(.hta) 파일 저장
+    description: 브라우저·메일로 .hta 파일이 다운로드 폴더에 저장됐다. .hta 는 더블클릭만으로 스크립트가 실행돼 피싱 공격에 자주 쓰이는 형식이다.
+    level: medium
+    tags: [attack.initial_access, attack.t1566.002, attack.t1218.005]
+    detection:
+      sel: {TargetFilename|contains: '\Downloads\', TargetFilename|endswith: ['.hta', '.htaccess.hta']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe', TargetFilename: 'C:\Users\kim\Downloads\견적서.hta'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe', TargetFilename: 'C:\Users\kim\Downloads\견적서.pdf'}}
+
+  - key: sysmon-file-disk-image-downloaded
+    title: 다운로드 폴더에 디스크 이미지(.iso·.img·.vhd) 파일 저장
+    description: 브라우저로 .iso·.img·.vhd 같은 디스크 이미지 파일이 저장됐다. 이 안에 악성 실행 파일을 넣으면 '인터넷에서 받음' 표시가 사라져 보안 경고를 피할 수 있어 피싱에 자주 쓰인다.
+    level: low
+    tags: [attack.initial_access, attack.t1553.005, attack.t1566]
+    falsepositives: [운영체제 설치 이미지 다운로드]
+    detection:
+      sel_dir: {TargetFilename|contains: ['\Downloads\', '\Content.Outlook\', '\INetCache\']}
+      sel_ext: {TargetFilename|endswith: ['.iso', '.img', '.vhd', '.vhdx']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe', TargetFilename: 'C:\Users\kim\Downloads\invoice_2024.img'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe', TargetFilename: 'C:\Users\kim\Downloads\invoice_2024.zip'}}
+
+  - key: sysmon-file-lnk-downloaded
+    title: 인터넷·메일에서 바로가기(.lnk) 파일을 받음
+    description: 다운로드 폴더나 메일 첨부 캐시에 .lnk 바로가기 파일이 저장됐다. 정상 업무에서 바로가기를 내려받는 일은 드물고, 문서로 위장한 .lnk 로 PowerShell 을 실행하는 피싱이 많다.
+    level: medium
+    tags: [attack.initial_access, attack.t1566.001, attack.t1204.002]
+    detection:
+      sel_dir: {TargetFilename|contains: ['\Downloads\', '\Content.Outlook\', '\INetCache\IE\']}
+      sel_ext: {TargetFilename|endswith: '.lnk'}
+      filter_explorer: {Image|endswith: '\explorer.exe'}
+      condition: all of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe', TargetFilename: 'C:\Users\kim\Downloads\급여명세서.pdf.lnk'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\explorer.exe', TargetFilename: 'C:\Users\kim\Downloads\내 문서 바로가기.lnk'}}
+
+  - key: sysmon-file-double-extension-executable
+    title: 문서 확장자로 위장한 이중 확장자 실행 파일 생성
+    description: 파일 이름이 'report.pdf.exe' 처럼 문서 확장자 뒤에 실행 확장자를 붙인 파일이 생겼다. 확장자가 숨겨진 PC 에서는 문서처럼 보여 사용자가 실행하도록 속이는 수법이다.
+    level: high
+    tags: [attack.defense_evasion, attack.t1036.007]
+    detection:
+      sel: {TargetFilename|endswith: ['.pdf.exe', '.doc.exe', '.docx.exe', '.xls.exe', '.xlsx.exe', '.hwp.exe', '.hwpx.exe', '.jpg.exe', '.png.exe', '.txt.exe', '.pdf.scr', '.doc.scr', '.hwp.scr', '.pdf.js', '.doc.js', '.pdf.vbs', '.zip.exe', '.mp4.exe', '.hwp.com', '.pdf.com', '.doc.cmd', '.pdf.bat', '.hwp.bat']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files\Bandizip\Bandizip.exe', TargetFilename: 'C:\Users\kim\Downloads\계약서.hwp.exe'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files\Bandizip\Bandizip.exe', TargetFilename: 'C:\Users\kim\Downloads\계약서.hwp'}}
+
+  - key: sysmon-file-rtlo-filename
+    title: 파일 이름에 글자 방향 뒤집기 문자(RTLO) 사용
+    description: 파일 이름에 오른쪽→왼쪽 표시 문자(U+202E)가 들어 있다. 'exe.pdf' 처럼 보이게 확장자를 속이는 공격 기법이다.
+    level: high
+    tags: [attack.defense_evasion, attack.t1036.002]
+    detection:
+      sel: {TargetFilename|contains: "\u202e"}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe', TargetFilename: "C:\\Users\\kim\\Downloads\\invoice\u202efdp.exe"}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe', TargetFilename: 'C:\Users\kim\Downloads\invoice.pdf'}}
+
+  # ---------------------------------------------------------------- 의심 위치의 실행 파일
+  - key: sysmon-file-executable-in-public-perflogs
+    title: 공용·PerfLogs·휴지통 폴더에 실행 파일 생성
+    description: C:\Users\Public, C:\PerfLogs, 휴지통 폴더에 실행 파일이 만들어졌다. 모든 사용자가 쓸 수 있는 위치라 공격 도구를 숨겨 두는 단골 장소이다.
+    level: high
+    tags: [attack.defense_evasion, attack.t1036.005]
+    detection:
+      sel_dir: {TargetFilename|contains: ['C:\Users\Public\', 'C:\PerfLogs\', '\$Recycle.Bin\', 'C:\Windows\Tasks\', 'C:\Windows\debug\']}
+      sel_ext: {TargetFilename|endswith: ['.exe', '.dll', '.scr', '.ps1', '.bat', '.cmd', '.vbs', '.hta', '.sys']}
+      filter_setup: *f_setup
+      filter_pf: *f_pf
+      filter_desktop: {TargetFilename|contains: 'C:\Users\Public\Desktop\', TargetFilename|endswith: '.lnk'}
+      condition: all of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\certutil.exe', TargetFilename: 'C:\Users\Public\svchost.exe'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\certutil.exe', TargetFilename: 'C:\Users\Public\Documents\report.xlsx'}}
+
+  - key: sysmon-file-executable-into-system32-by-user-image
+    title: 사용자·임시 폴더 프로그램이 Windows 시스템 폴더에 실행 파일 생성
+    description: 임시·다운로드·AppData 폴더에서 실행된 프로그램이 C:\Windows 나 System32 에 .exe·.dll 을 만들었다. 시스템 파일로 위장하거나 DLL 바꿔치기를 노리는 행위이다.
+    level: high
+    tags: [attack.defense_evasion, attack.t1036.005, attack.t1574.001]
+    detection:
+      sel_img: {Image|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', '\Downloads\', '\AppData\Roaming\', 'C:\PerfLogs\']}
+      sel_dst: {TargetFilename|startswith: ['C:\Windows\System32\', 'C:\Windows\SysWOW64\', 'C:\Windows\'], TargetFilename|endswith: ['.exe', '.dll', '.sys', '.scr', '.cpl']}
+      filter_temp: {TargetFilename|startswith: 'C:\Windows\Temp\'}
+      condition: all of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Local\Temp\drop.exe', TargetFilename: 'C:\Windows\System32\wbem\wbemcomn.dll'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Local\Temp\drop.exe', TargetFilename: 'C:\Windows\Temp\setup.log'}}
+
+  - key: sysmon-file-script-host-drops-executable
+    title: 스크립트 실행기(wscript·cscript·mshta)가 실행 파일 생성
+    description: VBS·JS·HTA 스크립트를 실행하는 프로그램이 .exe·.dll 을 만들었다. 악성 스크립트가 다음 단계 악성코드를 내려받아 저장하는 전형적인 모습이다.
+    level: high
+    tags: [attack.t1059.005, attack.t1059.007, attack.t1105]
+    detection:
+      sel_img: {Image|endswith: ['\wscript.exe', '\cscript.exe', '\mshta.exe']}
+      sel_ext: {TargetFilename|endswith: ['.exe', '.dll', '.scr', '.cpl', '.ps1', '.msi', '.jar']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wscript.exe', TargetFilename: 'C:\Users\kim\AppData\Roaming\upd.exe'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cscript.exe', TargetFilename: 'C:\Windows\Temp\slmgr_report.txt'}}
+
+  - key: sysmon-file-certutil-bitsadmin-drops-file
+    title: certutil·bitsadmin 이 실행 파일·압축 파일 생성
+    description: 인증서 도구 certutil 이나 BITS 관리 도구가 실행·압축 파일을 만들었다. 내려받기·디코딩 기능을 악용해 악성 파일을 들여오는 기법이다.
+    level: high
+    tags: [attack.t1105, attack.t1140]
+    detection:
+      sel_img: {Image|endswith: ['\certutil.exe', '\bitsadmin.exe']}
+      sel_ext: {TargetFilename|endswith: ['.exe', '.dll', '.scr', '.ps1', '.vbs', '.bat', '.zip', '.7z', '.rar', '.hta', '.js']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\certutil.exe', TargetFilename: 'C:\Users\kim\AppData\Local\Temp\p.exe'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\certutil.exe', TargetFilename: 'C:\Users\kim\AppData\LocalLow\Microsoft\CryptnetUrlCache\Content\A1B2C3'}}
+
+  # ---------------------------------------------------------------- 랜섬웨어 흔적
+  - key: sysmon-file-ransom-note-name
+    title: 랜섬웨어 협박 안내문 형태의 파일 이름 생성
+    description: 파일 이름이 'HOW_TO_DECRYPT', 'RESTORE_FILES', 'README_FOR_DECRYPT' 같은 파일이 생겼다. 랜섬웨어가 파일을 암호화한 뒤 폴더마다 남기는 협박 안내문의 전형적인 이름이다.
+    level: high
+    tags: [attack.impact, attack.t1486]
+    detection:
+      sel: {TargetFilename|contains: ['\HOW_TO_DECRYPT', '\HOW-TO-DECRYPT', '\HOW_TO_RECOVER', '\HOW-TO-RECOVER', '\RESTORE_FILES', '\RESTORE-MY-FILES', '\README_FOR_DECRYPT', '\DECRYPT_INSTRUCTION', '\DECRYPT-FILES', '\YOUR_FILES_ARE_ENCRYPTED', '\FILES_ENCRYPTED', '\RECOVER-FILES', '\HELP_DECRYPT', '\_readme.txt', '\!!!_READ_ME', '\READ_ME_TO_DECRYPT', '\HOW_TO_BACK_FILES', '\_RECOVERY_+']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Local\Temp\lock.exe', TargetFilename: 'C:\Users\kim\Documents\HOW_TO_DECRYPT.txt'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files\Notepad++\notepad++.exe', TargetFilename: 'C:\Users\kim\Documents\readme.txt'}}
+
+  - key: sysmon-file-ransomware-extension-by-user-image
+    title: 임시·사용자 폴더 프로그램이 암호화 확장자(.locked·.encrypted 등) 파일 생성
+    description: 임시·AppData·공용 폴더에서 실행된 프로그램이 '.locked', '.encrypted', '.crypt' 같은 확장자의 파일을 만들었다. 랜섬웨어가 원본을 암호화해 바꿔 쓰는 모습이다.
+    level: high
+    tags: [attack.impact, attack.t1486]
+    detection:
+      sel_img: {Image|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', '\AppData\Roaming\', '\Downloads\', 'C:\PerfLogs\', '\ProgramData\']}
+      sel_ext: {TargetFilename|endswith: ['.locked', '.encrypted', '.crypt', '.crypted', '.enc', '.lockbit', '.ryk', '.conti', '.cerber', '.locky', '.wncry', '.akira', '.makop', '.phobos', '.babyk']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Local\Temp\x.exe', TargetFilename: 'C:\Users\kim\Documents\매출.xlsx.locked'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files\7-Zip\7zG.exe', TargetFilename: 'C:\Users\kim\Documents\backup.7z'}}
+
+  # ---------------------------------------------------------------- 자격 증명 덤프 파일
+  - key: sysmon-file-lsass-dump-name
+    title: lsass(로그인 정보 프로세스) 메모리 덤프 파일 생성
+    description: 이름에 lsass 가 들어간 덤프(.dmp) 파일이 만들어졌다. 메모리에 있는 비밀번호·해시를 빼내기 위해 lsass 를 통째로 저장한 흔적이다.
+    level: high
+    tags: [attack.credential_access, attack.t1003.001]
+    detection:
+      sel: {TargetFilename|contains: 'lsass', TargetFilename|endswith: ['.dmp', '.dump', '.mdmp', '.bin', '.zip', '.txt']}
+      filter_wer: {Image|endswith: ['\WerFault.exe', '\WerFaultSecure.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Users\kim\Downloads\procdump64.exe', TargetFilename: 'C:\Users\kim\AppData\Local\Temp\lsass.dmp'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WerFault.exe', TargetFilename: 'C:\ProgramData\Microsoft\Windows\WER\Temp\lsass.exe.mdmp'}}
+
+  - key: sysmon-file-dump-in-temp-non-wer
+    title: 오류 보고 기능이 아닌 프로그램이 임시 폴더에 메모리 덤프(.dmp) 생성
+    description: Windows 오류 보고(WER)가 아닌 프로그램이 임시·공용 폴더에 .dmp 파일을 만들었다. 자격 증명 탈취 도구가 프로세스 메모리를 덤프한 흔적일 수 있다.
+    level: medium
+    tags: [attack.credential_access, attack.t1003]
+    falsepositives: [자체 크래시 덤프를 남기는 일부 프로그램]
+    detection:
+      sel: {TargetFilename|endswith: ['.dmp', '.mdmp'], TargetFilename|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', 'C:\PerfLogs\', '\Downloads\']}
+      filter_wer: {Image|endswith: ['\WerFault.exe', '\WerFaultSecure.exe', '\wermgr.exe', '\taskmgr.exe', '\svchost.exe']}
+      filter_pf: *f_pf
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\rundll32.exe', TargetFilename: 'C:\Windows\Temp\debug.dmp'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WerFault.exe', TargetFilename: 'C:\Users\kim\AppData\Local\Temp\WER123.tmp.mdmp'}}
+
+  - key: sysmon-file-registry-hive-saved
+    title: SAM·SYSTEM·SECURITY 레지스트리 하이브 사본 파일 생성
+    description: 계정 비밀번호 해시가 들어 있는 SAM·SYSTEM·SECURITY 하이브를 파일로 저장한 흔적이다. 오프라인으로 비밀번호를 크랙하려는 공격자의 전형적인 행동이다.
+    level: high
+    tags: [attack.credential_access, attack.t1003.002]
+    detection:
+      sel: {TargetFilename|endswith: ['\sam.save', '\system.save', '\security.save', '\sam.hiv', '\system.hiv', '\security.hiv', '\sam.bak', '\sam.hive', '\system.hive', '\security.hive', '\sam.dmp']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\reg.exe', TargetFilename: 'C:\Users\Public\sam.save'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\reg.exe', TargetFilename: 'C:\Users\kim\Documents\config.reg'}}
+
+  - key: sysmon-file-ntds-dit-copied
+    title: 도메인 계정 데이터베이스(ntds.dit) 사본 생성
+    description: 도메인 모든 계정의 비밀번호 해시가 담긴 ntds.dit 가 원래 위치(C:\Windows\NTDS) 밖에 복사됐다. 도메인 전체 자격 증명 탈취를 의미하는 매우 위험한 신호이다.
+    level: critical
+    tags: [attack.credential_access, attack.t1003.003]
+    detection:
+      sel: {TargetFilename|endswith: '\ntds.dit'}
+      filter_ntds: {TargetFilename|startswith: ['C:\Windows\NTDS\', 'C:\Windows\System32\ntds.dit']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\ntdsutil.exe', TargetFilename: 'C:\Windows\Temp\ifm\Active Directory\ntds.dit'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\lsass.exe', TargetFilename: 'C:\Windows\NTDS\ntds.dit'}}
+
+  # ---------------------------------------------------------------- 웹셸
+  - key: sysmon-file-iis-webshell-write
+    title: IIS 웹 서버 프로세스(w3wp)가 웹 스크립트 파일 생성
+    description: IIS 작업 프로세스가 inetpub 아래에 .aspx·.asp·.ashx 파일을 만들었다. 업로드 취약점으로 웹셸(원격 조종용 웹 페이지)을 심는 공격의 전형적인 흔적이다.
+    level: high
+    tags: [attack.persistence, attack.t1505.003]
+    detection:
+      sel_img: {Image|endswith: '\w3wp.exe'}
+      sel_ext: {TargetFilename|endswith: ['.aspx', '.asp', '.ashx', '.asmx', '.asax', '.cshtml', '.config', '.soap', '.cer', '.php', '.jsp']}
+      filter_temp: {TargetFilename|contains: ['\Temporary ASP.NET Files\', '\AppData\Local\Temp\']}
+      condition: all of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\inetsrv\w3wp.exe', TargetFilename: 'C:\inetpub\wwwroot\uploads\help.aspx'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\inetsrv\w3wp.exe', TargetFilename: 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\root\a1\b2\app_web.cshtml'}}
+
+  - key: sysmon-file-apache-php-webshell-write
+    title: Apache·PHP·Tomcat 웹 서버 프로세스가 웹 스크립트 파일 생성
+    description: httpd·php-cgi·Tomcat(java) 같은 웹 서버 프로세스가 웹 폴더에 .php·.jsp 파일을 만들었다. 게시판 업로드 취약점 등을 통한 웹셸 설치의 흔적이다.
+    level: high
+    tags: [attack.persistence, attack.t1505.003]
+    detection:
+      sel_img: {Image|endswith: ['\httpd.exe', '\php-cgi.exe', '\php.exe', '\nginx.exe', '\tomcat.exe', '\tomcat9.exe', '\tomcat10.exe', '\java.exe', '\javaw.exe']}
+      sel_dir: {TargetFilename|contains: ['\htdocs\', '\www\', '\wwwroot\', '\webapps\', '\public_html\', '\inetpub\']}
+      sel_ext: {TargetFilename|endswith: ['.php', '.php5', '.phtml', '.jsp', '.jspx', '.asp', '.aspx']}
+      filter_work: {TargetFilename|contains: ['\work\Catalina\']}
+      condition: all of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\xampp\apache\bin\httpd.exe', TargetFilename: 'C:\xampp\htdocs\board\data\file\shell.php'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\xampp\apache\bin\httpd.exe', TargetFilename: 'C:\xampp\htdocs\board\data\file\photo.jpg'}}
+
+  - key: sysmon-file-webserver-drops-executable
+    title: 웹 서버 프로세스가 실행 파일·배치 파일 생성
+    description: IIS·Apache·Tomcat 같은 웹 서버 프로세스가 .exe·.dll·.bat·.ps1 파일을 만들었다. 웹 취약점으로 서버에 공격 도구를 내려받는 단계일 가능성이 높다.
+    level: high
+    tags: [attack.t1505.003, attack.t1105]
+    detection:
+      sel_img: {Image|endswith: ['\w3wp.exe', '\httpd.exe', '\php-cgi.exe', '\nginx.exe', '\tomcat.exe', '\tomcat9.exe', '\tomcat10.exe']}
+      sel_ext: {TargetFilename|endswith: ['.exe', '.dll', '.bat', '.cmd', '.ps1', '.vbs', '.hta', '.scr']}
+      filter_aspnet: {TargetFilename|contains: '\Temporary ASP.NET Files\'}
+      condition: all of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\inetsrv\w3wp.exe', TargetFilename: 'C:\Windows\Temp\p.exe'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\inetsrv\w3wp.exe', TargetFilename: 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\root\a\b\App_Web_x.dll'}}
+
+  # ---------------------------------------------------------------- 기타 지속성 파일
+  - key: sysmon-file-powershell-profile-written
+    title: PowerShell 프로필 스크립트 생성·수정
+    description: PowerShell 을 켤 때마다 자동 실행되는 프로필(profile.ps1) 파일이 만들어지거나 바뀌었다. 관리자도 PowerShell 을 쓸 때마다 악성 코드가 실행되는 지속성 기법이다.
+    level: medium
+    tags: [attack.persistence, attack.t1546.013]
+    falsepositives: [사용자가 직접 프로필을 편집]
+    detection:
+      sel: {TargetFilename|endswith: ['\Microsoft.PowerShell_profile.ps1', '\profile.ps1', '\Microsoft.PowerShellISE_profile.ps1', '\Microsoft.VSCode_profile.ps1']}
+      filter_editor: {Image|endswith: ['\notepad.exe', '\notepad++.exe', '\Code.exe', '\powershell_ise.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', TargetFilename: 'C:\Windows\System32\WindowsPowerShell\v1.0\profile.ps1'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Local\Programs\Microsoft VS Code\Code.exe', TargetFilename: 'C:\Users\kim\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1'}}
+
+  - key: sysmon-file-task-xml-by-non-scheduler
+    title: 작업 스케줄러가 아닌 프로그램이 예약 작업 파일을 직접 생성
+    description: C:\Windows\System32\Tasks 의 예약 작업 정의 파일을 작업 스케줄러 서비스가 아닌 프로그램이 직접 만들었다. 기록을 남기지 않고 예약 작업을 심으려는 시도일 수 있다.
+    level: medium
+    tags: [attack.persistence, attack.t1053.005]
+    detection:
+      sel: {TargetFilename|startswith: ['C:\Windows\System32\Tasks\', 'C:\Windows\SysWOW64\Tasks\']}
+      filter_sched: {Image|endswith: ['\svchost.exe', '\taskeng.exe', '\schtasks.exe', '\mmc.exe', '\taskhostw.exe']}
+      filter_setup: *f_setup
+      filter_pf: *f_pf
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Local\Temp\t.exe', TargetFilename: 'C:\Windows\System32\Tasks\Microsoft\Windows\UpdateCheck'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\svchost.exe', TargetFilename: 'C:\Windows\System32\Tasks\GoogleUpdateTaskMachineUA'}}
+
+  - key: sysmon-file-wmi-mof-dropped
+    title: WMI 자동 등록 폴더(wbem\MOF)에 MOF 파일 생성
+    description: 이 폴더에 놓인 MOF 파일은 WMI 가 자동으로 컴파일해 이벤트 구독(지속성)을 만들 수 있다. 오래된 웜·APT 가 쓴 지속성 기법이다.
+    level: high
+    tags: [attack.persistence, attack.t1546.003]
+    detection:
+      sel: {TargetFilename|contains: '\wbem\MOF\', TargetFilename|endswith: '.mof'}
+      filter_setup: *f_setup
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Local\Temp\m.exe', TargetFilename: 'C:\Windows\System32\wbem\MOF\nullevt.mof'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Local\Temp\m.exe', TargetFilename: 'C:\Windows\System32\wbem\Logs\wmiprov.log'}}
+
+  - key: sysmon-file-dll-in-user-writable-app-folder-by-script
+    title: PowerShell·스크립트가 사용자 프로그램 폴더에 DLL 생성(DLL 사이드로딩 준비)
+    description: PowerShell·명령 도구가 AppData 아래 프로그램 폴더에 DLL 을 만들었다. 정상 프로그램 옆에 악성 DLL 을 두어 대신 불러오게 하는 DLL 사이드로딩 준비 단계일 수 있다.
+    level: medium
+    tags: [attack.defense_evasion, attack.t1574.002]
+    detection:
+      sel_img: {Image|endswith: ['\powershell.exe', '\pwsh.exe', '\cmd.exe', '\wscript.exe', '\cscript.exe', '\mshta.exe', '\certutil.exe', '\curl.exe', '\bitsadmin.exe']}
+      sel_dst: {TargetFilename|contains: ['\AppData\Local\', '\AppData\Roaming\', '\ProgramData\'], TargetFilename|endswith: '.dll'}
+      filter_nuget: {TargetFilename|contains: ['\NuGet\', '\PowerShell\Modules\', '\WindowsPowerShell\Modules\', '\assembly\']}
+      condition: all of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', TargetFilename: 'C:\Users\kim\AppData\Local\Microsoft\Teams\version.dll'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', TargetFilename: 'C:\Users\kim\Documents\WindowsPowerShell\Modules\Az\Az.Core.dll'}}
+
+  # ---------------------------------------------------------------- 대체 데이터 스트림 (Sysmon 15)
+  - key: sysmon-ads-executable-stream
+    title: 파일 뒤에 숨은 실행 파일·스크립트 스트림(ADS) 생성
+    description: NTFS 대체 데이터 스트림(파일:숨은이름) 형태로 .exe·.dll·.ps1 같은 실행 가능한 내용이 저장됐다. 탐색기에서 보이지 않게 악성 코드를 숨기는 기법이다.
+    level: high
+    tags: [attack.defense_evasion, attack.t1564.004]
+    logsource: {product: windows, category: create_stream_hash}
+    detection:
+      sel: {TargetFilename|re: '(?i)^[a-z]:\\.+:[^\\:]+\.(exe|dll|scr|ps1|vbs|vbe|js|jse|hta|bat|cmd|wsf|sys|cpl)$'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 15, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', TargetFilename: 'C:\Users\kim\Documents\report.txt:payload.exe', Hash: 'SHA256=AA'}}
+      nomatch:
+        - win: {EventID: 15, Channel: sysmon, Data: {Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe', TargetFilename: 'C:\Users\kim\Downloads\setup.exe:Zone.Identifier', Hash: 'SHA256=BB'}}
+
+  - key: sysmon-ads-zone-identifier-raw-ip
+    title: IP 주소로 직접 받은 파일(출처 표시에 IP 주소 기록)
+    description: 다운로드 파일의 출처 정보(Zone.Identifier)에 도메인 대신 숫자 IP 주소가 기록됐다. 정상 사이트는 도메인을 쓰므로 공격 서버에서 직접 받은 파일일 가능성이 높다.
+    level: medium
+    tags: [attack.command_and_control, attack.t1105]
+    logsource: {product: windows, category: create_stream_hash}
+    detection:
+      sel: {TargetFilename|endswith: ':Zone.Identifier', Contents|re: 'HostUrl=https?://\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}[:/]'}
+      filter_priv: {Contents|re: 'HostUrl=https?://(10\.|192\.168\.|127\.|172\.(1[6-9]|2\d|3[01])\.)'}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 15, Channel: sysmon, Data: {Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe', TargetFilename: 'C:\Users\kim\Downloads\a.exe:Zone.Identifier', Contents: '[ZoneTransfer]  ZoneId=3  HostUrl=http://198.51.100.5/a.exe  '}}
+      nomatch:
+        - win: {EventID: 15, Channel: sysmon, Data: {Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe', TargetFilename: 'C:\Users\kim\Downloads\a.exe:Zone.Identifier', Contents: '[ZoneTransfer]  ZoneId=3  HostUrl=https://download.example.com/a.exe  '}}
+
+  - key: sysmon-ads-zone-identifier-abused-host
+    title: 파일 공유·텍스트 공유 서비스에서 받은 실행 파일
+    description: 출처 정보(Zone.Identifier)에 디스코드 저장소·익명 파일 공유·paste 사이트 주소가 남은 파일이 저장됐다. 피싱·악성코드 배포에 자주 쓰이는 호스팅에서 받은 파일이다.
+    level: medium
+    tags: [attack.initial_access, attack.t1105, attack.t1566.002]
+    logsource: {product: windows, category: create_stream_hash}
+    detection:
+      sel: {TargetFilename|endswith: ':Zone.Identifier', Contents|contains: ['cdn.discordapp.com', 'transfer.sh', 'file.io', 'gofile.io', 'anonfiles', 'pastebin.com', 'temp.sh', '0x0.st', 'catbox.moe', 'ngrok', 'trycloudflare.com', 'raw.githubusercontent.com']}
+      sel_ext: {TargetFilename|contains: ['.exe:', '.dll:', '.scr:', '.js:', '.vbs:', '.hta:', '.lnk:', '.iso:', '.img:', '.msi:', '.bat:', '.ps1:', '.zip:', '.rar:', '.7z:']}
+      condition: all of sel*
+    tests:
+      match:
+        - win: {EventID: 15, Channel: sysmon, Data: {Image: 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe', TargetFilename: 'C:\Users\kim\Downloads\setup.exe:Zone.Identifier', Contents: '[ZoneTransfer]  ZoneId=3  HostUrl=https://cdn.discordapp.com/attachments/1/2/setup.exe'}}
+      nomatch:
+        - win: {EventID: 15, Channel: sysmon, Data: {Image: 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe', TargetFilename: 'C:\Users\kim\Downloads\photo.png:Zone.Identifier', Contents: '[ZoneTransfer]  ZoneId=3  HostUrl=https://cdn.discordapp.com/attachments/1/2/photo.png'}}
+
+  # ---------------------------------------------------------------- 파일 삭제 (Sysmon 23/26)
+  - key: sysmon-del-windows-image-backup
+    title: Windows 백업(WindowsImageBackup) 파일 삭제
+    description: Windows 시스템 이미지 백업 폴더 안의 파일이 백업 프로그램이 아닌 프로세스에 의해 지워졌다. 랜섬웨어가 복구를 막으려고 백업을 먼저 지우는 행위이다.
+    level: high
+    tags: [attack.impact, attack.t1490]
+    logsource: {product: windows, category: file_delete}
+    detection:
+      sel:
+        - TargetFilename|contains: '\WindowsImageBackup\'
+        - TargetFilename|endswith: '.wbcat'
+      filter_backup: {Image|endswith: ['\wbengine.exe', '\wbadmin.exe', '\sdclt.exe', '\svchost.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 23, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Local\Temp\x.exe', TargetFilename: 'E:\WindowsImageBackup\PC01\Backup 2024-01-01\a1.vhdx', IsExecutable: 'false'}}
+      nomatch:
+        - win: {EventID: 23, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wbengine.exe', TargetFilename: 'E:\WindowsImageBackup\PC01\Backup 2023-01-01\a1.vhdx', IsExecutable: 'false'}}
+
+  - key: sysmon-del-backup-software-files
+    title: 백업 소프트웨어 파일(.vbk·.vib·.bkf 등) 삭제
+    description: Veeam·Windows 백업 등 백업 파일 확장자를 가진 파일이 백업 프로그램이 아닌 프로세스에 의해 지워졌다. 랜섬웨어의 복구 방해 행동일 수 있다.
+    level: high
+    tags: [attack.impact, attack.t1490]
+    logsource: {product: windows, category: file_delete}
+    detection:
+      sel: {TargetFilename|endswith: ['.vbk', '.vib', '.vrb', '.vbm', '.bkf', '.tib', '.tibx', '.bak2', '.backupdb']}
+      filter_pf: *f_pf
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 23, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', TargetFilename: 'D:\Backups\Job1\Job12024-01-01.vbk', IsExecutable: 'false'}}
+      nomatch:
+        - win: {EventID: 23, Channel: sysmon, Data: {Image: 'C:\Program Files\Veeam\Backup and Replication\Backup\Veeam.Backup.Manager.exe', TargetFilename: 'D:\Backups\Job1\Job12023-01-01.vbk', IsExecutable: 'false'}}
+
+  - key: sysmon-del-event-log-file
+    title: 이벤트 로그 파일(.evtx) 직접 삭제
+    description: C:\Windows\System32\winevt\Logs 의 이벤트 로그 파일이 지워졌다. 이벤트 로그 서비스가 아닌 프로세스의 삭제는 공격 흔적을 없애려는 행위이다.
+    level: high
+    tags: [attack.defense_evasion, attack.t1070.001]
+    logsource: {product: windows, category: file_delete}
+    detection:
+      sel: {TargetFilename|contains: '\winevt\Logs\', TargetFilename|endswith: '.evtx'}
+      filter_svc: {Image|endswith: ['\svchost.exe', '\wevtutil.exe', '\TiWorker.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 23, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', TargetFilename: 'C:\Windows\System32\winevt\Logs\Microsoft-Windows-Sysmon%4Operational.evtx', IsExecutable: 'false'}}
+      nomatch:
+        - win: {EventID: 23, Channel: sysmon, Data: {Image: 'C:\Windows\System32\svchost.exe', TargetFilename: 'C:\Windows\System32\winevt\Logs\Archive-Application-2024-01-01.evtx', IsExecutable: 'false'}}
+
+  - key: sysmon-del-powershell-history
+    title: PowerShell 명령 기록 파일 삭제
+    description: PowerShell 이 입력한 명령을 저장하는 ConsoleHost_history.txt 가 지워졌다. 공격자가 자신이 입력한 명령의 흔적을 지우는 행위이다.
+    level: high
+    tags: [attack.defense_evasion, attack.t1070.003]
+    logsource: {product: windows, category: file_delete}
+    detection:
+      sel: {TargetFilename|endswith: '\PSReadLine\ConsoleHost_history.txt'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 23, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', TargetFilename: 'C:\Users\kim\AppData\Roaming\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt', IsExecutable: 'false'}}
+      nomatch:
+        - win: {EventID: 23, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', TargetFilename: 'C:\Users\kim\AppData\Roaming\Microsoft\Windows\PowerShell\PSReadLine\old_notes.txt', IsExecutable: 'false'}}
+
+  - key: sysmon-del-prefetch-file
+    title: 프로그램 실행 기록(Prefetch) 파일 삭제
+    description: 어떤 프로그램이 실행됐는지 남는 Prefetch(.pf) 파일이 Windows 가 아닌 프로세스에 의해 지워졌다. 공격 도구 실행 흔적을 지우는 행위일 수 있다.
+    level: medium
+    tags: [attack.defense_evasion, attack.t1070.004]
+    logsource: {product: windows, category: file_delete}
+    detection:
+      sel: {TargetFilename|startswith: 'C:\Windows\Prefetch\', TargetFilename|endswith: '.pf'}
+      filter_sys: {Image|endswith: ['\svchost.exe', '\System', '\cleanmgr.exe', '\TiWorker.exe']}
+      filter_system: {Image: System}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 23, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', TargetFilename: 'C:\Windows\Prefetch\MIMIKATZ.EXE-12345678.pf', IsExecutable: 'false'}}
+      nomatch:
+        - win: {EventID: 23, Channel: sysmon, Data: {Image: 'C:\Windows\System32\svchost.exe', TargetFilename: 'C:\Windows\Prefetch\NOTEPAD.EXE-87654321.pf', IsExecutable: 'false'}}
+
+  - key: sysmon-del-self-delete-temp-executable
+    title: 명령 프롬프트가 임시 폴더의 실행 파일을 삭제(악성코드 자기 삭제)
+    description: cmd 가 임시·AppData·공용 폴더의 실행 파일을 지웠다. 악성코드가 할 일을 마친 뒤 자기 자신을 지워 흔적을 없애는 흔한 동작이다.
+    level: medium
+    tags: [attack.defense_evasion, attack.t1070.004]
+    logsource: {product: windows, category: file_delete}
+    detection:
+      sel_img: {Image|endswith: ['\cmd.exe', '\powershell.exe']}
+      sel_dst: {TargetFilename|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', '\AppData\Roaming\', 'C:\PerfLogs\'], TargetFilename|endswith: ['.exe', '.dll', '.scr']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 23, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', TargetFilename: 'C:\Users\kim\AppData\Roaming\upd\upd.exe', IsExecutable: 'true'}}
+      nomatch:
+        - win: {EventID: 23, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', TargetFilename: 'C:\Users\kim\AppData\Local\Temp\build.log', IsExecutable: 'false'}}
+
+  # ---------------------------------------------------------------- 프로세스 변조 (Sysmon 25)
+  - key: sysmon-tamper-system-image-replaced
+    title: Windows 시스템 프로그램의 메모리 이미지 교체(프로세스 할로잉)
+    description: System32 의 정상 프로그램이 실행된 뒤 메모리 속 내용이 다른 코드로 바뀌었다. 악성코드가 정상 프로세스로 위장하는 프로세스 할로잉 기법이다.
+    level: high
+    tags: [attack.defense_evasion, attack.t1055.012]
+    logsource: {product: windows, category: process_tampering}
+    detection:
+      sel: {Type: 'Image is replaced', Image|startswith: ['C:\Windows\System32\', 'C:\Windows\SysWOW64\', 'C:\Windows\explorer.exe', 'C:\Windows\Microsoft.NET\']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 25, Channel: sysmon, Data: {Type: 'Image is replaced', Image: 'C:\Windows\SysWOW64\svchost.exe'}}
+      nomatch:
+        - win: {EventID: 25, Channel: sysmon, Data: {Type: 'Image is locked for access', Image: 'C:\Windows\SysWOW64\svchost.exe'}}
+
+  - key: sysmon-tamper-user-folder-image-replaced
+    title: 임시·사용자 폴더 프로그램의 메모리 이미지 교체
+    description: 임시·다운로드·공용 폴더에서 실행된 프로그램의 메모리 내용이 바뀌었다. 압축·암호화된 악성코드가 자신을 풀어 실행하는 과정에서 자주 나타난다.
+    level: medium
+    tags: [attack.defense_evasion, attack.t1055.012]
+    logsource: {product: windows, category: process_tampering}
+    detection:
+      sel: {Type: 'Image is replaced', Image|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', '\Downloads\', 'C:\PerfLogs\']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 25, Channel: sysmon, Data: {Type: 'Image is replaced', Image: 'C:\Users\kim\Downloads\invoice.exe'}}
+      nomatch:
+        - win: {EventID: 25, Channel: sysmon, Data: {Type: 'Image is replaced', Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe'}}

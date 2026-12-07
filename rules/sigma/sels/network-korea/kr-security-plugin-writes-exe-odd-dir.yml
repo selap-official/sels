@@ -1,0 +1,55 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 국내 보안 프로그램이 공용·시작프로그램 폴더에 실행 파일을 만듦
+id: 455e9712-5217-5ef1-a3ac-b06bc1fcd64c
+status: experimental
+description: 금융·공공 보안 프로그램이 Public·시작프로그램 폴더에 exe·dll·스크립트를 썼다. 정상 설치는 자기 설치 폴더나 임시
+  폴더를 쓰므로, 공급망 공격으로 악성 파일이 떨어진 정황일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.persistence
+- attack.t1547.001
+- attack.initial_access
+- attack.t1195.002
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel_img:
+    Image|contains:
+    - \Wizvera\
+    - Veraport
+    - \DreamSecurity\
+    - MagicLine
+    - \INITECH\
+    - CrossWeb
+    - \RaonSecure\
+    - TouchEn
+    - IPinside
+    - AnySign
+    - Delfino
+    - nProtect
+    - CrossEX
+  sel_dir:
+    TargetFilename|contains:
+    - \Users\Public\
+    - \Start Menu\Programs\Startup\
+    - \Windows\Tasks\
+    - \AppData\Roaming\Microsoft\Windows\Templates\
+  sel_ext:
+    TargetFilename|endswith:
+    - .exe
+    - .dll
+    - .scr
+    - .vbs
+    - .js
+    - .bat
+    - .cmd
+    - .ps1
+    - .hta
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 거의 없음
+level: high
+license: SelS 자체 작성 규칙

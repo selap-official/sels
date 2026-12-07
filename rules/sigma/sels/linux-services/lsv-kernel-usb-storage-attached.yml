@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 서버에 USB 저장장치 연결
+id: 9ed94780-5a31-5d93-be83-d6e57093411f
+status: experimental
+description: 서버에 USB 메모리·외장 디스크가 꽂혔다. 서버실에서 자료를 몰래 복사하거나 악성 프로그램을 들여오는 경로가 될 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.exfiltration
+- attack.t1052.001
+- attack.t1200
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: kernel
+    message|contains: USB Mass Storage device detected
+  condition: sel
+falsepositives:
+- 백업용 외장 디스크를 정기적으로 연결하는 서버
+level: medium
+license: SelS 자체 작성 규칙

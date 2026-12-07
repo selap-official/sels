@@ -1,0 +1,250 @@
+# web-product: 보안·네트워크 장비(VPN, 방화벽, 공유기, 카메라)와 웹 서버 상태 페이지
+# 장비 관리 경로와 공개 보고된 공격 대상 CGI 경로만 봅니다 (경로 이동·명령 문자열은 보지 않음).
+area: web-product
+defaults:
+  logsource: {category: webserver}
+rules:
+
+- key: prod-citrix-openid-configuration
+  title: Citrix NetScaler OpenID 설정 경로 요청 (CVE-2023-4966 대상)
+  description: Citrix NetScaler(ADC/Gateway)의 /oauth/idp/.well-known/openid-configuration 은 CitrixBleed(CVE-2023-4966) 세션 토큰 유출 공격이 쓴 경로다. NetScaler 를 OAuth 인증 서버로 쓰지 않는다면 요청될 일이 거의 없다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190, cve.2023-4966]
+  falsepositives: [NetScaler 를 OAuth IdP 로 쓰는 환경]
+  detection:
+    sel: {cs-uri-stem|startswith: /oauth/idp/.well-known/openid-configuration}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /oauth/idp/.well-known/openid-configuration HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /vpn/index.html HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /.well-known/openid-configuration HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-citrix-vpns-internal-path
+  title: Citrix NetScaler 내부 경로(/vpns/) 직접 요청
+  description: Citrix Gateway 의 /vpns/ 아래는 장비 내부 스크립트·설정 경로다. 외부에서 직접 요청되면 CVE-2019-19781 등으로 남겨진 파일을 확인하거나 취약점을 찾는 행동이다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/vpns/portal/, /vpns/cfg/, /vpns/portal/scripts/]
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /vpns/cfg/smb.conf HTTP/1.1" 403 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /vpns/portal/scripts/newbm.pl HTTP/1.1" 404 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /vpn/index.html HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /logon/LogonPoint/index.html HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-fortios-admin-api-modify
+  title: FortiGate 관리자 계정 API 변경 요청 (CVE-2022-40684 대상)
+  description: FortiOS 의 /api/v2/cmdb/system/admin 에 PUT/POST 로 관리자 계정을 바꾸는 요청이다. CVE-2022-40684 인증 우회로 관리자 SSH 키를 심는 공격이 이 경로를 쓴다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2022-40684]
+  detection:
+    sel: {cs-uri-stem|startswith: /api/v2/cmdb/system/admin}
+    sel_method:
+      cs-method: [PUT, POST]
+    condition: sel and sel_method
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "PUT /api/v2/cmdb/system/admin/admin HTTP/1.1" 200 1532 "-" "Report Runner"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v2/cmdb/system/admin HTTP/1.1" 401 1532 "-" "curl/8.5.0"'}
+
+- key: prod-fortios-rest-api-external
+  title: 외부에서 FortiGate 관리 REST API 접근
+  description: FortiGate 관리 API(/api/v2/cmdb/, /api/v2/monitor/)를 외부 IP 가 요청했다. 방화벽 관리 기능은 인터넷 쪽에 열어 두면 안 된다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/api/v2/cmdb/, /api/v2/monitor/]
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v2/monitor/system/status HTTP/1.1" 401 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v2/monitor/system/status HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /remote/login?lang=en HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-ivanti-connect-secure-admin-external
+  title: 외부에서 Ivanti Connect Secure(Pulse) 관리 화면 접근
+  description: Ivanti Connect Secure(옛 Pulse Secure) 의 /dana-admin/ 관리 화면이나 /api/v1/configuration 관리 API 를 외부 IP 가 요청했다. 여러 인증 우회 취약점이 이 영역을 노렸다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/dana-admin/, /api/v1/configuration/, /api/v1/system/]
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /dana-admin/misc/admin.cgi HTTP/1.1" 302 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v1/configuration/users HTTP/1.1" 401 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /dana-na/auth/url_default/welcome.cgi HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /dana-admin/misc/admin.cgi HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-f5-icontrol-rest-external
+  title: 외부에서 F5 BIG-IP iControl REST 관리 API 접근
+  description: BIG-IP 의 /mgmt/tm/, /mgmt/shared/ 는 장비 전체를 조작하는 관리 API 다. CVE-2021-22986, CVE-2022-1388 처럼 인증 우회로 명령 실행이 가능했던 곳이다.
+  level: high
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/mgmt/tm/, /mgmt/shared/]
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /mgmt/tm/util/bash HTTP/1.1" 401 1532 "-" "curl/8.5.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /mgmt/shared/authn/login HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /mgmt/tm/sys/version HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /my.policy HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-f5-tmui-external
+  title: 외부에서 F5 BIG-IP 관리 화면(TMUI) 접근
+  description: BIG-IP 설정 화면(/tmui/)을 외부 IP 가 요청했다. TMUI 는 CVE-2020-5902 원격 코드 실행이 있던 화면이라 인터넷 노출을 막아야 한다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|startswith: /tmui/}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /tmui/login.jsp HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /tmui/login.jsp HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /my.policy HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-cisco-asa-cscot-files
+  title: Cisco ASA/FTD 번역 테이블 경로 요청 (CVE-2020-3452 대상)
+  description: Cisco ASA 웹 VPN 의 /+CSCOT+/translation-table, /+CSCOT+/oem-customization 은 CVE-2020-3452 파일 읽기 취약점에 쓰인 경로다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190, cve.2020-3452]
+  detection:
+    sel: {c-uri-raw|re: ^/(\+|%2B)CSCOT(\+|%2B)/(translation-table|oem-customization)}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /+CSCOT+/translation-table HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /%2BCSCOT%2B/oem-customization HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /+CSCOE+/logon.html HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-cisco-iosxe-webui-logoutconfirm
+  title: Cisco IOS XE 웹 UI logoutconfirm 확인 요청 (CVE-2023-20198 대상)
+  description: Cisco IOS XE 웹 UI 의 /webui/logoutconfirm.html 에 logon_hash 매개변수를 붙인 요청은 CVE-2023-20198 침해 뒤 심긴 백도어 확인 방식으로 공개 보고됐다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2023-20198]
+  detection:
+    sel: {cs-uri-stem|endswith: /webui/logoutconfirm.html, cs-uri-query|contains: logon_hash}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /webui/logoutconfirm.html?logon_hash=1 HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /webui/logoutconfirm.html HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-gpon-router-diag-form
+  title: GPON 공유기 진단 폼 요청 (CVE-2018-10562 대상)
+  description: GPON 광 공유기의 /GponForm/diag_Form 은 CVE-2018-10561/10562 로 대량 감염(봇넷)에 쓰인 경로다. 일반 웹 서버에 이런 요청이 오면 봇넷 스캔이다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190, cve.2018-10562]
+  detection:
+    sel: {cs-uri-stem|startswith: /GponForm/}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /GponForm/diag_Form HTTP/1.1" 404 1532 "-" "Hello, World"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /forms/contact HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-huawei-hg532-device-upgrade
+  title: Huawei HG532 공유기 업그레이드 경로 요청 (CVE-2017-17215 대상)
+  description: Huawei HG532 의 /ctrlt/DeviceUpgrade_1 은 CVE-2017-17215 로 Mirai 계열 봇넷이 감염에 쓴 UPnP 경로다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190, cve.2017-17215]
+  detection:
+    sel: {cs-uri-stem|startswith: /ctrlt/DeviceUpgrade}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /ctrlt/DeviceUpgrade_1 HTTP/1.1" 404 1532 "-" "python-requests/2.20.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /downloads/device-upgrade-guide.pdf HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-hikvision-sdk-weblanguage
+  title: Hikvision 카메라 webLanguage 경로 PUT 요청 (CVE-2021-36260 대상)
+  description: Hikvision 카메라의 /SDK/webLanguage 에 PUT 하는 요청은 CVE-2021-36260 명령 실행 공격의 특징이다. 카메라가 인터넷에 열려 있다면 바로 펌웨어를 갱신해야 한다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2021-36260]
+  detection:
+    sel: {cs-uri-stem|startswith: /SDK/webLanguage}
+    sel_method: {cs-method: PUT}
+    condition: sel and sel_method
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "PUT /SDK/webLanguage HTTP/1.1" 500 1532 "-" "Go-http-client/1.1"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /SDK/webLanguage HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /doc/page/login.asp HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-zyxel-ztp-handler
+  title: Zyxel 방화벽 ZTP 핸들러 요청 (CVE-2022-30525 대상)
+  description: Zyxel 방화벽의 /ztp/cgi-bin/handler 는 CVE-2022-30525 로 인증 없이 명령이 실행된 경로다. 외부에서 요청되면 공격 시도다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2022-30525]
+  detection:
+    sel: {cs-uri-stem|startswith: /ztp/cgi-bin/handler}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /ztp/cgi-bin/handler HTTP/1.1" 500 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /weblogin.cgi HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-tplink-luci-locale
+  title: TP-Link 공유기 locale 설정 경로 요청 (CVE-2023-1389 대상)
+  description: TP-Link Archer 공유기의 /cgi-bin/luci/;stok=/locale 은 CVE-2023-1389 로 로그인 없이 명령이 실행된 경로이며, Mirai 계열이 대량으로 노렸다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2023-1389]
+  detection:
+    sel: {cs-uri-stem|contains: /cgi-bin/luci/;stok=/locale}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /cgi-bin/luci/;stok=/locale HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /cgi-bin/luci/;stok=a1b2c3d4/admin/status HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /webpages/login.html HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-webserver-status-pages-external
+  title: 외부에서 웹 서버 상태 페이지(server-status, nginx_status) 요청
+  description: Apache 의 /server-status, /server-info 나 Nginx 의 /nginx_status 는 접속 중인 주소·내부 설정을 보여 준다. 외부에 공개되면 내부 경로와 관리 URL 이 노출된다.
+  level: medium
+  tags: [attack.discovery, attack.t1083]
+  detection:
+    sel:
+      cs-uri-stem: [/server-status, /server-info, /nginx_status, /stub_status, /basic_status, /fpm-status, /php-fpm-status]
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /server-status HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /nginx_status HTTP/1.1" 403 1532 "-" "python-requests/2.31.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /server-info?config HTTP/1.1" 404 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '127.0.0.1 - - [04/Dec/2026:10:15:32 +0900] "GET /server-status HTTP/1.1" 200 1532 "-" "Wget/1.21"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /status/server HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}

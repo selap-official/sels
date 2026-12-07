@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: WMI 이벤트 구독으로 명령 실행 등록 (WMI 지속성)
+id: 5b34cd9f-1484-5438-b31d-5120ad9ab351
+status: experimental
+description: CommandLineEventConsumer 나 ActiveScriptEventConsumer 와 필터 바인딩을 만드는 행위.
+  특정 조건마다 악성 명령이 자동 실행되게 하는, 찾기 어려운 지속성 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.persistence
+- attack.t1546.003
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_cons:
+    ScriptBlockText|contains:
+    - CommandLineEventConsumer
+    - ActiveScriptEventConsumer
+    - __FilterToConsumerBinding
+  sel_set:
+    ScriptBlockText|re: (?i)set-wmiinstance|new-ciminstance|\.put\(\)|createinstance
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

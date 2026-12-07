@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 외부에서 Elasticsearch 전체 색인 검색·삭제 요청
+id: 9cfcaa10-4474-541e-bcda-97c1510d2dd2
+status: experimental
+description: /_all/_search, /*/_search 또는 DELETE 요청처럼 Elasticsearch 전체 데이터를 대상으로 한
+  요청이다. 노출된 DB 를 통째로 가져가거나 지우는 공격(랜섬 노트) 패턴이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.collection
+- attack.t1213
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: ^/(_all|\*)/(_search|_doc|_delete_by_query)
+  filter_internal:
+    c-ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - ::1/128
+    - fc00::/7
+  condition: sel and not filter_internal
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

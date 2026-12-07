@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 예약 작업으로 명령을 실행해 결과를 Windows\Temp 에 남기는 패턴
+id: b2de0cb1-bef9-56ce-851a-459eb7d59726
+status: experimental
+description: 예약 작업이 cmd.exe /C ... > C:\Windows\Temp\xxxx.tmp 2>&1 형태로 명령을 실행했다. 원격
+  예약 작업 실행 도구(atexec 계열)의 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1053.005
+- attack.t1021
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \cmd.exe
+  - OriginalFileName:
+    - Cmd.Exe
+  sel_out:
+    CommandLine|re|i: '>\s*"?c:\\windows\\temp\\[a-z]{8}\.tmp"?\s+2>&1'
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

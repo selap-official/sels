@@ -1,0 +1,25 @@
+title: WMIC/PowerShell 로 섀도 복사본 삭제
+id: 77cc9754-cfb7-4c2e-9c2a-c2eb87cbc45f
+status: experimental
+description: wmic shadowcopy delete 또는 Win32_ShadowCopy 삭제 명령. 랜섬웨어가 암호화 직전에 수행한다.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.impact
+- attack.t1490
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_wmic:
+    CommandLine|contains|all:
+    - shadowcopy
+    - delete
+  selection_ps:
+    CommandLine|contains|all:
+    - Win32_ShadowCopy
+    - Delete
+  condition: 1 of selection_*
+falsepositives:
+- 알려진 오탐 없음
+level: critical

@@ -1,0 +1,36 @@
+title: 사용자 폴더의 스크립트를 wscript/cscript 로 실행
+id: 991c6dae-abcc-4151-8469-b1c96c3b6c6c
+status: experimental
+description: 다운로드/임시/공용 폴더의 JS·VBS 스크립트를 Windows Script Host 로 실행. 이메일 첨부 악성코드의 흔한 형태.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.execution
+- attack.t1059.005
+- attack.t1059.007
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith:
+    - \wscript.exe
+    - \cscript.exe
+  selection_path:
+    CommandLine|contains:
+    - \Downloads\
+    - \AppData\Local\Temp\
+    - \Users\Public\
+    - \AppData\Roaming\
+  selection_ext:
+    CommandLine|contains:
+    - .js
+    - .jse
+    - .vbs
+    - .vbe
+    - .wsf
+    - .hta
+  condition: all of selection_*
+falsepositives:
+- 사용자 로그온 스크립트
+level: medium

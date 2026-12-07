@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 카카오톡으로 위장한 프로그램이 설치 폴더가 아닌 곳에서 실행됨
+id: 684773c7-d2e0-58cd-b7d0-3c7eb52040a7
+status: experimental
+description: 이름이 KakaoTalk.exe 인 프로그램이 정상 설치 폴더(\Kakao\) 밖에서 실행됐다. 익숙한 이름으로 위장해 작업
+  관리자에서 눈에 띄지 않으려는 악성코드다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.defense_evasion
+- attack.t1036.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - \KakaoTalk.exe
+    - \KakaoUpdate.exe
+  filter_path:
+    Image|contains: \Kakao\
+  condition: sel and not filter_path
+falsepositives:
+- 알려진 오탐 없음
+level: high
+license: SelS 자체 작성 규칙

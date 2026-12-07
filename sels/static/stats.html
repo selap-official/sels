@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SelS 보안 현황 통계</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="hud-top">
+    <div class="hud-left">
+      <span id="updated" class="hud-clock">갱신 대기</span>
+      <span class="brand-badge"><span class="pulse-dot"></span>ANALYTICS</span>
+    </div>
+
+    <a href="/" class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+      </span>
+      <span>SelS</span>
+      <span class="sub">보안 통계</span>
+    </a>
+
+    <div class="status">
+      <a href="/account" class="user-chip" title="계정 관리">
+        <span class="user-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </span>
+        <span>계정</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="hud-nav-row">
+    <nav class="nav" aria-label="주 메뉴">
+      <a href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+        통합 관제 대시보드
+      </a>
+      <a href="/soc">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="3" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="21"/><line x1="3" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="21" y2="12"/></svg>
+        위협 관제
+      </a>
+      <a href="/soc/wall" class="nav-wall">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        3D 상황판
+      </a>
+      <a href="/stats" class="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-7"/></svg>
+        보안 통계
+      </a>
+      <a href="/search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        로그 검색
+      </a>
+      <a href="/report">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        보고서
+      </a>
+      <a href="/ops">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        운영 관리
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="st-bar">
+    <div class="tabs" id="range" role="group" aria-label="기간">
+      <button class="ghost" data-h="24">최근 24시간</button>
+      <button class="ghost" data-h="168">최근 7일</button>
+      <button class="ghost" data-h="720">최근 30일</button>
+    </div>
+    <span class="muted small">1분마다 자동으로 새로 고칩니다</span>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        지금 확인할 일
+      </h2>
+      <span id="issue-count" class="muted small"></span>
+    </div>
+    <ul id="issues" class="issues"></ul>
+  </section>
+
+  <section class="st-kpis" id="kpis"></section>
+
+  <div class="grid st-grid">
+    <section class="panel">
+      <div class="panel-head">
+        <h2 id="trend-title">경보 추이</h2>
+        <div class="legend" id="trend-legend"></div>
+      </div>
+      <div id="trend" class="st-trend" role="img" aria-label="위험도별 경보 추이"></div>
+      <div id="trend-axis" class="st-axis muted small"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>공격 종류 분포</h2></div>
+      <div class="donut-wrap">
+        <canvas id="cat-donut" class="donut-canvas"></canvas>
+        <div id="cats" class="hbars"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>많이 일어난 탐지</h2>
+      <span class="muted small">위험한 순 · 이전 같은 기간과 비교</span>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>위험도</th><th>탐지 내용</th><th>종류</th><th class="num">경보</th><th class="num">발생 횟수</th>
+        <th class="num">미처리</th><th class="num">출발지 IP</th><th>변화</th><th>마지막</th></tr></thead>
+        <tbody id="rules"></tbody></table>
+    </div>
+  </section>
+
+  <div class="grid st-grid">
+    <section class="panel">
+      <div class="panel-head"><h2>공격 출발지 IP</h2></div>
+      <div class="table-wrap">
+        <table><thead><tr><th>IP</th><th>최고 위험</th><th class="num">경보</th><th class="num">공격 종류</th><th>노린 서버</th><th>차단</th></tr></thead>
+          <tbody id="ips"></tbody></table>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>공격 받는 서버</h2></div>
+      <div class="table-wrap">
+        <table><thead><tr><th>서버</th><th>최고 위험</th><th class="num">경보</th><th class="num">미처리</th><th class="num">공격 IP</th></tr></thead>
+          <tbody id="hosts"></tbody></table>
+      </div>
+      <h3>노려진 계정</h3>
+      <div class="table-wrap">
+        <table><thead><tr><th>계정</th><th>최고 위험</th><th class="num">경보</th><th class="num">시도한 IP</th></tr></thead>
+          <tbody id="users"></tbody></table>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid st-grid">
+    <section class="panel">
+      <div class="panel-head"><h2>로그 수집 상태</h2><span class="muted small">로그가 끊기면 공격도 보이지 않습니다</span></div>
+      <div class="table-wrap">
+        <table><thead><tr><th>수집원</th><th>상태</th><th class="num">이벤트</th><th class="num">이전 기간</th><th>마지막 수신</th></tr></thead>
+          <tbody id="sources"></tbody></table>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>처리 현황</h2></div>
+      <div id="status" class="hbars"></div>
+      <h3>차단</h3>
+      <div id="blockinfo" class="small"></div>
+      <h3>열린 사건</h3>
+      <ul id="incidents" class="st-list small"></ul>
+    </section>
+  </div>
+</main>
+<div id="tip" class="st-tip hidden" role="tooltip"></div>
+<div id="toast" class="toast hidden"></div>
+<script src="/static/stats.js"></script>
+</body>
+</html>

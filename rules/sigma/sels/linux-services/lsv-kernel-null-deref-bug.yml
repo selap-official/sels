@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: '커널 오류: 잘못된 메모리 접근 (BUG: unable to handle)'
+id: b54845f9-180e-5c54-85ab-2ece90f465d3
+status: experimental
+description: 커널이 잘못된 메모리 주소를 다루다 오류를 냈다. 커널 취약점 공격 코드가 실패했을 때 흔히 남는 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1068
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: kernel
+    message|contains:
+    - 'BUG: unable to handle kernel NULL pointer dereference'
+    - 'BUG: unable to handle page fault for address'
+    - 'BUG: kernel NULL pointer dereference'
+  condition: sel
+falsepositives:
+- 하드웨어·드라이버 결함
+level: medium
+license: SelS 자체 작성 규칙

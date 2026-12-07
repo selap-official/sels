@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: WordPress 설정 파일(wp-config) 백업본 요청
+id: 904daccc-eab6-5f32-b14c-c72cef15fb2f
+status: experimental
+description: wp-config.php.bak, wp-config.old 처럼 편집기·관리자가 남긴 설정 파일 사본을 찾는 요청이다. 사본은
+  PHP 로 실행되지 않아 DB 비밀번호가 그대로 보일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1083
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: wp-config(\.php)?(\.(bak|old|orig|save|swp|swo|txt|dist|tmp|zip|tar|gz|1)|~|_bak|-backup|\.php_)$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

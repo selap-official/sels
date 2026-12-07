@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Splashtop 원격 제어 무인 설치
+id: 74d0c62f-db07-5fcc-837b-80690179b866
+status: experimental
+description: Splashtop Streamer 를 화면 없이 설치했다. 회사가 쓰지 않는다면 공격자가 심은 원격 접속 통로일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1219
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_x:
+  - Image|contains: splashtop
+    CommandLine|windash|contains:
+    - ' -s'
+    - ' -i:'
+  - Image|endswith: \msiexec.exe
+    CommandLine|contains: splashtop
+    CommandLine|windash|contains:
+    - ' -qn'
+    - ' -quiet'
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

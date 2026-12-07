@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: DHCP 주소가 바닥남 (주소 고갈 공격 의심)
+id: 59da7d80-997d-5c44-a47a-3e2781c3932e
+status: experimental
+description: DHCP 서버가 나눠 줄 IP 주소가 남지 않았다. 가짜 장비 주소로 주소를 모두 받아 가는 DHCP 고갈 공격 뒤에 가짜
+  DHCP 서버를 세우는 수법이 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1557.003
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - dhcpd
+    - isc-dhcp-server
+    - dnsmasq-dhcp
+    - dnsmasq
+    message|contains:
+    - no free leases
+    - no address available
+  condition: sel
+falsepositives:
+- 주소 범위가 실제로 작게 잡힌 네트워크
+level: medium
+license: SelS 자체 작성 규칙

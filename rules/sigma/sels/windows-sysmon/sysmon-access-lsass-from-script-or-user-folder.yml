@@ -1,0 +1,47 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스크립트 실행기·임시 폴더 프로그램이 lsass 프로세스에 접근
+id: 084c7d35-bcf1-5c16-a46f-95edbb51d249
+status: experimental
+description: PowerShell·rundll32·스크립트 실행기나 임시·공용 폴더 프로그램이 lsass 를 열었다. 이런 프로그램이 lsass
+  에 접근할 정상 이유는 거의 없다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.credential_access
+- attack.t1003.001
+logsource:
+  product: windows
+  category: process_access
+detection:
+  sel_target:
+    TargetImage|endswith: \lsass.exe
+  sel_src:
+  - SourceImage|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \cmd.exe
+    - \msbuild.exe
+    - \InstallUtil.exe
+  - SourceImage|contains:
+    - \AppData\Local\Temp\
+    - \Windows\Temp\
+    - \Users\Public\
+    - \Downloads\
+    - C:\PerfLogs\
+    - \$Recycle.Bin\
+  filter_low:
+    GrantedAccess:
+    - '0x1000'
+    - '0x100000'
+    - '0x101000'
+  condition: all of sel_* and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

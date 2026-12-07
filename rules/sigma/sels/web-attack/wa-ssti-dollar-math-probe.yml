@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ${7*7} 형태의 표현식 주입 탐색
+id: 12b99db3-69a4-5b29-9032-281a8a826abf
+status: experimental
+description: ${7*7} 을 넣어 자바 EL·FreeMarker·Thymeleaf 같은 엔진이 표현식을 계산하는지 떠보는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: '[$#*@]\{\s*\d+\s*[*+]\s*\d+\s*\}'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

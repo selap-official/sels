@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 임시 폴더 파일에 실행 권한 부여
+id: 0b3a9303-a81b-52ef-85b7-8e5c80c81688
+status: experimental
+description: chmod 로 /tmp, /dev/shm, /var/tmp 안의 파일에 실행 권한을 줬다. 내려받은 공격 도구를 실행하기 직전
+  단계인 경우가 많다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1222.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /chmod
+    CommandLine|contains:
+    - /tmp/
+    - /dev/shm/
+    - /var/tmp/
+  sel_x:
+    CommandLine|re: \s([ugoa]*\+[rw]*x|0?[0-7]?[1357][0-7]{2})\s
+  condition: sel and sel_x
+falsepositives:
+- 임시 폴더에서 설치 프로그램을 실행하는 경우
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 하우리 바이로봇 백신 프로그램을 강제 종료하려 함 (taskkill)
+id: 8e3369ae-2f5a-5e18-8c3f-345ca24b5ab4
+status: experimental
+description: taskkill 로 하우리 바이로봇(ViRobot) 백신 프로세스를 끄려 했다. 공공기관·기업용 백신을 노린 무력화 시도다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- sels.korea
+- attack.t1562.001
+- attack.impact
+- attack.t1489
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \taskkill.exe
+  - OriginalFileName: taskkill.exe
+  sel_name:
+    CommandLine|contains:
+    - ViRobot
+    - HAURI
+  condition: all of sel_*
+falsepositives:
+- IT 담당자의 수동 문제 해결
+level: high
+license: SelS 자체 작성 규칙

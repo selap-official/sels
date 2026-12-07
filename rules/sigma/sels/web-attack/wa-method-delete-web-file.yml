@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: DELETE 메서드로 웹 페이지·스크립트 파일 삭제 시도
+id: 561c03bb-761e-5bff-a3b9-d019cc1f4b80
+status: experimental
+description: API 가 아닌 .html, .php 같은 웹 파일에 DELETE 를 보내 사이트 파일을 지우려는(또는 지울 수 있는지 떠보는)
+  시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.impact
+- attack.t1485
+logsource:
+  category: webserver
+detection:
+  sel_m:
+    cs-method: DELETE
+  sel_ext:
+    cs-uri-stem|re: (?i)(\.(html?|php\d?|jsp|aspx?|js|css|txt|config|htaccess)$|^/$)
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

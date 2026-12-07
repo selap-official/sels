@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: dsquery 로 AD 개체 전체를 제한 없이 덤프
+id: 9d5a56d5-674d-5269-b59f-bbd7f2865cf2
+status: experimental
+description: dsquery 를 -limit 0 으로 실행해 회사 AD 의 사용자·컴퓨터 전체를 한꺼번에 뽑았다. 정상 관리에서는 드물고,
+  공격자의 대량 정보 수집에 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1087.002
+- attack.t1018
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \dsquery.exe
+  - OriginalFileName:
+    - dsquery.exe
+  sel_cmd:
+    CommandLine|windash|contains: -limit 0
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

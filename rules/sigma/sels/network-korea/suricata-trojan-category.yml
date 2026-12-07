@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 네트워크 감시(Suricata)가 악성코드(트로이목마) 통신을 탐지함
+id: 31a50b65-9c85-565b-8ba7-271bb923867d
+status: experimental
+description: Suricata 가 '네트워크 트로이목마' 분류의 경보를 냈다. 사내 장비가 이미 감염돼 외부와 통신하고 있을 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1071
+logsource:
+  product: suricata
+  category: ids
+detection:
+  sel:
+    event_type: alert
+    category: A Network Trojan was detected
+  condition: sel
+falsepositives:
+- 보안 점검·악성코드 분석 장비의 시험 트래픽
+level: high
+license: SelS 자체 작성 규칙

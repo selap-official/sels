@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자 계정 삭제
+id: 16c42996-8aa3-5105-92c5-cbfc39c86d3d
+status: experimental
+description: 사용자 계정이 지워졌다. 침입 흔적을 지우거나 관리자의 접근을 막으려는 행위일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1531
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel:
+    program: userdel
+    message|startswith: delete user
+  condition: sel
+falsepositives:
+- 퇴사자 계정 정리
+level: low
+license: SelS 자체 작성 규칙

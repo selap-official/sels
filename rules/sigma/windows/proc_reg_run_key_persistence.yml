@@ -1,0 +1,23 @@
+title: 레지스트리 Run 키에 자동 실행 등록
+id: 678cdcc9-8dd4-4689-9118-17b92d3e5d36
+status: experimental
+description: reg add 로 HKCU/HKLM ...\CurrentVersion\Run(Once) 에 프로그램을 등록하는 지속성 확보 행위.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.persistence
+- attack.t1547.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith: \reg.exe
+  selection_cli:
+    CommandLine|contains|all:
+    - ' add '
+    - \CurrentVersion\Run
+  condition: all of selection_*
+falsepositives:
+- 프로그램 설치 스크립트
+level: medium

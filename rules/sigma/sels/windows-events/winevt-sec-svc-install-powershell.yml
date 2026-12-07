@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 명령을 실행하는 서비스 설치 (보안 로그)
+id: 3a8b1573-3354-5e0d-a549-102d753002ad
+status: experimental
+description: 보안 로그에 PowerShell 숨김·인코딩 옵션을 쓰는 서비스 설치가 기록됐다. 원격에서 악성 스크립트를 SYSTEM 권한으로
+  실행하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1569.002
+- attack.t1059.001
+- attack.execution
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4697
+    ServiceFileName|contains:
+    - powershell
+    - pwsh
+  sel_opts:
+    ServiceFileName|contains:
+    - ' -enc'
+    - ' -e '
+    - ' -ec '
+    - EncodedCommand
+    - FromBase64String
+    - IEX
+    - DownloadString
+    - -w hidden
+    - windowstyle hidden
+    - ' -nop'
+  condition: selection and sel_opts
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

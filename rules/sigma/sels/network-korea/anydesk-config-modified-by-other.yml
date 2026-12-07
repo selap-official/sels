@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: AnyDesk 설정 파일이 다른 프로그램에 의해 수정됨
+id: 0a47f596-321b-56f1-afc6-51ed9d1fd28f
+status: experimental
+description: AnyDesk 의 system.conf·service.conf 를 AnyDesk 가 아닌 프로그램이 썼다. 무인 접속 비밀번호나
+  접속 허용 목록을 몰래 심어 두는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.command_and_control
+- attack.t1219
+- attack.persistence
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel:
+    TargetFilename|endswith:
+    - \AnyDesk\system.conf
+    - \AnyDesk\service.conf
+  filter_self:
+    Image|endswith: \AnyDesk.exe
+  condition: sel and not filter_self
+falsepositives:
+- IT 담당자의 설정 배포 스크립트
+level: high
+license: SelS 자체 작성 규칙

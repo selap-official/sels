@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스크립트 HTTP 클라이언트로 관리자 경로 접근
+id: 73cd4aba-676b-59a9-ba6b-f0b09a7ec05d
+status: experimental
+description: python-requests, Go-http-client 같은 프로그램용 클라이언트가 /admin, /manager 같은 관리
+  경로를 두드리는 요청. 사람이 아닌 자동화 도구의 탐색이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.003
+logsource:
+  category: webserver
+detection:
+  sel_ua:
+    c-useragent|re: (?i)^(python-requests|python-urllib|python-httpx|aiohttp|go-http-client|curl/|wget/|libwww-perl|lwp::simple|mechanize|httpie|scrapy|-$)
+  sel_p:
+    cs-uri-stem|re: (?i)^/(admin|administrator|manager|manager/html|wp-admin|phpmyadmin|console|jenkins|cpanel|webadmin)/?$|^/(admin\.php|setup\.php|install\.php|wp-admin/install\.php|wp-admin/setup-config\.php)$
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

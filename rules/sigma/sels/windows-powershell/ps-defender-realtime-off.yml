@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 로 Defender 실시간 감시 끄기
+id: 32639552-7392-5499-b3ba-b5a49f660b5e
+status: experimental
+description: Set-MpPreference -DisableRealtimeMonitoring 으로 백신의 실시간 감시를 끄는 행위. 랜섬웨어
+  등 악성코드 실행 직전에 자주 보인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_cmd:
+    ScriptBlockText|contains: Set-MpPreference
+  sel_opt:
+    ScriptBlockText|re: (?i)-disablerealtimemonitoring(\s+\$?(true|1)\b|:\s*\$?true|\s*$|\s*;|\s+-)
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

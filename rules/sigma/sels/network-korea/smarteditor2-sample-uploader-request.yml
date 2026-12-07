@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스마트에디터2 예제 업로드 파일(sample 업로더)에 요청이 들어옴
+id: 45ae0667-788e-53c6-809c-d29b27530c29
+status: experimental
+description: 스마트에디터2 배포본에 들어 있던 예제 사진 업로드 처리 파일(sample/photo_uploader/file_uploader)을
+  호출했다. 이 예제 파일이 남아 있으면 확장자 검사 없이 웹셸을 올릴 수 있어 국내 사이트 해킹에 자주 악용됐다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.initial_access
+- attack.t1190
+- attack.persistence
+- attack.t1505.003
+logsource:
+  category: webserver
+detection:
+  sel_ed:
+    cs-uri-stem|contains:
+    - smarteditor
+    - SmartEditor
+    - se2/
+  sel_up:
+    cs-uri-stem|contains:
+    - /sample/photo_uploader/file_uploader
+    - /sample/photo_uploader/attach_photo
+  condition: all of sel_*
+falsepositives:
+- 예제 파일을 그대로 업로드 기능으로 쓰는 사이트 (교체 권장)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스프링 Actuator 위험 기능(shutdown, gateway, loggers 변경) 호출
+id: 3ae453b2-b54f-5b61-8873-f1cd354e1a0c
+status: experimental
+description: /actuator/shutdown, /actuator/gateway/routes, /actuator/restart 는 서버를
+  멈추거나 경로를 바꿀 수 있는 기능이다. 외부 호출은 공격 시도로 본다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)(^|/)actuator/(shutdown|restart|pause|refresh|gateway/(routes|refresh)|loggers/[\w.]+|env/reset|serviceregistry)$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

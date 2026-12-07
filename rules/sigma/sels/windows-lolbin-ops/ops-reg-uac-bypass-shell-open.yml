@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: reg 명령으로 UAC 우회용 실행 연결(ms-settings·mscfile) 등록
+id: 958d55fb-1b2e-5afc-a0ce-6909986cfe40
+status: experimental
+description: HKCU 의 ms-settings 또는 mscfile 실행 연결(shell\open\command)을 바꿨다. fodhelper·eventvwr
+  같은 자동 상승 프로그램을 이용해 확인 창 없이 관리자 권한을 얻는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.privilege_escalation
+- attack.t1548.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \reg.exe
+  - OriginalFileName:
+    - reg.exe
+  sel_op:
+    CommandLine|contains: ' add '
+  sel_k:
+    CommandLine|contains:
+    - \classes\ms-settings\shell\open\command
+    - \classes\mscfile\shell\open\command
+    - \classes\exefile\shell\open\command
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 줄바꿈(%0a)을 명령 구분자로 쓴 명령 주입
+id: 68872203-9169-57d1-a9fb-3b938fd48d11
+status: experimental
+description: '%0a(줄바꿈)를 명령 구분 기호처럼 써서, 줄 단위로 명령을 실행하는 서버에서 새 명령을 끼워 넣으려는 시도.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri-raw|re: (?i)(%0a|%0d)\s*(id|whoami|uname|cat|ls|wget|curl|sleep|ping|nc|bash|sh)(\b|%20|\+)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

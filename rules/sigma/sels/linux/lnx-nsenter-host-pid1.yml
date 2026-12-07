@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: nsenter 로 호스트(PID 1) 네임스페이스 진입
+id: ce871730-0b39-51c4-913b-87d5330e237d
+status: experimental
+description: nsenter -t 1 에 -m(마운트) 등을 함께 써서 호스트 init 프로세스의 공간으로 들어갔다. 특권 컨테이너에서 호스트
+  셸을 얻는 대표적인 탈출 방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1611
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /nsenter
+    CommandLine|re: (?:-t\s*1|--target[= ]1)(?:\s|$)
+  sel_m:
+    CommandLine|contains:
+    - ' -m'
+    - --mount
+    - ' -a'
+    - --all
+  condition: sel and sel_m
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 환경설정 파일(.env) 요청
+id: e99f58db-1288-5d03-999c-a918931c4daf
+status: experimental
+description: .env 에는 DB 비밀번호, API 키, 메일 계정 같은 비밀값이 들어 있다. 웹에서 이를 요청하는 것은 비밀값을 노린 자동
+  탐색이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.credential_access
+- attack.t1552.001
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)/\.env(\.(local|prod|production|dev|development|staging|test|bak|backup|old|save|example|sample|dist))?$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

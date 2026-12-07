@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인코딩된 PowerShell 명령 안에 다운로드 코드 포함
+id: f5a64a3c-30e9-5719-93d1-44adc28c9a68
+status: experimental
+description: -EncodedCommand 의 Base64 를 풀면 WebClient·DownloadString 같은 다운로드 코드가 들어
+  있는 경우. 내용을 숨긴 채 인터넷에서 악성 코드를 받는 행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1027
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel_b64:
+    CommandLine|wide|base64offset|contains:
+    - DownloadString
+    - DownloadFile
+    - DownloadData
+    - Net.WebClient
+    - Invoke-WebRequest
+    - Start-BitsTransfer
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: IP 주소에서 받은 스크립트를 셸로 바로 실행
+id: 95df9b39-f798-5370-b933-b7ed45b499c4
+status: experimental
+description: 도메인 없이 IP 주소로 접속해 받은 내용을 곧장 sh/bash 로 실행했다. 정상 설치 스크립트는 거의 도메인을 쓰므로 봇넷·채굴기
+  감염 단계일 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.004
+- attack.t1105
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel_dl:
+    CommandLine|contains:
+    - 'curl '
+    - 'wget '
+    - 'fetch '
+  sel_sh:
+    CommandLine|contains:
+    - '|sh'
+    - '| sh'
+    - '|bash'
+    - '| bash'
+    - '|/bin/sh'
+    - '| /bin/sh'
+    - '|/bin/bash'
+    - '| /bin/bash'
+    - '| sudo sh'
+    - '| sudo bash'
+    - '|dash'
+    - '| dash'
+  sel_ip:
+    CommandLine|re: https?://\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

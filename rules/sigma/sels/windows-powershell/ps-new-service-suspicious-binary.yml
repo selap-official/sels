@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자 폴더 프로그램이나 셸 명령을 서비스로 등록
+id: 9942718b-8c15-55ee-a15c-010c67f5b34a
+status: experimental
+description: New-Service 의 실행 경로가 AppData·Temp·공용 폴더이거나 cmd/powershell 명령인 경우. 관리자
+  권한으로 계속 실행되는 악성 서비스를 만드는 행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.persistence
+- attack.t1543.003
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_cmd:
+    ScriptBlockText|contains: New-Service
+  sel_bin:
+    ScriptBlockText|re: (?i)-binarypathname\s+['"]?[^\r\n]*(\\appdata\\|\\temp\\|\\users\\public\\|\\programdata\\[^\\]+\.exe|cmd(\.exe)?\s+/c|powershell|pwsh|rundll32|mshta)
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Tor(익명 네트워크) 관련 주소 조회
+id: 8b561c90-786a-5c63-972b-c4e3919a9e80
+status: experimental
+description: Tor 익명 네트워크 주소(.onion)나 Tor 프로젝트 도메인을 조회했다. 랜섬웨어 협상 사이트 접속이나 추적을 피한 통신에
+  쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1090.003
+logsource:
+  product: windows
+  service: dns-client
+detection:
+  selection:
+    EventID: 3008
+  sel_name:
+  - QueryName|endswith:
+    - .onion
+    - .torproject.org
+  - QueryName: torproject.org
+  condition: selection and sel_name
+falsepositives:
+- 사용자의 Tor 브라우저 설치
+level: medium
+license: SelS 자체 작성 규칙

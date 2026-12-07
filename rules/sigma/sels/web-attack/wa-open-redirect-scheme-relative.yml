@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: //, /\ 등 우회 표기를 이용한 오픈 리다이렉트
+id: 06d4bf1b-82a6-5a1c-b914-35cab5ea67b2
+status: experimental
+description: next=//공격자사이트 나 /\공격자사이트 처럼 사이트 내부 주소로 보이게 꾸며 로그인 후 피싱 사이트로 보내려는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.t1566.002
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-query|re: (?i)(^|&)(redirect|redirect_?ur[il]|return|return_?url|returnto|return_to|next|continue|goto|dest|destination|redir|forward|target|r|u|url|back|callback|success_?url|login_?url)=\s*(//|/\\|\\\\|/%09/|/\t/|\\/|https?:/\\|https?:\\\\|https?:/[^/])[^/&]
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

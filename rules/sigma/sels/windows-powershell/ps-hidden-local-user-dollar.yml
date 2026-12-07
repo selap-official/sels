@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 이름 끝에 $ 를 붙인 숨은 로컬 계정 생성
+id: 3df9526b-7719-5234-98ad-b2e042cea164
+status: experimental
+description: 컴퓨터 계정처럼 보이도록 이름 끝에 $ 를 붙여 로컬 사용자를 만드는 행위. 계정 목록에서 눈에 띄지 않게 백도어 계정을 숨기는
+  수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.persistence
+- attack.t1136.001
+- attack.t1564.002
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)new-localuser\s[^\r\n]*-name\s+['"]?[\w.-]+\$['"]?(\s|$)|net(\.exe)?\s+user\s+[\w.-]+\$\s[^\r\n]*/add
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

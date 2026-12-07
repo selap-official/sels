@@ -1,0 +1,46 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 브라우저가 아닌 프로그램이 텍스트 공유(paste) 사이트 주소 조회
+id: 4ccb92e9-cb1e-51e3-947e-e49c6d669232
+status: experimental
+description: pastebin 같은 텍스트 공유 사이트는 악성코드가 다음 단계 코드나 명령 서버 주소를 받아 오는 곳으로 자주 쓰인다. 브라우저가
+  아닌 프로그램의 조회는 의심스럽다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1102.001
+- attack.t1105
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  sel:
+    QueryName|endswith:
+    - pastebin.com
+    - paste.ee
+    - hastebin.com
+    - ghostbin.com
+    - rentry.co
+    - rentry.org
+    - pastebin.pl
+    - paste.rs
+    - dpaste.com
+    - controlc.com
+    - privatebin.net
+    - justpaste.it
+  filter_browser:
+    Image|endswith:
+    - \chrome.exe
+    - \msedge.exe
+    - \firefox.exe
+    - \iexplore.exe
+    - \opera.exe
+    - \brave.exe
+    - \whale.exe
+    - \msedgewebview2.exe
+    - \vivaldi.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

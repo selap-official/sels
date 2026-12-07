@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 파일 무결성 검사(AIDE)에서 시스템 파일 변경 발견
+id: ccd054e6-a15f-5e9d-83e0-113934acae2d
+status: experimental
+description: AIDE 가 기준 시점 이후 바뀐 시스템 파일을 찾았다. 업데이트가 아니라면 프로그램 바꿔치기 등 침입 흔적일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1554
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: aide
+    message|contains: found differences between database and filesystem
+  condition: sel
+falsepositives:
+- 패키지 업데이트 직후 기준 DB 를 갱신하지 않은 경우
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 그누보드 세션 저장 폴더(/data/session)에 웹 요청이 들어옴
+id: 20d22bea-7a70-57a3-8972-e2646badfe39
+status: experimental
+description: 로그인 세션 파일이 저장되는 /data/session/ 에 직접 요청이 들어왔다. 세션 파일을 읽어 관리자 로그인을 가로채려는
+  시도이거나 폴더가 노출된 상태다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.credential_access
+- attack.t1539
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|contains: /data/session/
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음
+level: medium
+license: SelS 자체 작성 규칙

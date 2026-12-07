@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 구분 기호 뒤에 id/whoami 를 붙이는 OS 명령 주입 탐색
+id: 93c99471-6089-5f45-832d-3360397c98c3
+status: experimental
+description: 파라미터 끝에 ;id, |whoami, &&uname -a 를 붙여 서버가 운영체제 명령을 실행하는지 확인하는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (;|\|\|?|&&|`|\$\(|\n|\r)\s*(id|whoami|uname(\s+-[a-z]+)?|hostname|pwd|ifconfig|ipconfig(\s*/all)?|ver|systeminfo)\s*($|[;&|#`'\")]|\n)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 홈 폴더가 임시 폴더나 시스템 폴더인 계정 생성
+id: dc0aad70-fc0b-59aa-ad04-75c31803fed1
+status: experimental
+description: 새 계정의 홈 폴더를 /tmp, /dev/shm, /var/www 등 사람이 쓰지 않는 곳으로 정했다. 백도어 계정을 눈에
+  띄지 않게 숨기는 방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1136.001
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel:
+    program:
+    - useradd
+    - adduser
+    message|contains:
+    - home=/tmp
+    - home=/dev/shm
+    - home=/var/tmp
+    - home=/var/www
+    - home=/root,
+  sel_shell:
+    message|contains:
+    - shell=/bin/bash
+    - shell=/bin/sh
+    - shell=/bin/zsh
+    - shell=/usr/bin/bash
+    - shell=/usr/bin/zsh
+  condition: sel and sel_shell
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

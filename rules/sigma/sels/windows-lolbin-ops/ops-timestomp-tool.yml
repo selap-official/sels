@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 파일 시간 조작 도구(timestomp 등) 실행
+id: 18ec54c2-356f-5d58-8278-2325dfc7cc86
+status: experimental
+description: 파일의 생성·수정 시간을 위조하는 도구가 실행됐다. 악성 파일을 오래된 정상 파일처럼 보이게 해 조사를 방해한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070.006
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - \timestomp.exe
+    - \ntimestomp.exe
+    - \ntimestomp_v1.2_x64.exe
+    - \setmace.exe
+    - \nfiletime.exe
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

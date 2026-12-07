@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: winget 으로 로컬 매니페스트 파일 설치
+id: e71df75f-1b23-5f93-b668-f1d7729c32ef
+status: experimental
+description: winget 을 공식 저장소가 아닌 로컬 매니페스트 파일(--manifest)로 실행한다. 이 경우 검증되지 않은 주소의 설치
+  파일을 받아 실행할 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+- attack.execution
+- attack.t1072
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith: \winget.exe
+  sel_cmd:
+    CommandLine|contains:
+    - --manifest
+    - ' -m '
+  sel_install:
+    CommandLine|contains: install
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

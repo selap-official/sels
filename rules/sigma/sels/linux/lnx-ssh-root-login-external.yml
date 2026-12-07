@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 외부 인터넷 주소에서 root 계정으로 SSH 로그인 성공
+id: 456efe0c-ccfe-547a-b858-2af9750517d1
+status: experimental
+description: 사내 대역이 아닌 주소에서 관리자(root) 계정으로 SSH 접속에 성공했다. 비밀번호가 유출됐거나 무차별 대입에 뚫렸을 수
+  있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1078.003
+- attack.t1021.004
+logsource:
+  product: linux
+  service: sshd
+detection:
+  sel:
+    program: sshd
+    action: ssh_success
+    user: root
+  filter_private:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - ::1/128
+    - fc00::/7
+    - fe80::/10
+  condition: sel and not filter_private
+falsepositives:
+- 외부에서 root 로 직접 관리하는 환경(권장하지 않음)
+level: high
+license: SelS 자체 작성 규칙

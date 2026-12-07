@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: AD 관계 수집 도구(BloodHound 수집기) 실행
+id: a7bf18db-cb50-542b-a734-922a3138d8f5
+status: experimental
+description: Invoke-BloodHound 나 SharpHound 수집기로 도메인 사용자·그룹·권한 관계를 통째로 모으는 행위. 도메인
+  장악 경로를 찾는 공격 준비다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.discovery
+- attack.t1087.002
+- attack.t1482
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_name:
+    ScriptBlockText|contains:
+    - Invoke-BloodHound
+    - SharpHound
+  sel_opt:
+    ScriptBlockText|re: (?i)-collectionmethods?\s+(all|dconly|session|loggedon|acl)
+  condition: 1 of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: msdt 진단 도구 원격 코드 실행 형태 (PCWDiagnostic)
+id: 517e1020-da57-52e9-abcd-389da06fc899
+status: experimental
+description: 문제 해결 도구 msdt 가 PCWDiagnostic 과 IT_BrowseForFile 같은 인자로 실행된다. 문서를 여는
+  것만으로 코드가 실행되는 Follina(CVE-2022-30190) 공격 형태다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218
+- attack.execution
+- attack.t1203
+- cve.2022-30190
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \msdt.exe
+  - OriginalFileName: msdt.exe
+  sel_id:
+    CommandLine|contains: PCWDiagnostic
+  sel_args:
+    CommandLine|contains:
+    - IT_BrowseForFile
+    - IT_RebrowseForFile
+    - $(
+    - /../
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

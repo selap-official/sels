@@ -1,0 +1,821 @@
+# 방화벽 로그 (UFW/iptables 커널 로그, Windows pfirewall.log) 기반 규칙
+# 필드: src_ip, dst_ip, dst_port, action(BLOCK|LOG|ALLOW), protocol, message
+# "인터넷 → 내부 관리 서비스 접속 허용" 은 차단되지 않은(action 이 BLOCK 이 아닌) 기록만 본다.
+# 인터넷에서 오는 차단된 스캔은 매일 수천 건이라 경보로 만들지 않는다.
+area: network-korea
+x_private: &priv ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.0/8', '169.254.0.0/16', '100.64.0.0/10', 'fc00::/7', 'fe80::/10', '::1/128']
+defaults:
+  logsource: {category: firewall}
+rules:
+  # ------------------------------------------------------------------ 인터넷 → 내부 관리 서비스 (허용됨)
+  - key: fw-inbound-rdp-from-internet
+    title: 인터넷에서 원격 데스크톱(RDP 3389) 접속이 허용됨
+    description: 외부 인터넷 주소가 원격 데스크톱 포트로 접속했고 방화벽이 막지 않았다. RDP 를 인터넷에 열어 두면 비밀번호 대입과 랜섬웨어 침투의 가장 흔한 입구가 된다.
+    level: high
+    tags: [attack.initial_access, attack.t1133, attack.lateral_movement, attack.t1021.001]
+    falsepositives: [VPN 없이 일부러 외부 RDP 를 열어 둔 경우 (위험하므로 VPN 전환 권장)]
+    detection:
+      sel: {dst_port: 3389}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 203.0.113.7 192.168.0.10 50000 3389 52 S 0 0 8192 - - - RECEIVE'
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [100.1] [UFW ALLOW] IN=eth0 OUT= SRC=198.51.100.20 DST=192.168.0.10 LEN=52 PROTO=TCP SPT=50000 DPT=3389 SYN'
+      nomatch:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.25 192.168.0.10 50000 3389 52 S 0 0 8192 - - - RECEIVE'
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [100.1] [UFW BLOCK] IN=eth0 OUT= SRC=198.51.100.20 DST=192.168.0.10 LEN=52 PROTO=TCP SPT=50000 DPT=3389 SYN'
+
+  - key: fw-inbound-smb-from-internet
+    title: 인터넷에서 파일 공유(SMB 445) 접속이 허용됨
+    description: 외부 주소가 Windows 파일 공유 포트(445)에 접속했고 막히지 않았다. 워너크라이 같은 웜과 랜섬웨어가 이 포트로 퍼지므로 인터넷에 절대 열면 안 된다.
+    level: high
+    tags: [attack.initial_access, attack.t1190, attack.lateral_movement, attack.t1021.002]
+    falsepositives: [방화벽 정책 오류로 445 가 열린 경우 (그 자체가 조치 대상)]
+    detection:
+      sel: {dst_port: 445}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 203.0.113.9 192.168.0.5 51000 445 52 S 0 0 8192 - - - RECEIVE'
+      nomatch:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.30 192.168.0.5 51000 445 52 S 0 0 8192 - - - RECEIVE'
+        - fw: '2026-12-04 10:00:00 DROP TCP 203.0.113.9 192.168.0.5 51000 445 52 S 0 0 8192 - - - RECEIVE'
+
+  - key: fw-inbound-winrm-from-internet
+    title: 인터넷에서 Windows 원격 관리(WinRM 5985/5986) 접속이 허용됨
+    description: 외부 주소가 PowerShell 원격 관리 포트에 접속했다. 계정만 알면 원격으로 명령을 실행할 수 있는 통로라 외부 노출 시 위험하다.
+    level: high
+    tags: [attack.lateral_movement, attack.t1021.006, attack.initial_access, attack.t1133]
+    falsepositives: [클라우드 서버를 외부에서 WinRM 으로 관리하는 경우]
+    detection:
+      sel: {dst_port: [5985, 5986]}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 198.51.100.44 192.168.0.11 52000 5985 52 S 0 0 8192 - - - RECEIVE'
+      nomatch:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 10.1.2.3 192.168.0.11 52000 5985 52 S 0 0 8192 - - - RECEIVE'
+
+  - key: fw-inbound-ssh-windows-from-internet
+    title: 인터넷에서 Windows PC 의 SSH(22) 포트 접속이 허용됨
+    description: Windows 방화벽 로그에서 외부 주소의 SSH 접속이 허용됐다. Windows 에 OpenSSH 서버를 켜 둔 경우가 드물고, 공격자가 몰래 설치한 원격 접속 통로일 수 있다.
+    level: medium
+    tags: [attack.persistence, attack.t1133, attack.lateral_movement, attack.t1021.004]
+    falsepositives: [관리 목적으로 Windows OpenSSH 서버를 인터넷에 연 경우]
+    detection:
+      sel: {dst_port: 22}
+      win_log: {message|startswith: 'ALLOW '}
+      src_internal: {src_ip|cidr: *priv}
+      condition: sel and win_log and not src_internal
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 203.0.113.50 192.168.0.12 53000 22 52 S 0 0 8192 - - - RECEIVE'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 web01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=203.0.113.50 DST=192.168.0.12 PROTO=TCP SPT=53000 DPT=22'
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.40 192.168.0.12 53000 22 52 S 0 0 8192 - - - RECEIVE'
+
+  - key: fw-inbound-telnet-from-internet
+    title: 인터넷에서 텔넷(23) 접속이 허용됨
+    description: 암호화되지 않는 텔넷 포트로 외부 접속이 허용됐다. 공유기·CCTV·IoT 기기를 노리는 봇넷(미라이 등)이 기본 비밀번호로 들어오는 대표 경로다.
+    level: high
+    tags: [attack.initial_access, attack.t1133, attack.t1078.001]
+    falsepositives: [오래된 장비 관리를 위해 텔넷을 연 경우]
+    detection:
+      sel: {dst_port: 23}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=203.0.113.61 DST=192.168.0.200 PROTO=TCP SPT=40000 DPT=23'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW BLOCK] IN=eth0 OUT= SRC=203.0.113.61 DST=192.168.0.200 PROTO=TCP SPT=40000 DPT=23'
+
+  - key: fw-inbound-vnc-from-internet
+    title: 인터넷에서 VNC 원격 화면(5900~5902) 접속이 허용됨
+    description: 외부 주소가 VNC 원격 화면 포트에 접속했다. VNC 는 비밀번호가 약하거나 없는 경우가 많아 화면 탈취와 원격 조작에 악용된다.
+    level: high
+    tags: [attack.initial_access, attack.t1133, attack.lateral_movement, attack.t1021.005]
+    falsepositives: [외부 원격지원용으로 VNC 를 열어 둔 경우]
+    detection:
+      sel: {dst_port: [5900, 5901, 5902]}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 198.51.100.8 192.168.0.15 50100 5900 52 S 0 0 8192 - - - RECEIVE'
+      nomatch:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 198.51.100.8 192.168.0.15 50100 5800 52 S 0 0 8192 - - - RECEIVE'
+
+  - key: fw-inbound-mssql-from-internet
+    title: 인터넷에서 MS-SQL(1433) 접속이 허용됨
+    description: 외부 주소가 MS-SQL 데이터베이스 포트에 직접 접속했다. sa 계정 비밀번호 대입 후 xp_cmdshell 로 서버를 장악하는 공격이 흔하다.
+    level: high
+    tags: [attack.initial_access, attack.t1190, attack.credential_access, attack.t1110]
+    falsepositives: [외부 지점·POS 가 DB 에 직접 붙도록 구성한 경우]
+    detection:
+      sel: {dst_port: [1433, 1434]}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 203.0.113.70 192.168.0.20 50200 1433 52 S 0 0 8192 - - - RECEIVE'
+      nomatch:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.21 192.168.0.20 50200 1433 52 S 0 0 8192 - - - RECEIVE'
+
+  - key: fw-inbound-mysql-from-internet
+    title: 인터넷에서 MySQL/MariaDB(3306) 접속이 허용됨
+    description: 외부 주소가 MySQL 포트에 직접 접속했다. 쇼핑몰·게시판 DB 를 인터넷에 열어 두면 비밀번호 대입과 개인정보 유출로 이어진다.
+    level: medium
+    tags: [attack.initial_access, attack.t1190, attack.credential_access, attack.t1110]
+    falsepositives: [외주 개발사가 원격으로 DB 에 접속하도록 열어 둔 경우]
+    detection:
+      sel: {dst_port: 3306}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 db01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=203.0.113.71 DST=10.0.0.5 PROTO=TCP SPT=50300 DPT=3306'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 db01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=10.0.0.4 DST=10.0.0.5 PROTO=TCP SPT=50300 DPT=3306'
+
+  - key: fw-inbound-postgres-from-internet
+    title: 인터넷에서 PostgreSQL(5432) 접속이 허용됨
+    description: 외부 주소가 PostgreSQL 포트에 접속했다. 약한 비밀번호의 DB 를 노려 COPY ... PROGRAM 으로 명령을 실행하는 채굴 봇이 많다.
+    level: medium
+    tags: [attack.initial_access, attack.t1190, attack.credential_access, attack.t1110]
+    falsepositives: [외부 분석 도구가 DB 에 직접 접속하는 경우]
+    detection:
+      sel: {dst_port: 5432}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 db01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=198.51.100.72 DST=10.0.0.6 PROTO=TCP SPT=50400 DPT=5432'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 db01 kernel: [UFW BLOCK] IN=eth0 OUT= SRC=198.51.100.72 DST=10.0.0.6 PROTO=TCP SPT=50400 DPT=5432'
+
+  - key: fw-inbound-redis-from-internet
+    title: 인터넷에서 Redis(6379) 접속이 허용됨
+    description: 외부 주소가 Redis 포트에 접속했다. Redis 는 기본 설정에 인증이 없어 외부 노출 시 SSH 키 심기·크론 등록으로 서버가 바로 장악된다.
+    level: high
+    tags: [attack.initial_access, attack.t1190]
+    falsepositives: [인증과 접근 제한을 건 상태에서 의도적으로 공개한 경우]
+    detection:
+      sel: {dst_port: 6379}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 app01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=203.0.113.73 DST=10.0.0.7 PROTO=TCP SPT=50500 DPT=6379'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 app01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=172.16.5.9 DST=10.0.0.7 PROTO=TCP SPT=50500 DPT=6379'
+
+  - key: fw-inbound-elasticsearch-from-internet
+    title: 인터넷에서 Elasticsearch(9200/9300) 접속이 허용됨
+    description: 외부 주소가 Elasticsearch 포트에 접속했다. 인증 없이 열린 검색 서버는 고객 데이터 대량 유출 사고의 단골 원인이다.
+    level: high
+    tags: [attack.collection, attack.t1213, attack.initial_access, attack.t1190]
+    falsepositives: [인증을 적용하고 외부 서비스에 공개한 검색 서버]
+    detection:
+      sel: {dst_port: [9200, 9300]}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 es01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=198.51.100.74 DST=10.0.0.8 PROTO=TCP SPT=50600 DPT=9200'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 es01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=10.0.0.9 DST=10.0.0.8 PROTO=TCP SPT=50600 DPT=9200'
+
+  - key: fw-inbound-mongodb-from-internet
+    title: 인터넷에서 MongoDB(27017) 접속이 허용됨
+    description: 외부 주소가 MongoDB 포트에 접속했다. 인증 없이 열린 MongoDB 는 데이터를 지우고 몸값을 요구하는 공격에 자주 당한다.
+    level: high
+    tags: [attack.initial_access, attack.t1190, attack.impact, attack.t1485]
+    falsepositives: [인증을 건 상태로 외부 앱 서버가 직접 접속하는 구성]
+    detection:
+      sel: {dst_port: [27017, 27018]}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 db02 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=203.0.113.75 DST=10.0.0.10 PROTO=TCP SPT=50700 DPT=27017'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 db02 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=10.0.0.11 DST=10.0.0.10 PROTO=TCP SPT=50700 DPT=27017'
+
+  - key: fw-inbound-docker-api-from-internet
+    title: 인터넷에서 Docker 원격 API(2375/2376) 접속이 허용됨
+    description: 외부 주소가 Docker 데몬 API 포트에 접속했다. 특히 2375 는 인증이 없어, 공격자가 컨테이너를 띄워 호스트를 장악하고 채굴기를 돌린다.
+    level: high
+    tags: [attack.execution, attack.t1610, attack.initial_access, attack.t1190]
+    falsepositives: [TLS 인증을 적용한 원격 Docker 관리]
+    detection:
+      sel: {dst_port: [2375, 2376]}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 dock01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=198.51.100.76 DST=10.0.0.12 PROTO=TCP SPT=50800 DPT=2375'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 dock01 kernel: [UFW BLOCK] IN=eth0 OUT= SRC=198.51.100.76 DST=10.0.0.12 PROTO=TCP SPT=50800 DPT=2375'
+
+  - key: fw-inbound-kubelet-from-internet
+    title: 인터넷에서 쿠버네티스 kubelet(10250) 접속이 허용됨
+    description: 외부 주소가 노드의 kubelet API 포트에 접속했다. 익명 접근이 켜져 있으면 컨테이너 안에서 바로 명령을 실행할 수 있다.
+    level: high
+    tags: [attack.execution, attack.t1609, attack.initial_access, attack.t1190]
+    falsepositives: [외부 관리형 컨트롤 플레인이 노드에 접속하는 구성 (출발지 주소 확인)]
+    detection:
+      sel: {dst_port: [10250, 10255]}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 node1 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=203.0.113.77 DST=10.0.1.20 PROTO=TCP SPT=50900 DPT=10250'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 node1 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=10.0.1.5 DST=10.0.1.20 PROTO=TCP SPT=50900 DPT=10250'
+
+  - key: fw-inbound-k8s-apiserver-from-internet
+    title: 인터넷에서 쿠버네티스 API 서버(6443) 접속이 허용됨
+    description: 외부 주소가 쿠버네티스 API 서버에 접속했다. 클러스터 전체를 다룰 수 있는 관리 창구이므로 사내망·VPN 으로만 열어야 한다.
+    level: medium
+    tags: [attack.initial_access, attack.t1133]
+    falsepositives: [CI/CD 서비스나 관리자 자택에서 직접 접속하는 구성]
+    detection:
+      sel: {dst_port: 6443}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 cp1 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=198.51.100.78 DST=10.0.1.10 PROTO=TCP SPT=51000 DPT=6443'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 cp1 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=10.0.1.21 DST=10.0.1.10 PROTO=TCP SPT=51000 DPT=6443'
+
+  - key: fw-inbound-memcached-from-internet
+    title: 인터넷에서 memcached(11211) 접속이 허용됨
+    description: 외부 주소가 memcached 포트에 접속했다. 캐시 내용 유출과 함께, 열린 memcached 는 대규모 디도스 증폭 공격의 반사기로 악용된다.
+    level: high
+    tags: [attack.impact, attack.t1498.002, attack.collection, attack.t1213]
+    falsepositives: [알려진 오탐 없음 (memcached 는 외부에 열 이유가 거의 없음)]
+    detection:
+      sel: {dst_port: 11211}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 app02 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=203.0.113.79 DST=10.0.0.13 PROTO=UDP SPT=51100 DPT=11211'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 app02 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=10.0.0.14 DST=10.0.0.13 PROTO=UDP SPT=51100 DPT=11211'
+
+  - key: fw-inbound-netbios-from-internet
+    title: 인터넷에서 NetBIOS(137~139) 접속이 허용됨
+    description: 외부 주소가 NetBIOS 이름·세션 서비스 포트에 접속했다. 컴퓨터 이름·공유 목록 노출과 구형 파일 공유 공격으로 이어질 수 있다.
+    level: medium
+    tags: [attack.discovery, attack.t1135, attack.lateral_movement, attack.t1021.002]
+    falsepositives: [방화벽 정책 오류]
+    detection:
+      sel:
+        dst_port|gte: 137
+      sel2:
+        dst_port|lte: 139
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and sel2 and not src_internal and not blocked
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 ALLOW UDP 198.51.100.80 192.168.0.16 137 137 78 - - - - - - - RECEIVE'
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 198.51.100.80 192.168.0.16 51200 139 52 S 0 0 8192 - - - RECEIVE'
+      nomatch:
+        - fw: '2026-12-04 10:00:00 ALLOW UDP 192.168.0.17 192.168.0.16 137 137 78 - - - - - - - RECEIVE'
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 198.51.100.80 192.168.0.16 51200 443 52 S 0 0 8192 - - - RECEIVE'
+
+  - key: fw-inbound-ldap-from-internet
+    title: 인터넷에서 도메인 컨트롤러 LDAP(389/636/3268) 접속이 허용됨
+    description: 외부 주소가 LDAP 디렉터리 포트에 접속했다. 사내 계정 목록 수집, 비밀번호 대입, CLDAP 디도스 증폭에 악용될 수 있다.
+    level: high
+    tags: [attack.discovery, attack.t1087.002, attack.credential_access, attack.t1110]
+    falsepositives: [외부 클라우드 서비스와 LDAP 연동을 직접 연 경우]
+    detection:
+      sel: {dst_port: [389, 636, 3268, 3269]}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 203.0.113.81 192.168.0.2 51300 389 52 S 0 0 8192 - - - RECEIVE'
+      nomatch:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.50 192.168.0.2 51300 389 52 S 0 0 8192 - - - RECEIVE'
+
+  - key: fw-inbound-msrpc-from-internet
+    title: 인터넷에서 Windows RPC(135) 접속이 허용됨
+    description: 외부 주소가 RPC 엔드포인트 매퍼에 접속했다. 원격 서비스·작업 등록과 정보 수집의 출발점이라 인터넷에 열면 안 된다.
+    level: high
+    tags: [attack.lateral_movement, attack.t1021.003, attack.discovery, attack.t1046]
+    falsepositives: [방화벽 정책 오류]
+    detection:
+      sel: {dst_port: 135}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 198.51.100.82 192.168.0.3 51400 135 52 S 0 0 8192 - - - RECEIVE'
+      nomatch:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.51 192.168.0.3 51400 135 52 S 0 0 8192 - - - RECEIVE'
+
+  - key: fw-inbound-printer-from-internet
+    title: 인터넷에서 프린터·복합기 인쇄 포트(9100/515/631) 접속이 허용됨
+    description: 외부 주소가 프린터 인쇄 포트에 접속했다. 복합기 설정 변조, 저장된 스캔 문서 유출, 원치 않는 대량 인쇄에 악용될 수 있다.
+    level: medium
+    tags: [attack.initial_access, attack.t1190, attack.impact, attack.t1499]
+    falsepositives: [외부 지점에서 사내 프린터로 직접 인쇄하도록 설정한 경우]
+    detection:
+      sel: {dst_port: [9100, 515, 631]}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=203.0.113.83 DST=192.168.0.240 PROTO=TCP SPT=51500 DPT=9100'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW ALLOW] IN=eth1 OUT= SRC=192.168.0.60 DST=192.168.0.240 PROTO=TCP SPT=51500 DPT=9100'
+
+  - key: fw-inbound-ipmi-from-internet
+    title: 인터넷에서 서버 원격관리(IPMI 623) 접속이 허용됨
+    description: 외부 주소가 서버 보드 관리 포트(IPMI/BMC)에 접속했다. 전원 제어와 콘솔 접근이 가능한 데다 비밀번호 해시가 새는 약점이 알려져 있다.
+    level: high
+    tags: [attack.initial_access, attack.t1133, attack.credential_access, attack.t1110]
+    falsepositives: [IDC 서버를 외부에서 직접 관리하는 경우]
+    detection:
+      sel: {dst_port: 623}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=198.51.100.84 DST=10.0.9.10 PROTO=UDP SPT=51600 DPT=623'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW ALLOW] IN=eth1 OUT= SRC=10.0.9.2 DST=10.0.9.10 PROTO=UDP SPT=51600 DPT=623'
+
+  - key: fw-inbound-snmp-from-internet
+    title: 인터넷에서 SNMP(161) 조회가 허용됨
+    description: 외부 주소가 장비 관리용 SNMP 포트에 접근했다. 기본 커뮤니티 문자열(public)로 장비 구성 정보가 새고 증폭 공격에도 쓰인다.
+    level: medium
+    tags: [attack.discovery, attack.t1602.001]
+    falsepositives: [외부 관제 업체가 SNMP 로 장비를 감시하는 경우]
+    detection:
+      sel: {dst_port: 161}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=203.0.113.85 DST=192.168.0.1 PROTO=UDP SPT=51700 DPT=161'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW ALLOW] IN=eth1 OUT= SRC=192.168.0.70 DST=192.168.0.1 PROTO=UDP SPT=51700 DPT=161'
+
+  - key: fw-inbound-oracle-from-internet
+    title: 인터넷에서 Oracle DB 리스너(1521) 접속이 허용됨
+    description: 외부 주소가 Oracle 데이터베이스 리스너에 접속했다. ERP·업무 DB 를 인터넷에 노출하면 계정 대입과 데이터 유출 위험이 크다.
+    level: medium
+    tags: [attack.initial_access, attack.t1190, attack.credential_access, attack.t1110]
+    falsepositives: [외부 지점 업무 프로그램이 DB 에 직접 접속하는 구성]
+    detection:
+      sel: {dst_port: 1521}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=198.51.100.86 DST=10.0.0.30 PROTO=TCP SPT=51800 DPT=1521'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW ALLOW] IN=eth1 OUT= SRC=10.0.0.31 DST=10.0.0.30 PROTO=TCP SPT=51800 DPT=1521'
+
+  - key: fw-inbound-nas-dsm-from-internet
+    title: 인터넷에서 NAS 관리 화면(5000/5001) 접속이 허용됨
+    description: 외부 주소가 NAS 관리 페이지 기본 포트(시놀로지 DSM 등)에 접속했다. 중소기업 NAS 를 노린 랜섬웨어가 이 관리 화면 취약점과 비밀번호 대입을 이용했다.
+    level: medium
+    tags: [attack.initial_access, attack.t1190, attack.t1133]
+    falsepositives: [외근 직원이 NAS 를 인터넷으로 직접 쓰도록 연 경우 (QuickConnect·VPN 권장)]
+    detection:
+      sel: {dst_port: [5000, 5001]}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=203.0.113.87 DST=192.168.0.250 PROTO=TCP SPT=51900 DPT=5001'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW ALLOW] IN=eth1 OUT= SRC=192.168.0.71 DST=192.168.0.250 PROTO=TCP SPT=51900 DPT=5001'
+
+  - key: fw-inbound-rtsp-cctv-from-internet
+    title: 인터넷에서 CCTV·녹화기 영상 포트(RTSP 554) 접속이 허용됨
+    description: 외부 주소가 영상 스트리밍(RTSP) 포트에 접속했다. 기본 비밀번호의 CCTV 영상이 그대로 노출되거나 녹화기가 봇넷에 감염될 수 있다.
+    level: medium
+    tags: [attack.collection, attack.t1125, attack.initial_access, attack.t1133]
+    falsepositives: [스마트폰 앱으로 매장 CCTV 를 보기 위해 포트를 연 경우 (비밀번호 변경 필수)]
+    detection:
+      sel: {dst_port: 554}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=198.51.100.88 DST=192.168.0.230 PROTO=TCP SPT=52000 DPT=554'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW BLOCK] IN=eth0 OUT= SRC=198.51.100.88 DST=192.168.0.230 PROTO=TCP SPT=52000 DPT=554'
+
+  - key: fw-inbound-rsync-nfs-from-internet
+    title: 인터넷에서 rsync(873)·NFS(2049) 파일 동기화 포트 접속이 허용됨
+    description: 외부 주소가 rsync 또는 NFS 포트에 접속했다. 인증 없는 공유 설정이면 백업·소스 파일 전체가 외부로 복사될 수 있다.
+    level: medium
+    tags: [attack.collection, attack.t1039, attack.exfiltration, attack.t1048]
+    falsepositives: [외부 백업 서버와 rsync 동기화를 직접 연 경우]
+    detection:
+      sel: {dst_port: [873, 2049]}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 nas1 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=203.0.113.89 DST=10.0.0.40 PROTO=TCP SPT=52100 DPT=873'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 nas1 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=10.0.0.41 DST=10.0.0.40 PROTO=TCP SPT=52100 DPT=873'
+
+  - key: fw-inbound-ftp-from-internet
+    title: 인터넷에서 FTP(21) 접속이 허용됨
+    description: 외부 주소가 FTP 서버에 접속했다. FTP 는 계정과 파일을 암호화 없이 보내므로 웹 서버 소스 탈취·웹셸 업로드 경로가 되기 쉽다. 정상 사용 여부를 확인하자.
+    level: low
+    tags: [attack.initial_access, attack.t1133, attack.credential_access, attack.t1110]
+    falsepositives: [거래처와 파일을 주고받는 FTP 서버 (SFTP 전환 권장)]
+    detection:
+      sel: {dst_port: 21}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 web01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=198.51.100.90 DST=10.0.0.50 PROTO=TCP SPT=52200 DPT=21'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 web01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=198.51.100.90 DST=10.0.0.50 PROTO=TCP SPT=52200 DPT=22'
+
+  - key: fw-inbound-kibana-couchdb-from-internet
+    title: 인터넷에서 Kibana(5601)·CouchDB(5984) 관리 화면 접속이 허용됨
+    description: 외부 주소가 로그 분석·문서 DB 관리 화면 포트에 접속했다. 인증 없이 열려 있으면 데이터 열람과 원격 코드 실행 취약점 악용이 가능하다.
+    level: medium
+    tags: [attack.initial_access, attack.t1190]
+    falsepositives: [인증 프록시 뒤에 둔 공개 대시보드]
+    detection:
+      sel: {dst_port: [5601, 5984]}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 log01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=203.0.113.91 DST=10.0.0.60 PROTO=TCP SPT=52300 DPT=5601'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 log01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=10.0.0.61 DST=10.0.0.60 PROTO=TCP SPT=52300 DPT=5601'
+
+  - key: fw-inbound-ssdp-from-internet
+    title: 인터넷에서 SSDP/UPnP(1900) 요청이 허용됨
+    description: 외부 주소의 UPnP 검색 요청이 내부로 들어왔다. 공유기 포트가 마음대로 열리거나 디도스 증폭에 이용될 수 있다.
+    level: medium
+    tags: [attack.impact, attack.t1498.002, attack.defense_evasion, attack.t1562.004]
+    falsepositives: [방화벽 정책 오류]
+    detection:
+      sel: {dst_port: 1900}
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=198.51.100.92 DST=192.168.0.1 PROTO=UDP SPT=52400 DPT=1900'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW ALLOW] IN=eth1 OUT= SRC=192.168.0.72 DST=239.255.255.250 PROTO=UDP SPT=52400 DPT=1900'
+
+  - key: fw-inbound-x11-from-internet
+    title: 인터넷에서 X11 원격 화면(6000~6005) 접속이 허용됨
+    description: 외부 주소가 리눅스 X 윈도 포트에 접속했다. 접근 제어가 없으면 화면 엿보기와 키 입력 가로채기가 가능하다.
+    level: medium
+    tags: [attack.collection, attack.t1056.001, attack.initial_access, attack.t1133]
+    falsepositives: [알려진 오탐 거의 없음]
+    detection:
+      sel:
+        dst_port|gte: 6000
+      sel2:
+        dst_port|lte: 6005
+      src_internal: {src_ip|cidr: *priv}
+      blocked: {action: BLOCK}
+      condition: sel and sel2 and not src_internal and not blocked
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 dev01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=203.0.113.93 DST=10.0.0.70 PROTO=TCP SPT=52500 DPT=6000'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 dev01 kernel: [UFW ALLOW] IN=eth0 OUT= SRC=203.0.113.93 DST=10.0.0.70 PROTO=TCP SPT=52500 DPT=6379'
+
+  # ------------------------------------------------------------------ 내부 → 인터넷 (나가는 연결)
+  - key: fw-outbound-smb-to-internet
+    title: 내부 PC 가 인터넷으로 파일 공유(SMB 445) 연결을 시도함
+    description: 사내 PC 가 외부 주소의 445 포트로 연결하려 했다. 악성 문서·바로가기가 공격자 서버로 Windows 로그인 해시를 보내게 하거나, 웜이 외부로 퍼질 때 나타난다.
+    level: medium
+    tags: [attack.credential_access, attack.t1187, attack.lateral_movement, attack.t1210]
+    falsepositives: [Azure Files 등 인터넷 SMB 저장소를 쓰는 경우]
+    detection:
+      sel: {dst_port: 445}
+      src_internal: {src_ip|cidr: *priv}
+      dst_internal: {dst_ip|cidr: *priv}
+      condition: sel and src_internal and not dst_internal
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 DROP TCP 192.168.0.33 203.0.113.100 53000 445 52 S 0 0 8192 - - - SEND'
+      nomatch:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.33 192.168.0.5 53000 445 52 S 0 0 8192 - - - SEND'
+
+  - key: fw-outbound-rdp-to-internet
+    title: 내부 PC 가 인터넷의 원격 데스크톱(RDP 3389)에 접속함
+    description: 사내 PC 가 외부 서버로 RDP 접속을 했다. 직원이 개인 서버에 접속하거나, 악성 RDP 설정 파일(.rdp) 피싱으로 공격자 서버에 연결된 경우일 수 있다.
+    level: low
+    tags: [attack.command_and_control, attack.t1021.001, attack.initial_access, attack.t1566.001]
+    falsepositives: [IT 담당자가 외부 클라우드 서버를 RDP 로 관리하는 경우]
+    detection:
+      sel: {dst_port: 3389}
+      src_internal: {src_ip|cidr: *priv}
+      dst_internal: {dst_ip|cidr: *priv}
+      condition: sel and src_internal and not dst_internal
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.34 198.51.100.101 53100 3389 52 S 0 0 8192 - - - SEND'
+      nomatch:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.34 192.168.0.10 53100 3389 52 S 0 0 8192 - - - SEND'
+
+  - key: fw-outbound-tor-ports
+    title: 내부 PC 가 토르(Tor) 네트워크 포트로 연결함
+    description: 사내 PC 가 외부의 토르 중계 포트(9001/9030 등)로 연결했다. 랜섬웨어·원격조종 악성코드가 추적을 피하려고 토르를 쓰며, 정상 업무에서는 거의 쓰지 않는다.
+    level: medium
+    tags: [attack.command_and_control, attack.t1090.003]
+    falsepositives: [같은 포트를 쓰는 다른 서비스 (목적지 확인 필요)]
+    detection:
+      sel: {dst_port: [9001, 9030, 9040, 9050, 9051, 9150]}
+      src_internal: {src_ip|cidr: *priv}
+      dst_internal: {dst_ip|cidr: *priv}
+      condition: sel and src_internal and not dst_internal
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.35 203.0.113.102 53200 9001 52 S 0 0 8192 - - - SEND'
+      nomatch:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.35 203.0.113.102 53200 443 52 S 0 0 8192 - - - SEND'
+
+  - key: fw-outbound-irc
+    title: 내부 장비가 인터넷 IRC 채팅 서버(6660~6669/6697)로 연결함
+    description: 사내 장비가 외부 IRC 포트로 연결했다. 오래된 봇넷과 리눅스 채굴 악성코드가 IRC 로 명령을 받는다.
+    level: medium
+    tags: [attack.command_and_control, attack.t1071, attack.t1571]
+    falsepositives: [개발자가 IRC 채팅을 쓰는 경우]
+    detection:
+      sel: {dst_port: [6660, 6661, 6662, 6663, 6664, 6665, 6666, 6667, 6668, 6669, 6697]}
+      src_internal: {src_ip|cidr: *priv}
+      dst_internal: {dst_ip|cidr: *priv}
+      condition: sel and src_internal and not dst_internal
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 web01 kernel: [UFW AUDIT] IN= OUT=eth0 SRC=10.0.0.50 DST=198.51.100.103 PROTO=TCP SPT=53300 DPT=6667'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 web01 kernel: [UFW AUDIT] IN= OUT=eth0 SRC=10.0.0.50 DST=198.51.100.103 PROTO=TCP SPT=53300 DPT=443'
+
+  - key: fw-outbound-mining-pool-ports
+    title: 내부 장비가 암호화폐 채굴 풀 포트로 연결함
+    description: 사내 장비가 채굴 풀이 흔히 쓰는 포트(3333, 14433, 14444, 45560, 45700)로 연결했다. 서버·PC 가 몰래 채굴에 쓰이고 있을 가능성이 있다.
+    level: medium
+    tags: [attack.impact, attack.t1496, attack.command_and_control, attack.t1571]
+    falsepositives: [같은 포트를 쓰는 사내 개발 서비스]
+    detection:
+      sel: {dst_port: [3333, 14433, 14444, 45560, 45700]}
+      src_internal: {src_ip|cidr: *priv}
+      dst_internal: {dst_ip|cidr: *priv}
+      condition: sel and src_internal and not dst_internal
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 web01 kernel: [UFW AUDIT] IN= OUT=eth0 SRC=10.0.0.51 DST=203.0.113.104 PROTO=TCP SPT=53400 DPT=14444'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 web01 kernel: [UFW AUDIT] IN= OUT=eth0 SRC=10.0.0.51 DST=10.0.0.52 PROTO=TCP SPT=53400 DPT=3333'
+
+  - key: fw-outbound-smtp-direct
+    title: 내부 PC 가 외부 메일 서버(25번 포트)로 직접 메일을 보냄
+    description: 메일 서버가 아닌 사내 장비가 외부 25번 포트로 직접 연결했다. 감염된 PC 가 스팸·피싱 메일 발송 봇이 됐을 때 나타나며, 회사 IP 가 차단 목록에 오를 수 있다.
+    level: medium
+    tags: [attack.command_and_control, attack.t1071.003, attack.resource_development, attack.t1584]
+    falsepositives: [사내 메일 서버, 스캔 문서를 메일로 보내는 복합기 (해당 IP 는 예외 처리)]
+    detection:
+      sel: {dst_port: 25}
+      src_internal: {src_ip|cidr: *priv}
+      dst_internal: {dst_ip|cidr: *priv}
+      condition: sel and src_internal and not dst_internal
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.36 198.51.100.105 53500 25 52 S 0 0 8192 - - - SEND'
+      nomatch:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.36 198.51.100.105 53500 587 52 S 0 0 8192 - - - SEND'
+
+  - key: fw-outbound-dns-over-tls
+    title: 내부 장비가 외부 DNS-over-TLS(853) 서버를 사용함
+    description: 사내 장비가 암호화된 DNS(853 포트)로 외부 서버에 질의했다. 회사 DNS 필터링을 우회하거나 악성코드가 통신을 숨길 때 쓰인다.
+    level: low
+    tags: [attack.command_and_control, attack.t1071.004, attack.t1572]
+    falsepositives: [안드로이드 '사설 DNS' 기능, 개인정보 보호 목적의 브라우저 설정]
+    detection:
+      sel: {dst_port: 853}
+      src_internal: {src_ip|cidr: *priv}
+      dst_internal: {dst_ip|cidr: *priv}
+      condition: sel and src_internal and not dst_internal
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.37 198.51.100.53 53600 853 52 S 0 0 8192 - - - SEND'
+      nomatch:
+        - fw: '2026-12-04 10:00:00 ALLOW UDP 192.168.0.37 192.168.0.1 53600 53 52 - - - - - - - SEND'
+
+  - key: fw-outbound-dns-blocked
+    title: 외부 DNS 서버로 직접 나가는 질의가 차단됨
+    description: 사내 장비가 지정된 DNS 를 거치지 않고 외부 DNS 서버로 직접 질의하다 방화벽에 막혔다. 악성코드가 자체 DNS 서버를 쓰거나 DNS 터널링을 시도하는 정황일 수 있다.
+    level: low
+    tags: [attack.command_and_control, attack.t1071.004, attack.t1568]
+    falsepositives: [DNS 서버를 직접 지정해 둔 PC·IoT 기기 (방화벽 정책 확인)]
+    detection:
+      sel: {dst_port: 53, action: BLOCK}
+      src_internal: {src_ip|cidr: *priv}
+      dst_internal: {dst_ip|cidr: *priv}
+      condition: sel and src_internal and not dst_internal
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW BLOCK] IN=eth1 OUT=eth0 SRC=192.168.0.38 DST=203.0.113.53 PROTO=UDP SPT=53700 DPT=53'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW ALLOW] IN=eth1 OUT=eth0 SRC=192.168.0.38 DST=203.0.113.53 PROTO=UDP SPT=53700 DPT=53'
+
+  - key: fw-outbound-rat-ports
+    title: 내부 장비가 해킹 도구 기본 포트(4444·1337·31337 등)로 연결함
+    description: 사내 장비가 원격 조종 도구와 공격 프레임워크가 기본값으로 쓰는 포트로 외부에 연결했다. 리버스 셸 연결일 가능성이 있다.
+    level: medium
+    tags: [attack.command_and_control, attack.t1571, attack.execution, attack.t1059]
+    falsepositives: [같은 포트를 쓰는 개발용 서비스]
+    detection:
+      sel: {dst_port: [4444, 4445, 1337, 31337, 12345, 54321]}
+      src_internal: {src_ip|cidr: *priv}
+      dst_internal: {dst_ip|cidr: *priv}
+      condition: sel and src_internal and not dst_internal
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.39 203.0.113.106 53800 4444 52 S 0 0 8192 - - - SEND'
+      nomatch:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.39 192.168.0.40 53800 4444 52 S 0 0 8192 - - - SEND'
+
+  - key: fw-outbound-telnet-to-internet
+    title: 내부 장비가 인터넷의 텔넷(23/2323) 포트로 연결함
+    description: 사내 장비가 외부 텔넷 포트로 연결했다. 감염된 공유기·CCTV 가 다른 기기를 찾아 퍼뜨릴 때 나타나는 전형적인 모습이다.
+    level: medium
+    tags: [attack.lateral_movement, attack.t1210, attack.discovery, attack.t1046]
+    falsepositives: [외부 장비를 텔넷으로 관리하는 경우]
+    detection:
+      sel: {dst_port: [23, 2323]}
+      src_internal: {src_ip|cidr: *priv}
+      dst_internal: {dst_ip|cidr: *priv}
+      condition: sel and src_internal and not dst_internal
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW BLOCK] IN=eth1 OUT=eth0 SRC=192.168.0.230 DST=198.51.100.107 PROTO=TCP SPT=53900 DPT=23'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW BLOCK] IN=eth1 OUT=eth0 SRC=192.168.0.230 DST=192.168.0.231 PROTO=TCP SPT=53900 DPT=23'
+
+  - key: fw-outbound-ldap-to-internet
+    title: 서버가 인터넷의 LDAP(389/1389/636) 포트로 연결함
+    description: 사내 장비가 외부 LDAP 포트로 연결했다. Log4j(Log4Shell) 같은 JNDI 주입 공격에 성공하면 서버가 공격자의 LDAP 서버로 접속해 악성 코드를 받아 온다.
+    level: medium
+    tags: [attack.initial_access, attack.t1190, attack.command_and_control, attack.t1071]
+    falsepositives: [외부 클라우드 디렉터리 서비스와 LDAP 연동]
+    detection:
+      sel: {dst_port: [389, 636, 1389]}
+      src_internal: {src_ip|cidr: *priv}
+      dst_internal: {dst_ip|cidr: *priv}
+      condition: sel and src_internal and not dst_internal
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 was01 kernel: [UFW AUDIT] IN= OUT=eth0 SRC=10.0.0.80 DST=203.0.113.108 PROTO=TCP SPT=54000 DPT=1389'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 was01 kernel: [UFW AUDIT] IN= OUT=eth0 SRC=10.0.0.80 DST=10.0.0.2 PROTO=TCP SPT=54000 DPT=389'
+
+  - key: fw-outbound-tftp-to-internet
+    title: 내부 장비가 인터넷의 TFTP(69) 서버에서 파일을 받으려 함
+    description: 사내 장비가 외부 TFTP 포트로 연결했다. 인증 없는 TFTP 는 IoT 봇넷과 공격자가 감염 장비에 악성 파일을 내려보낼 때 쓰인다.
+    level: medium
+    tags: [attack.command_and_control, attack.t1105]
+    falsepositives: [외부 장비 펌웨어 업데이트]
+    detection:
+      sel: {dst_port: 69}
+      src_internal: {src_ip|cidr: *priv}
+      dst_internal: {dst_ip|cidr: *priv}
+      condition: sel and src_internal and not dst_internal
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW ALLOW] IN=eth1 OUT=eth0 SRC=192.168.0.232 DST=198.51.100.109 PROTO=UDP SPT=54100 DPT=69'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 gw01 kernel: [UFW ALLOW] IN=eth1 OUT=eth1 SRC=192.168.0.232 DST=192.168.0.2 PROTO=UDP SPT=54100 DPT=69'
+
+  - key: fw-outbound-vnc-to-internet
+    title: 내부 PC 가 인터넷의 VNC(5900) 포트로 연결함
+    description: 사내 PC 가 외부 VNC 포트로 연결했다. 공격자가 심은 역방향 VNC(화면 원격 조종) 악성코드나 무단 원격지원일 수 있다.
+    level: low
+    tags: [attack.command_and_control, attack.t1219, attack.t1021.005]
+    falsepositives: [외부 서버를 VNC 로 관리하는 경우]
+    detection:
+      sel: {dst_port: [5900, 5901, 5500]}
+      src_internal: {src_ip|cidr: *priv}
+      dst_internal: {dst_ip|cidr: *priv}
+      condition: sel and src_internal and not dst_internal
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.41 203.0.113.110 54200 5500 52 S 0 0 8192 - - - SEND'
+      nomatch:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.41 192.168.0.15 54200 5900 52 S 0 0 8192 - - - SEND'
+
+  - key: fw-outbound-winrm-to-internet
+    title: 내부 장비가 인터넷의 WinRM(5985/5986) 포트로 연결함
+    description: 사내 장비가 외부 Windows 원격 관리 포트로 연결했다. 감염 장비가 외부 공격 대상에 명령을 실행하거나 공격 기반으로 쓰이는 정황일 수 있다.
+    level: low
+    tags: [attack.lateral_movement, attack.t1021.006]
+    falsepositives: [외부 클라우드 Windows 서버 관리]
+    detection:
+      sel: {dst_port: [5985, 5986]}
+      src_internal: {src_ip|cidr: *priv}
+      dst_internal: {dst_ip|cidr: *priv}
+      condition: sel and src_internal and not dst_internal
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.42 198.51.100.111 54300 5986 52 S 0 0 8192 - - - SEND'
+      nomatch:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.42 192.168.0.11 54300 5986 52 S 0 0 8192 - - - SEND'
+
+  - key: fw-outbound-netbios-rpc-to-internet
+    title: 내부 PC 가 인터넷의 NetBIOS·RPC(135/137~139) 포트로 연결함
+    description: 사내 PC 가 외부 주소의 Windows 내부망 전용 포트로 연결을 시도했다. 웜 확산이나 잘못 설정된 네트워크 드라이브 연결일 수 있다.
+    level: low
+    tags: [attack.lateral_movement, attack.t1210, attack.discovery, attack.t1046]
+    falsepositives: [VPN 설정 오류로 사내 서버 대신 외부 주소로 나간 경우]
+    detection:
+      sel: {dst_port: [135, 137, 138, 139]}
+      src_internal: {src_ip|cidr: *priv}
+      dst_internal: {dst_ip|cidr: *priv}
+      condition: sel and src_internal and not dst_internal
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 DROP TCP 192.168.0.43 203.0.113.112 54400 135 52 S 0 0 8192 - - - SEND'
+      nomatch:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.43 192.168.0.3 54400 135 52 S 0 0 8192 - - - SEND'
+
+  - key: fw-outbound-socks-proxy-ports
+    title: 내부 장비가 인터넷의 프록시 포트(1080/3128)로 연결함
+    description: 사내 장비가 외부 SOCKS·HTTP 프록시 포트로 연결했다. 회사 보안 장비를 우회하거나 악성코드가 통신을 중계할 때 쓰인다.
+    level: low
+    tags: [attack.command_and_control, attack.t1090.002]
+    falsepositives: [회사가 계약한 외부 프록시 서비스]
+    detection:
+      sel: {dst_port: [1080, 3128]}
+      src_internal: {src_ip|cidr: *priv}
+      dst_internal: {dst_ip|cidr: *priv}
+      condition: sel and src_internal and not dst_internal
+    tests:
+      match:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.44 198.51.100.113 54500 1080 52 S 0 0 8192 - - - SEND'
+      nomatch:
+        - fw: '2026-12-04 10:00:00 ALLOW TCP 192.168.0.44 192.168.0.1 54500 3128 52 S 0 0 8192 - - - SEND'
+
+  - key: fw-outbound-database-to-internet
+    title: 서버가 인터넷의 데이터베이스 포트(1433/3306/5432)로 연결함
+    description: 사내 장비가 외부 주소의 DB 포트로 연결했다. 탈취한 데이터를 공격자 DB 로 옮기거나, 감염 서버가 다른 DB 를 공격하는 정황일 수 있다.
+    level: low
+    tags: [attack.exfiltration, attack.t1048, attack.credential_access, attack.t1110]
+    falsepositives: [클라우드 DB(RDS 등)를 쓰는 사내 서비스 (목적지 예외 처리)]
+    detection:
+      sel: {dst_port: [1433, 3306, 5432]}
+      src_internal: {src_ip|cidr: *priv}
+      dst_internal: {dst_ip|cidr: *priv}
+      condition: sel and src_internal and not dst_internal
+    tests:
+      match:
+        - fw: 'Dec  4 10:00:00 app01 kernel: [UFW AUDIT] IN= OUT=eth0 SRC=10.0.0.7 DST=203.0.113.114 PROTO=TCP SPT=54600 DPT=3306'
+      nomatch:
+        - fw: 'Dec  4 10:00:00 app01 kernel: [UFW AUDIT] IN= OUT=eth0 SRC=10.0.0.7 DST=10.0.0.5 PROTO=TCP SPT=54600 DPT=3306'

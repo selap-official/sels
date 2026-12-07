@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인코딩된 PowerShell 명령을 실행하는 예약 작업 생성
+id: 96f2ce29-c563-52c2-b622-15d836496607
+status: experimental
+description: 새 예약 작업이 내용을 알아보기 어렵게 인코딩한 PowerShell 명령을 실행한다. 악성코드가 재부팅 후에도 계속 실행되도록
+  숨겨 둔 것일 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.005
+- attack.t1059.001
+- attack.t1027
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4698
+    TaskContent|contains:
+    - powershell
+    - pwsh
+  sel_enc:
+  - TaskContent|re: (?i)[\s>]-(e|ec|en|enc|enco|encodedcommand)\s+[A-Za-z0-9+/=]{16,}
+  - TaskContent|contains: FromBase64String
+  condition: selection and sel_enc
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

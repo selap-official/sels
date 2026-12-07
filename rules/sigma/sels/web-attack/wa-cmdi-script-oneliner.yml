@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 파라미터 안의 python/perl/php 한 줄 실행 명령
+id: f443a812-0029-5be2-96e2-3e98dc710b55
+status: experimental
+description: python -c, perl -e, php -r 같은 스크립트 한 줄 실행 명령을 파라미터에 넣어 서버에서 코드를 실행하려는
+  시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (;|\|\|?|&&|`|\$\(|\n|\r)\s*(python[23]?(\.\d+)?\s+-c|perl\s+-e|php\s+-r|ruby\s+-e|node\s+-e|lua\s+-e)\s
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

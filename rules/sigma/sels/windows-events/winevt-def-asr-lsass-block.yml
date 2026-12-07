@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 공격 표면 축소 규칙이 LSASS 암호 탈취 시도 차단
+id: 8f99b1f5-fe80-59f1-a6e4-c691f8b9febc
+status: experimental
+description: 로그인 암호를 보관하는 lsass.exe 의 메모리를 읽으려는 시도를 Defender 공격 표면 축소(ASR) 규칙이 막았다.
+  암호 탈취 시도가 있었다는 뜻이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1003.001
+- attack.credential_access
+logsource:
+  product: windows
+  service: windefend
+detection:
+  selection:
+    EventID: 1121
+    ID|contains: 9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

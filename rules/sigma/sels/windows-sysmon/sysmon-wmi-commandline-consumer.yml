@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: WMI 영구 이벤트 구독 - 명령 실행 소비자(CommandLineEventConsumer) 생성
+id: 2410e3c6-fecd-58cf-b3d2-69176bcd8e19
+status: experimental
+description: 특정 조건이 되면 명령을 실행하는 WMI 소비자가 만들어졌다. 파일 없이 재부팅 후에도 살아남는 지속성 기법으로 공격자들이
+  즐겨 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.persistence
+- attack.t1546.003
+logsource:
+  product: windows
+  category: wmi_event
+detection:
+  sel:
+    EventID: 20
+    Type: Command Line
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

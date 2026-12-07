@@ -1,0 +1,27 @@
+title: 레지스트리 변경으로 원격 데스크톱(RDP) 활성화
+id: 2301b528-ed93-4fa3-9f50-502827b95033
+status: experimental
+description: fDenyTSConnections 값을 0 으로 바꿔 RDP 를 켜는 명령. 공격자가 원격 접속 경로를 여는 데 사용한다.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.lateral-movement
+- attack.t1021.001
+- attack.defense-evasion
+- attack.t1112
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    CommandLine|contains: fDenyTSConnections
+  selection_set:
+    CommandLine|contains:
+    - ' add '
+    - Set-ItemProperty
+    - New-ItemProperty
+    - 'sp '
+  condition: selection and selection_set
+falsepositives:
+- 관리자가 원격 지원용으로 RDP 를 켜는 경우
+level: medium

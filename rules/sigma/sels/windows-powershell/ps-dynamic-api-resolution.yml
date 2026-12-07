@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Add-Type 없이 Windows API 주소를 직접 찾아 호출
+id: f268c314-daaf-5f0b-be95-84df3b85a263
+status: experimental
+description: UnsafeNativeMethods 의 GetProcAddress 와 GetDelegateForFunctionPointer
+  로 API 를 동적으로 불러오는 행위. 컴파일 흔적을 남기지 않는 공격 도구의 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1106
+- attack.t1620
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_res:
+    ScriptBlockText|contains:
+    - GetProcAddress
+  sel_del:
+    ScriptBlockText|contains:
+    - GetDelegateForFunctionPointer
+    - DefineDynamicAssembly
+  sel_un:
+    ScriptBlockText|contains:
+    - UnsafeNativeMethods
+    - GetModuleHandle
+    - DefinePInvokeMethod
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SELinux 가 웹 서버의 프로그램 실행을 막음
+id: c6b9aa9d-283e-593b-88ed-481848b34a3d
+status: experimental
+description: SELinux 가 웹 서버 권한(httpd_t)으로 프로그램을 실행하려는 것을 막았다. 웹셸 등을 이용한 명령 실행 시도일
+  가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1505.003
+- attack.t1059
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: kernel
+    message|contains|all:
+    - 'avc:  denied'
+    - scontext=system_u:system_r:httpd_t
+  sel_perm:
+    message|contains:
+    - '{ execute }'
+    - '{ execute_no_trans }'
+    - '{ execute execute_no_trans }'
+  condition: sel and sel_perm
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

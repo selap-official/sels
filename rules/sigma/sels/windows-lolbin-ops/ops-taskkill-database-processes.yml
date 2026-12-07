@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: taskkill 로 DB·업무 프로그램 강제 종료
+id: ffef2bb0-eb84-571b-966f-48e0ac7cad71
+status: experimental
+description: SQL Server·MySQL·Oracle·Outlook 같은 프로세스를 강제로 끝냈다. 랜섬웨어가 열려 있는 파일까지 암호화하려고
+  흔히 실행한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1489
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \taskkill.exe
+  - OriginalFileName:
+    - taskkill.exe
+  sel_f:
+    CommandLine|windash|contains: ' -f'
+  sel_p:
+    CommandLine|contains:
+    - sqlservr
+    - mysqld
+    - oracle.exe
+    - ocssd
+    - dbsnmp
+    - sqbcoreservice
+    - firebird
+    - postgres
+  condition: all of sel*
+falsepositives:
+- DB 관리자의 장애 조치
+level: medium
+license: SelS 자체 작성 규칙

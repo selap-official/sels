@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 텔레그램 앱이 아닌 프로그램이 텔레그램 봇 API 주소 조회
+id: 4d0d55df-c698-5349-b14a-12ccbc1e34b9
+status: experimental
+description: 정보 탈취 악성코드는 훔친 비밀번호·쿠키를 텔레그램 봇 API 로 보내는 경우가 많다. 텔레그램 앱·브라우저가 아닌 프로그램이
+  api.telegram.org 를 조회하면 의심한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.exfiltration
+- attack.t1567
+- attack.t1102
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  sel:
+    QueryName: api.telegram.org
+  filter_browser:
+    Image|endswith:
+    - \chrome.exe
+    - \msedge.exe
+    - \firefox.exe
+    - \iexplore.exe
+    - \opera.exe
+    - \brave.exe
+    - \whale.exe
+    - \msedgewebview2.exe
+    - \vivaldi.exe
+  filter_tg:
+    Image|endswith:
+    - \Telegram.exe
+    - \Updater.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

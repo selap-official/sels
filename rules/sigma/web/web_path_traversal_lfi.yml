@@ -1,0 +1,34 @@
+title: 경로 조작/로컬 파일 포함(LFI) 시도
+id: 85be7443-2974-4920-a3bf-c8d1064ce537
+status: experimental
+description: ../ 경로 이동, 시스템 파일 경로, PHP 스트림 래퍼 등으로 서버 파일을 읽으려는 시도.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.initial-access
+- attack.t1190
+- attack.discovery
+- attack.t1083
+logsource:
+  category: webserver
+detection:
+  selection:
+    c-uri|contains:
+    - ../
+    - ..\
+    - /etc/passwd
+    - /etc/shadow
+    - /proc/self/
+    - win.ini
+    - boot.ini
+    - php://filter
+    - php://input
+    - expect://
+    - file:///
+    - zip://
+    - phar://
+    - c:\windows\
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음
+level: high

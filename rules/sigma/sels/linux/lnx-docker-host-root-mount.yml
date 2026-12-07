@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 컨테이너에 호스트 루트(/) 폴더 연결
+id: d64b3cf2-840f-5ffc-b79f-8768cc4a2016
+status: experimental
+description: docker run 으로 호스트의 / 전체를 컨테이너에 연결했다(특권 옵션 없이). 컨테이너 안에서 호스트의 설정·계정 파일을
+  바꿀 수 있어 권한 상승 수단이 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1611
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|re: (?:^|/|\s)(?:docker|podman|nerdctl)(?:\s+container)?\s+(?:run|create)\s
+  sel_v:
+    CommandLine|re: (?:-v|--volume)[ =]/:/|(?:source|src)=/,|\s-v\s*/:/
+  filter:
+    CommandLine|contains: --privileged
+  condition: sel and sel_v and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

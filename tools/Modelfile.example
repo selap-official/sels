@@ -1,0 +1,20 @@
+# SelS 전용 모델을 Ollama 에 등록하는 예시
+#
+#   ollama create sels-qwen -f tools/Modelfile.example
+#   → config.yaml 의 llm.model 을 sels-qwen 으로 바꾸고 다시 실행
+#   → python tools/eval_llm.py --model sels-qwen 으로 이전 모델과 비교
+#
+# FROM 에는 셋 중 하나를 적습니다 (Ollama 문서: https://docs.ollama.com/modelfile , https://docs.ollama.com/import)
+#   - 이미 받아 둔 모델 이름            FROM qwen2.5:7b
+#   - 학습을 마친 GGUF 파일             FROM ./sels-qwen.gguf
+#   - 학습을 마친 Safetensors 폴더      FROM ./sels-qwen/
+# 학습 전에도 아래 그대로 만들어 보면 등록·전환·평가 흐름을 미리 확인할 수 있습니다.
+FROM qwen2.5:7b
+
+# SelS 는 요청할 때마다 num_ctx 와 temperature 를 직접 보냅니다 (config.yaml 의 llm.num_ctx, llm.temperature).
+# 아래 값은 'ollama run' 으로 직접 물어볼 때를 위한 것입니다.
+PARAMETER num_ctx 8192
+PARAMETER temperature 0.1
+
+# SYSTEM(역할 지시문)은 적지 않습니다. SelS 가 경보마다 무작위 경계 표시를 넣은 지시문을 보내기 때문에,
+# 여기에 고정된 지시문을 넣으면 둘이 어긋납니다.

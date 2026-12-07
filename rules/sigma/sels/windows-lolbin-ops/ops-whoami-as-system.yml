@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SYSTEM 권한으로 whoami 실행 (권한 상승 확인)
+id: 683fa2eb-d43e-5827-ba00-c640cd1590e2
+status: experimental
+description: 가장 높은 권한인 SYSTEM 계정으로 whoami 가 실행됐다. 공격자가 권한 상승에 성공한 뒤 "지금 누구 권한인지" 확인할
+  때 흔히 보인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.privilege_escalation
+- attack.t1033
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \whoami.exe
+  - OriginalFileName:
+    - whoami.exe
+  sel_user:
+  - User|contains:
+    - NT AUTHORITY\SYSTEM
+    - NT-AUTORITÄT\SYSTEM
+    - AUTORITE NT\Sys
+  - SubjectUserSid: S-1-5-18
+  condition: all of sel*
+falsepositives:
+- SYSTEM 권한으로 도는 관리 에이전트의 점검 스크립트
+level: medium
+license: SelS 자체 작성 규칙

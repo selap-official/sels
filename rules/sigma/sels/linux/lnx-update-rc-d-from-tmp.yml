@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 임시 폴더 스크립트를 init.d 로 복사 후 자동 시작 등록
+id: ee3304fb-4ff5-5fb7-9ab4-9f1b0848fceb
+status: experimental
+description: cp/mv 로 /tmp 등의 파일을 /etc/init.d 에 넣었다. 내려받은 악성 스크립트를 시작 프로그램으로 만드는 흔한
+  순서다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1037.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /cp
+    - /mv
+    - /install
+    - /ln
+    CommandLine|contains:
+    - /etc/init.d/
+    - /etc/rc.local
+    - /etc/systemd/system/
+  sel_tmp:
+    CommandLine|contains:
+    - /tmp/
+    - /dev/shm/
+    - /var/tmp/
+  condition: sel and sel_tmp
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

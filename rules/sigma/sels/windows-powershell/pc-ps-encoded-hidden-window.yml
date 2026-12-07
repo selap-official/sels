@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 숨김 창으로 인코딩된 PowerShell 명령 실행
+id: dd77caf4-2ddd-51eb-bc71-e1ac78176801
+status: experimental
+description: powershell 을 창 없이(-w hidden) 띄우면서 Base64 로 인코딩한 명령(-enc)을 넘기는 행위. 사용자
+  몰래 내용을 숨긴 명령을 실행하는 악성코드의 전형적인 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1027
+- attack.t1564.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel_enc:
+    CommandLine|re: (?i)\s[-/\u2013\u2014]e[a-z]{0,13}\s+[a-z0-9+/]{40,}={0,2}
+  sel_hid:
+    CommandLine|re: (?i)\s[-/\u2013\u2014]w[a-z]*\s+(h[a-z]*|1)\b
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

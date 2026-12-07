@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사내 장비가 다른 장비들을 스캔하고 있음 (Suricata)
+id: d7e93e57-b188-5514-a276-49e2b2f99542
+status: experimental
+description: Suricata 의 네트워크 스캔 경보 출발지가 사내 주소다. 감염된 PC 나 침입한 공격자가 내부의 다른 PC·서버를 찾고
+  있는 정황이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1046
+logsource:
+  product: suricata
+  category: ids
+detection:
+  sel_type:
+    event_type: alert
+  sel_scan:
+  - category: Detection of a Network Scan
+  - signature|contains:
+    - 'SCAN '
+    - Port Scan
+    - Portscan
+    - Nmap
+    - Masscan
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  condition: sel_type and sel_scan and src_internal
+falsepositives:
+- IT 담당자의 자산 점검 스캐너
+- 취약점 점검 도구
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그인 전 시간 초과 SSH 연결 급증 (regreSSHion 공격 의심)
+id: a77b7ea7-ca62-596b-857d-2d46086cfc1c
+status: experimental
+description: 로그인하지 않고 제한 시간을 꽉 채운 뒤 끊기는 SSH 연결이 짧은 시간에 많다. OpenSSH 원격 취약점(CVE-2024-6387,
+  regreSSHion) 공격이 이런 연결을 수없이 반복한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2024-6387
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: sshd
+    message|contains: Timeout before authentication for
+  timeframe: 10m
+  condition: sel | count() by hostname > 30
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

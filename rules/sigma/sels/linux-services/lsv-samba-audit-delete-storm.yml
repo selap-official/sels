@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 공유 폴더 파일 대량 삭제
+id: 3dabc51b-5415-5f3c-b8d9-b7084fc32a29
+status: experimental
+description: Samba 감사 기록에서 짧은 시간에 매우 많은 파일이 지워졌다. 랜섬웨어가 원본을 지우거나 침입자가 자료를 파괴하는 중일
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1485
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: smbd_audit
+    message|contains:
+    - '|unlink|ok|'
+    - '|unlinkat|ok|'
+  timeframe: 2m
+  condition: sel | count() by hostname > 200
+falsepositives:
+- 대용량 폴더를 의도적으로 정리하는 작업
+level: high
+license: SelS 자체 작성 규칙

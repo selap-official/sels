@@ -1,0 +1,674 @@
+# 정찰(Discovery): 정상 명령줄 도구로 사용자·그룹·도메인·네트워크 정보를 모으는 행위
+# SelS 자체 작성 규칙 (MITRE ATT&CK 기법 설명과 Microsoft 문서 기반)
+area: windows-lolbin-ops
+defaults:
+  logsource: {product: windows, category: process_creation}
+  tags: [attack.discovery]
+rules:
+- key: ops-recon-from-web-server
+  title: 웹 서버 프로그램이 시스템 정보 확인 명령을 실행함
+  description: 웹 서버(IIS, Apache, Tomcat 등)나 DB 서버가 whoami, net, systeminfo 같은 정찰 명령을 직접 실행했다. 웹셸이 심어져 공격자가 서버를 원격 조종하고 있을 가능성이 높다.
+  level: high
+  tags: [attack.t1505.003, attack.t1033, attack.t1082]
+  falsepositives: [웹 애플리케이션이 진단 목적으로 hostname 등을 호출하는 경우 (드묾)]
+  detection:
+    sel_img:
+      Image|endswith: [\whoami.exe, \net.exe, \net1.exe, \systeminfo.exe, \ipconfig.exe, \nltest.exe, \quser.exe, \qwinsta.exe, \tasklist.exe, \netstat.exe, \arp.exe, \hostname.exe, \route.exe, \dsquery.exe, \nslookup.exe]
+    sel_parent:
+      ParentImage|endswith: [\w3wp.exe, \httpd.exe, \nginx.exe, \php-cgi.exe, \php.exe, \tomcat8.exe, \tomcat9.exe, \tomcat10.exe, \UMWorkerProcess.exe, \sqlservr.exe]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\whoami.exe', CommandLine: whoami, ParentImage: 'C:\Windows\System32\inetsrv\w3wp.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\systeminfo.exe', CommandLine: systeminfo, ParentProcessName: 'C:\Apache24\bin\httpd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\whoami.exe', CommandLine: whoami, ParentImage: 'C:\Windows\explorer.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\csc.exe', CommandLine: 'csc.exe /noconfig /fullpaths @"C:\Windows\Temp\x.cmdline"', ParentProcessName: 'C:\Windows\System32\inetsrv\w3wp.exe'}}}
+- key: ops-recon-from-office
+  title: 문서 프로그램(워드·엑셀 등)이 시스템 정보 확인 명령을 실행함
+  description: 워드·엑셀·아웃룩 같은 문서 프로그램이 whoami, net, ipconfig 등 정찰 명령을 직접 실행했다. 악성 매크로가 든 문서를 연 직후 공격자가 PC 정보를 수집하는 전형적인 모습이다.
+  level: high
+  tags: [attack.t1204.002, attack.t1033, attack.t1016]
+  detection:
+    sel_img:
+      Image|endswith: [\whoami.exe, \net.exe, \net1.exe, \systeminfo.exe, \ipconfig.exe, \nltest.exe, \quser.exe, \qwinsta.exe, \tasklist.exe, \netstat.exe, \arp.exe, \hostname.exe, \route.exe, \dsquery.exe, \nslookup.exe]
+    sel_parent:
+      ParentImage|endswith: [\winword.exe, \excel.exe, \powerpnt.exe, \outlook.exe, \msaccess.exe, \mspub.exe, \onenote.exe, \visio.exe]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\whoami.exe', CommandLine: whoami /all, ParentImage: 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\ipconfig.exe', CommandLine: ipconfig /all, ParentProcessName: 'C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\ipconfig.exe', CommandLine: ipconfig /all, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\splwow64.exe', CommandLine: splwow64.exe 12288, ParentProcessName: 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE'}}}
+- key: ops-recon-from-script-host
+  title: 스크립트 실행기(wscript·mshta)가 정찰 명령을 실행함
+  description: VBS·JS·HTA 스크립트 실행기가 whoami, nltest, systeminfo 등을 실행했다. 메일 첨부 스크립트가 감염 직후 PC와 도메인 정보를 모으는 행위일 수 있다. 로그온 스크립트의 net use / net time 은 제외한다.
+  level: medium
+  tags: [attack.t1059.005, attack.t1033, attack.t1082]
+  falsepositives: [도메인 로그온 스크립트가 진단 명령을 호출하는 경우]
+  detection:
+    sel_img:
+      Image|endswith: [\whoami.exe, \net.exe, \net1.exe, \systeminfo.exe, \ipconfig.exe, \nltest.exe, \quser.exe, \qwinsta.exe, \tasklist.exe, \netstat.exe, \arp.exe, \hostname.exe, \route.exe, \dsquery.exe, \nslookup.exe]
+    sel_parent:
+      ParentImage|endswith: [\wscript.exe, \cscript.exe, \mshta.exe]
+    filter_logon:
+      CommandLine|contains: [' use ', ' time ']
+    condition: all of sel_* and not filter_logon
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\nltest.exe', CommandLine: nltest /domain_trusts, ParentImage: 'C:\Windows\System32\wscript.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\systeminfo.exe', CommandLine: systeminfo /fo csv, ParentProcessName: 'C:\Windows\System32\mshta.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: 'net use Z: \\fs01\share /persistent:no', ParentImage: 'C:\Windows\System32\wscript.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\nltest.exe', CommandLine: nltest /domain_trusts, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-whoami-as-system
+  title: SYSTEM 권한으로 whoami 실행 (권한 상승 확인)
+  description: 가장 높은 권한인 SYSTEM 계정으로 whoami 가 실행됐다. 공격자가 권한 상승에 성공한 뒤 "지금 누구 권한인지" 확인할 때 흔히 보인다.
+  level: medium
+  tags: [attack.privilege_escalation, attack.t1033]
+  falsepositives: [SYSTEM 권한으로 도는 관리 에이전트의 점검 스크립트]
+  detection:
+    sel_img:
+    - Image|endswith: [\whoami.exe]
+    - OriginalFileName: [whoami.exe]
+    sel_user:
+    - User|contains: [NT AUTHORITY\SYSTEM, NT-AUTORITÄT\SYSTEM, AUTORITE NT\Sys]
+    - {SubjectUserSid: S-1-5-18}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\whoami.exe', CommandLine: whoami, ParentImage: 'C:\Windows\System32\cmd.exe', User: NT AUTHORITY\SYSTEM}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\whoami.exe', CommandLine: whoami /priv, ParentProcessName: 'C:\Windows\System32\cmd.exe', SubjectUserSid: S-1-5-18, SubjectUserName: TESTHOST$,
+          SubjectDomainName: WORKGROUP}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\whoami.exe', CommandLine: whoami, ParentImage: 'C:\Windows\System32\cmd.exe', User: CORP\kim}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\whoami.exe', CommandLine: whoami /upn, ParentProcessName: 'C:\Windows\System32\cmd.exe', SubjectUserName: lee, SubjectDomainName: CORP}}}
+- key: ops-net-privileged-group-query
+  title: net 명령으로 도메인 관리자 그룹 구성원 조회
+  description: net group 으로 Domain Admins, Enterprise Admins 같은 최고 권한 그룹 구성원을 조회했다. 공격자가 탈취할 관리자 계정을 찾는 첫 단계다.
+  level: medium
+  tags: [attack.t1069.002]
+  falsepositives: [IT 관리자가 그룹 구성을 확인하는 경우]
+  detection:
+    sel_img:
+    - Image|endswith: [\net.exe, \net1.exe]
+    - OriginalFileName: [net.exe, net1.exe]
+    sel_cmd:
+      CommandLine|contains: [' group']
+    sel_grp:
+      CommandLine|contains: [domain admins, enterprise admins, schema admins, domain controllers"]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: net group "Domain Admins" /domain, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net1.exe', CommandLine: net1 group "enterprise admins" /domain, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: 'net use Z: \\fs01\share', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net.exe', CommandLine: net group "영업팀" /domain, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-net-localgroup-admins-query
+  title: 로컬 관리자 그룹 구성원 조회
+  description: net localgroup administrators 로 이 PC의 관리자 목록을 확인했다. 공격자가 침투 직후 권한 구조를 파악할 때 쓴다. 관리자도 쓰므로 다른 경보와 함께 볼 것.
+  level: low
+  tags: [attack.t1069.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\net.exe, \net1.exe]
+    - OriginalFileName: [net.exe, net1.exe]
+    sel_cmd:
+      CommandLine|contains: [localgroup administrators, localgroup "administrators", localgroup 관리자]
+    filter_change:
+      CommandLine|windash|contains: [' -add', ' -delete', ' -del']
+    condition: all of sel_* and not filter_change
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: net localgroup administrators, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net1.exe', CommandLine: net1 localgroup "Administrators", ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: net localgroup users, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net.exe', CommandLine: net localgroup administrators CORP\helpdesk /add, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-net-domain-host-group-query
+  title: net 명령으로 도메인 컴퓨터·도메인 컨트롤러 목록 조회
+  description: net group "Domain Computers" 또는 "Domain Controllers" 로 회사 안의 컴퓨터 목록을 뽑았다. 다음에 옮겨갈 대상을 찾는 정찰 행위다.
+  level: low
+  tags: [attack.t1018]
+  detection:
+    sel_img:
+    - Image|endswith: [\net.exe, \net1.exe]
+    - OriginalFileName: [net.exe, net1.exe]
+    sel_cmd:
+      CommandLine|contains: [domain computers, domain controllers]
+    sel_g: {CommandLine|contains: ' group'}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: net group "Domain Computers" /domain, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net.exe', CommandLine: net group "domain controllers" /domain, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: net group "회계팀" /domain, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-net-user-domain-enum
+  title: net user /domain 으로 도메인 전체 계정 목록 조회
+  description: 특정 사용자가 아니라 도메인의 모든 계정 목록을 한꺼번에 조회했다. 비밀번호 대입 공격이나 표적 선정을 위한 계정 수집일 수 있다.
+  level: low
+  tags: [attack.t1087.002]
+  detection:
+    sel_img:
+    - Image|endswith: [\net.exe, \net1.exe]
+    - OriginalFileName: [net.exe, net1.exe]
+    sel_cmd: {CommandLine|re|i: '\buser\s+/dom(ain)?\s*$'}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net.exe', CommandLine: net user /domain, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net1.exe', CommandLine: net1 user /dom, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net.exe', CommandLine: net user jkim /domain, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: net user, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-net-accounts-domain
+  title: 도메인 비밀번호 정책 조회 (net accounts /domain)
+  description: 도메인의 비밀번호 최소 길이·잠금 기준을 조회했다. 공격자는 계정이 잠기지 않는 선에서 비밀번호를 대입하려고 이 정보를 먼저 본다.
+  level: low
+  tags: [attack.t1201]
+  detection:
+    sel_img:
+    - Image|endswith: [\net.exe, \net1.exe]
+    - OriginalFileName: [net.exe, net1.exe]
+    sel_cmd: {CommandLine|re|i: '\baccounts\s+/dom(ain)?\b'}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net.exe', CommandLine: net accounts /domain, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: 'net accounts /maxpwage:90', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net.exe', CommandLine: net accounts, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-net-view-domain
+  title: net view 로 도메인·네트워크 전체 컴퓨터 탐색
+  description: net view /domain 또는 /all 로 네트워크의 컴퓨터와 도메인 목록을 훑었다. 내부 확산 대상을 찾는 정찰이다.
+  level: low
+  tags: [attack.t1018, attack.t1135]
+  detection:
+    sel_img:
+    - Image|endswith: [\net.exe, \net1.exe]
+    - OriginalFileName: [net.exe, net1.exe]
+    sel_cmd: {CommandLine|re|i: '\bview\s+(/all\s+)?/dom(ain)?\b'}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: net view /domain, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net.exe', CommandLine: 'net view /all /domain:CORP', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: net view \\fs01, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-net-view-hidden-shares
+  title: net view /all 로 다른 PC의 숨김 공유까지 조회
+  description: 다른 컴퓨터의 관리용 숨김 공유(C$, ADMIN$ 등)까지 포함해 공유 폴더 목록을 확인했다. 원격 침투 경로를 찾는 정찰일 수 있다.
+  level: low
+  tags: [attack.t1135]
+  detection:
+    sel_img:
+    - Image|endswith: [\net.exe, \net1.exe]
+    - OriginalFileName: [net.exe, net1.exe]
+    sel_cmd: {CommandLine|re|i: \bview\s+\\\\\S+\s+/all\b}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net.exe', CommandLine: net view \\192.168.0.15 /all, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: net view \\fs01, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-nltest-domain-trusts
+  title: nltest 로 도메인 신뢰 관계 조회
+  description: nltest /domain_trusts 로 다른 도메인과의 신뢰 관계를 확인했다. 랜섬웨어 조직이 네트워크 전체 장악 전에 자주 실행하는 명령이다.
+  level: medium
+  tags: [attack.t1482]
+  detection:
+    sel_img:
+    - Image|endswith: [\nltest.exe]
+    - OriginalFileName: [nltestrk.exe, nltest.exe]
+    sel_cmd:
+      CommandLine|contains: [/domain_trusts, /all_trusts, /trusted_domains]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\nltest.exe', CommandLine: nltest /domain_trusts /all_trusts, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\nltest.exe', CommandLine: nltest.exe /trusted_domains, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\nltest.exe', CommandLine: 'nltest /sc_query:CORP', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-nltest-dc-discovery
+  title: nltest 로 도메인 컨트롤러 위치 확인
+  description: nltest /dclist 또는 /dsgetdc 로 도메인 컨트롤러(회사 계정 서버)의 이름과 주소를 찾았다. 계정 서버를 노리는 공격의 사전 정찰일 수 있다.
+  level: low
+  tags: [attack.t1018]
+  detection:
+    sel_img:
+    - Image|endswith: [\nltest.exe]
+    - OriginalFileName: [nltestrk.exe, nltest.exe]
+    sel_cmd:
+      CommandLine|contains: ['/dclist:', '/dsgetdc:', '/dcname:']
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\nltest.exe', CommandLine: 'nltest /dclist:corp.example.test', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\nltest.exe', CommandLine: 'nltest /dsgetdc:corp', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\nltest.exe', CommandLine: 'nltest /sc_verify:corp', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-dsquery-unlimited
+  title: dsquery 로 AD 개체 전체를 제한 없이 덤프
+  description: dsquery 를 -limit 0 으로 실행해 회사 AD 의 사용자·컴퓨터 전체를 한꺼번에 뽑았다. 정상 관리에서는 드물고, 공격자의 대량 정보 수집에 쓰인다.
+  level: medium
+  tags: [attack.t1087.002, attack.t1018]
+  detection:
+    sel_img:
+    - Image|endswith: [\dsquery.exe]
+    - OriginalFileName: [dsquery.exe]
+    sel_cmd: {CommandLine|windash|contains: -limit 0}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\dsquery.exe', CommandLine: dsquery * -limit 0 -attr *, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\dsquery.exe', CommandLine: dsquery computer -limit 0, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\dsquery.exe', CommandLine: dsquery user -name "Kim*", ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-dsquery-admincount
+  title: dsquery 로 관리자 표시(adminCount) 계정 검색
+  description: dsquery 필터로 adminCount=1 인 계정, 즉 관리 권한을 가졌거나 가졌던 계정만 골라냈다. 탈취할 고급 계정을 찾는 행위다.
+  level: medium
+  tags: [attack.t1087.002]
+  detection:
+    sel_img:
+    - Image|endswith: [\dsquery.exe]
+    - OriginalFileName: [dsquery.exe]
+    sel_cmd: {CommandLine|contains: admincount=1}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\dsquery.exe', CommandLine: dsquery * -filter "(&(objectcategory=person)(admincount=1))" -attr samaccountname, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\dsquery.exe', CommandLine: dsquery * -filter "(samaccountname=jkim)" -attr mail, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-adfind-recon
+  title: AdFind 도구로 AD 정보 대량 수집
+  description: AD 조회 도구 AdFind 로 컴퓨터·사용자·신뢰 관계·서브넷 정보를 수집했다. 여러 랜섬웨어 조직이 침투 초기에 사용한 것으로 알려진 도구다.
+  level: high
+  tags: [attack.t1087.002, attack.t1482, attack.t1018]
+  detection:
+    sel_img:
+    - Image|endswith: [\adfind.exe]
+    - OriginalFileName: [AdFind.exe]
+    sel_cmd:
+      CommandLine|contains: [objectcategory=computer, objectcategory=person, objectcategory=group, objectcategory=organizationalunit, objectcategory=subnet, trustdmp, dcmodes, adinfo, domainlist, -subnets, admincountdmp]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Users\Public\adfind.exe', CommandLine: adfind.exe -f "(objectcategory=computer)" > ad_computers.txt, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Users\Public\adfind.exe', CommandLine: adfind.exe -gcb -sc trustdmp, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Tools\adfind.exe', CommandLine: adfind.exe -h, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-adfind-shortcut-args
+  title: AdFind 특유의 단축 옵션(-sc) 사용 (이름을 바꾼 경우 포함)
+  description: AdFind 의 -sc trustdmp, -sc dcmodes 같은 단축 조회 옵션이 명령줄에 보였다. 실행 파일 이름을 바꿔 숨겨도 이 옵션으로 찾을 수 있다.
+  level: high
+  tags: [attack.t1482, attack.t1087.002]
+  detection:
+    sel:
+      CommandLine|contains: [-sc trustdmp, -sc dcmodes, -sc adinfo, -sc dclist, -sc domainlist, -sc admincountdmp, -sc computers_pwdnotreqd, -sc exchaddresses]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\ProgramData\svc.exe', CommandLine: svc.exe -sc trustdmp, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Users\Public\a.exe', CommandLine: a.exe -sc dclist, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Tools\adfind.exe', CommandLine: 'adfind.exe -b dc=corp,dc=example,dc=test -f samaccountname=jkim mail', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-sharphound-collector-args
+  title: SharpHound(블러드하운드) 수집기 옵션 사용
+  description: AD 공격 경로 분석 도구 BloodHound 의 수집기 옵션(--CollectionMethod 등)이 명령줄에 보였다. 공격자가 관리자 권한까지 가는 가장 빠른 길을 찾는 데 쓴다.
+  level: high
+  tags: [attack.t1087.002, attack.t1069.002, attack.t1482]
+  detection:
+    sel:
+      CommandLine|contains: [--collectionmethod, -collectionmethod, --zipfilename, --excludedomaincontrollers, --searchforest, --outputprefix]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Users\Public\sh.exe', CommandLine: sh.exe --CollectionMethods All --ZipFileName loot.zip, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Temp\SharpHound.exe', CommandLine: SharpHound.exe --collectionmethod Session --searchforest, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Program Files\dotnet\dotnet.exe', CommandLine: dotnet test --collect "XPlat Code Coverage", ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-sharphound-image
+  title: SharpHound 실행 파일 실행
+  description: BloodHound 용 AD 정보 수집기 SharpHound 가 실행됐다. 일반 업무에서는 쓰지 않는 공격용 도구다.
+  level: high
+  tags: [attack.t1087.002, attack.t1069.002]
+  detection:
+    sel:
+    - Image|endswith: [\SharpHound.exe]
+    - OriginalFileName: [SharpHound.exe]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Users\kim\Downloads\SharpHound.exe', CommandLine: SharpHound.exe, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Program Files\SharpDevelop\bin\SharpDevelop.exe', CommandLine: SharpDevelop.exe, ParentImage: 'C:\Windows\explorer.exe'}}}
+- key: ops-setspn-spn-scan
+  title: setspn 으로 서비스 계정(SPN) 전체 검색
+  description: setspn -Q */* 로 도메인의 모든 서비스 계정 정보를 뽑았다. 서비스 계정 비밀번호를 오프라인에서 깨는 커버로스팅 공격의 준비 단계다.
+  level: medium
+  tags: [attack.t1087.002, attack.t1558.003]
+  detection:
+    sel_img:
+    - Image|endswith: [\setspn.exe]
+    - OriginalFileName: [setspn.exe]
+    sel_cmd:
+      CommandLine|windash|contains: [-q \*/\*, -q \*/]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\setspn.exe', CommandLine: setspn -T corp.example.test -Q */*, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\setspn.exe', CommandLine: setspn.exe -q */*, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\setspn.exe', CommandLine: setspn -L svc_sql, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-tasklist-security-product-search
+  title: 실행 중인 백신·보안 제품 프로세스 찾기
+  description: tasklist 결과에서 Defender·카스퍼스키·ESET 등 보안 제품 프로세스 이름을 골라 찾았다. 악성코드가 어떤 백신이 있는지 확인해 피하거나 끄려는 행위다.
+  level: medium
+  tags: [attack.t1518.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\cmd.exe]
+    - OriginalFileName: [Cmd.Exe]
+    sel_t: {CommandLine|contains: tasklist}
+    sel_f:
+      CommandLine|contains: [findstr, 'find ']
+    sel_av:
+      CommandLine|contains: [msmpeng, avp.exe, ekrn, sophos, csfalcon, sentinel, mbam, avast, bdagent, cylance, carbonblack, sysmon]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', CommandLine: cmd.exe /c tasklist /svc | findstr /i "MsMpEng avp ekrn", ParentImage: 'C:\Windows\System32\wscript.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\cmd.exe', CommandLine: cmd /c tasklist | find /i "sysmon", ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', CommandLine: cmd /c tasklist | findstr /i "chrome", ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-wmic-antivirus-product
+  title: wmic 으로 설치된 백신 제품 조회
+  description: wmic 으로 Windows 보안 센터에 등록된 백신 제품을 조회했다. 악성코드가 감염 PC의 백신 종류를 확인하는 흔한 방법이다.
+  level: medium
+  tags: [attack.t1518.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\wmic.exe]
+    - OriginalFileName: [wmic.exe]
+    sel_cmd: {CommandLine|contains: antivirusproduct}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\wmic.exe', CommandLine: 'wmic /namespace:\\root\securitycenter2 path antivirusproduct get displayname /format:list', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wmic.exe', CommandLine: 'WMIC /Node:localhost /Namespace:\\root\SecurityCenter2 Path AntiVirusProduct Get displayName', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\wmic.exe', CommandLine: 'wmic os get caption,version', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-wmic-qfe-hotfix
+  title: wmic 으로 설치된 보안 패치 목록 조회
+  description: wmic qfe 로 설치된 Windows 업데이트 목록을 확인했다. 공격자가 어떤 취약점이 아직 패치되지 않았는지 볼 때 쓴다. 관리 스크립트도 쓰므로 등급은 낮다.
+  level: low
+  tags: [attack.t1082]
+  detection:
+    sel_img:
+    - Image|endswith: [\wmic.exe]
+    - OriginalFileName: [wmic.exe]
+    sel_cmd: {CommandLine|re|i: \bqfe\b}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wmic.exe', CommandLine: 'wmic qfe get Caption,Description,HotFixID,InstalledOn', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\wmic.exe', CommandLine: wmic os get caption, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-wmic-useraccount-list
+  title: wmic 으로 계정 목록 조회
+  description: wmic useraccount 로 PC 또는 도메인의 계정 목록을 조회했다. 공격 대상 계정을 고르는 정찰 행위다.
+  level: low
+  tags: [attack.t1087.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\wmic.exe]
+    - OriginalFileName: [wmic.exe]
+    sel_cmd: {CommandLine|contains: useraccount}
+    sel_act:
+      CommandLine|contains: [' get', ' list']
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wmic.exe', CommandLine: 'wmic useraccount get name,sid,disabled', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\wmic.exe', CommandLine: wmic useraccount list full, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wmic.exe', CommandLine: wmic useraccount where name='kiosk' set PasswordExpires=false, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-quser-remote-server
+  title: 다른 서버의 접속 사용자 목록 조회
+  description: query user /server 또는 quser /server 로 다른 서버에 누가 로그인해 있는지 확인했다. 공격자가 관리자가 접속한 서버를 찾아 노릴 때 쓴다.
+  level: low
+  tags: [attack.t1033]
+  detection:
+    sel_img:
+      Image|endswith: [\quser.exe, \query.exe, \qwinsta.exe]
+    sel_cmd: {CommandLine|contains: '/server:'}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\quser.exe', CommandLine: 'quser /server:192.168.0.10', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\query.exe', CommandLine: 'query user /server:dc01', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\quser.exe', CommandLine: quser, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-nslookup-dc-srv-record
+  title: nslookup 으로 도메인 컨트롤러 DNS 기록 조회
+  description: nslookup 으로 _ldap._tcp 같은 도메인 컨트롤러 위치 기록을 질의했다. 계정 서버 위치를 찾는 정찰일 수 있다.
+  level: low
+  tags: [attack.t1018]
+  detection:
+    sel_img:
+    - Image|endswith: [\nslookup.exe]
+    - OriginalFileName: [nslookup.exe]
+    sel_cmd:
+      CommandLine|contains: [_ldap._tcp, _kerberos._tcp, _gc._tcp]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\nslookup.exe', CommandLine: nslookup -type=SRV _ldap._tcp.dc._msdcs.corp.example.test, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\nslookup.exe', CommandLine: nslookup www.example.com, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-csvde-export
+  title: csvde 로 AD 정보를 파일로 내보내기
+  description: csvde 로 AD 의 계정·컴퓨터 정보를 CSV 파일로 통째로 내보냈다. 가져오기(-i)가 아닌 내보내기는 정보 유출 준비일 수 있다.
+  level: medium
+  tags: [attack.t1087.002]
+  detection:
+    sel_img:
+    - Image|endswith: [\csvde.exe]
+    - OriginalFileName: [csvde.exe]
+    sel_cmd: {CommandLine|windash|contains: '-f '}
+    filter_import: {CommandLine|windash|contains: ' -i'}
+    condition: all of sel_* and not filter_import
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\csvde.exe', CommandLine: 'csvde -f C:\Users\Public\users.csv -r "(objectClass=user)"', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\csvde.exe', CommandLine: 'csvde -i -f C:\admin\newusers.csv', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-ldifde-export
+  title: ldifde 로 AD 정보를 파일로 내보내기
+  description: ldifde 로 AD 개체 정보를 LDIF 파일로 내보냈다. 가져오기(-i)가 아닌 대량 내보내기는 정보 수집 행위일 수 있다.
+  level: medium
+  tags: [attack.t1087.002]
+  detection:
+    sel_img:
+    - Image|endswith: [\ldifde.exe]
+    - OriginalFileName: [ldifde.exe]
+    sel_cmd: {CommandLine|windash|contains: '-f '}
+    filter_import: {CommandLine|windash|contains: ' -i'}
+    condition: all of sel_* and not filter_import
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\ldifde.exe', CommandLine: 'ldifde -f C:\Windows\Temp\ad.ldf -p subtree', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\ldifde.exe', CommandLine: 'ldifde -i -f C:\admin\schema_ext.ldf', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-seatbelt-group-args
+  title: Seatbelt 정보 수집 도구 옵션 사용
+  description: 공격용 점검 도구 Seatbelt 의 -group=all 같은 옵션이 보였다. PC의 보안 설정·저장된 자격증명·브라우저 기록 등을 한꺼번에 수집한다.
+  level: high
+  tags: [attack.t1082, attack.t1518.001]
+  detection:
+    sel:
+      CommandLine|contains: [-group=all, -group=user, -group=system, -group=remote, -group=misc, -group=chromium, -group=slack]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Users\Public\sb.exe', CommandLine: sb.exe -group=all -full, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\gpresult.exe', CommandLine: 'gpresult /r /scope:user', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-privesc-scanner-image
+  title: 권한 상승 취약점 점검 도구(winPEAS·SharpUp 등) 실행
+  description: winPEAS, SharpUp, Watson 같은 권한 상승 약점 탐색 도구가 실행됐다. 공격자가 관리자 권한을 얻을 틈을 찾는 단계다.
+  level: high
+  tags: [attack.privilege_escalation, attack.t1082, attack.t1068]
+  detection:
+    sel:
+    - Image|endswith: [\winPEASx64.exe, \winPEASx86.exe, \winPEAS.exe, \winPEASany.exe, \SharpUp.exe, \Watson.exe]
+    - OriginalFileName: [winPEAS.exe, SharpUp.exe, Watson.exe]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Users\Public\winPEASx64.exe', CommandLine: winPEASx64.exe quiet, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Temp\SharpUp.exe', CommandLine: SharpUp.exe audit, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Program Files\PeaZip\peazip.exe', CommandLine: 'peazip.exe -ext2here D:\a.zip', ParentImage: 'C:\Windows\explorer.exe'}}}
+- key: ops-advanced-ip-scanner-portable
+  title: Advanced IP Scanner 를 설치 없이(포터블) 실행
+  description: 네트워크 스캐너 Advanced IP Scanner 가 /portable 옵션으로 설치 없이 실행됐다. 랜섬웨어 조직이 내부망 PC를 찾을 때 즐겨 쓰는 방식이다.
+  level: medium
+  tags: [attack.t1046, attack.t1018]
+  falsepositives: [IT 담당자가 휴대용으로 쓰는 경우]
+  detection:
+    sel_img:
+      Image|endswith: [\advanced_ip_scanner.exe, \advanced_ip_scanner_console.exe]
+    sel_cmd: {CommandLine|contains: /portable}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Users\Public\ipscan\advanced_ip_scanner.exe', CommandLine: '"advanced_ip_scanner.exe" /portable "C:/Users/Public/ipscan/" /lng ko_kr', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Program Files (x86)\Advanced IP Scanner\advanced_ip_scanner.exe', CommandLine: '"advanced_ip_scanner.exe"', ParentImage: 'C:\Windows\explorer.exe'}}}
+- key: ops-netscan-user-dir
+  title: 사용자 폴더에서 네트워크 스캐너(netscan) 실행
+  description: SoftPerfect Network Scanner(netscan.exe) 가 임시·공용 폴더에서 실행됐다. 공격자가 내부 PC와 공유 폴더를 찾을 때 자주 쓰는 도구다.
+  level: medium
+  tags: [attack.t1046, attack.t1135]
+  detection:
+    sel_img:
+      Image|endswith: [\netscan.exe, \netscan64.exe]
+    sel_dir:
+      Image|contains: [\AppData\, \Temp\, \Users\Public\, \ProgramData\, \Downloads\, \PerfLogs\, \Windows\Tasks\]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\ProgramData\netscan.exe', CommandLine: 'netscan.exe /hide /auto:result.xml /range:192.168.0.1-192.168.0.254', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Program Files\SoftPerfect Network Scanner\netscan.exe', CommandLine: netscan.exe, ParentImage: 'C:\Windows\explorer.exe'}}}
+- key: ops-nbtscan-run
+  title: nbtscan 으로 내부망 NetBIOS 스캔
+  description: nbtscan 으로 내부망 대역의 컴퓨터 이름과 로그인 사용자를 훑었다. 공격 도구 묶음에 자주 포함되는 스캐너다.
+  level: medium
+  tags: [attack.t1018, attack.t1046]
+  detection:
+    sel_img:
+      Image|endswith: [\nbtscan.exe, \nbtscan-1.0.35.exe]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Users\Public\nbtscan.exe', CommandLine: nbtscan.exe 192.168.0.0/24, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\nbtstat.exe', CommandLine: nbtstat -n, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-ping-sweep-loop
+  title: for 반복문으로 내부망 전체 ping 훑기
+  description: cmd 의 for 반복문으로 IP 대역 전체에 ping 을 보냈다. 살아 있는 PC를 찾는 단순 네트워크 스캔이다.
+  level: medium
+  tags: [attack.t1018]
+  detection:
+    sel_img:
+    - Image|endswith: [\cmd.exe]
+    - OriginalFileName: [Cmd.Exe]
+    sel_for:
+      CommandLine|contains|all: ['for ', '/l ', 'ping ']
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\cmd.exe', CommandLine: 'cmd.exe /c for /L %i in (1,1,254) do ping -n 1 -w 100 192.168.0.%i | find "TTL="', ParentProcessName: 'C:\Windows\System32\wscript.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', CommandLine: cmd.exe /c ping -n 4 192.0.2.1, ParentImage: 'C:\Windows\explorer.exe'}}}
+- key: ops-net-share-from-unusual-parent
+  title: 문서·스크립트 프로그램이 net share/net view 로 공유 폴더 탐색
+  description: 문서나 스크립트 실행기에서 net share 또는 net view 가 실행되어 공유 폴더를 찾았다. 랜섬웨어가 암호화할 네트워크 공유를 찾는 행위일 수 있다.
+  level: high
+  tags: [attack.t1135]
+  detection:
+    sel_img:
+    - Image|endswith: [\net.exe, \net1.exe]
+    - OriginalFileName: [net.exe, net1.exe]
+    sel_cmd:
+      CommandLine|contains: [' share', ' view']
+    sel_parent:
+      ParentImage|endswith: [\winword.exe, \excel.exe, \powerpnt.exe, \outlook.exe, \msaccess.exe, \mspub.exe, \onenote.exe, \visio.exe, \wscript.exe, \cscript.exe, \mshta.exe, \rundll32.exe, \regsvr32.exe]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net.exe', CommandLine: net view, ParentProcessName: 'C:\Windows\System32\rundll32.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: net share, ParentImage: 'C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net.exe', CommandLine: net share, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-wmic-remote-process-list
+  title: wmic 으로 다른 PC의 실행 중인 프로세스 조회
+  description: wmic /node:<원격PC> process get/list 로 다른 컴퓨터에서 돌아가는 프로그램을 확인했다. 백신 종류나 관리자 접속 여부를 원격으로 살피는 정찰일 수 있다.
+  level: low
+  tags: [attack.t1057, attack.t1018]
+  detection:
+    sel_img:
+    - Image|endswith: [\wmic.exe]
+    - OriginalFileName: [wmic.exe]
+    sel_node: {CommandLine|contains: '/node:'}
+    sel_p: {CommandLine|contains: process}
+    sel_g:
+      CommandLine|contains: [' get', ' list']
+    filter_local:
+      CommandLine|contains: ['/node:localhost', '/node:127.0.0.1']
+    condition: all of sel_* and not filter_local
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wmic.exe', CommandLine: 'wmic /node:192.168.0.21 process get name,processid', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\wmic.exe', CommandLine: 'wmic process get name,processid', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wmic.exe', CommandLine: 'wmic /node:192.168.0.21 os get caption', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-tasklist-remote
+  title: tasklist /s 로 다른 PC의 프로세스 목록 조회
+  description: tasklist /s <원격PC> 로 다른 컴퓨터에서 실행 중인 프로그램을 봤다. 내부망 정찰의 일부일 수 있다.
+  level: low
+  tags: [attack.t1057]
+  detection:
+    sel_img:
+    - Image|endswith: [\tasklist.exe]
+    - OriginalFileName: [tasklist.exe]
+    sel_s: {CommandLine|re|i: \s/s\s+\S}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\tasklist.exe', CommandLine: tasklist /s 192.168.0.21 /u CORP\admin /v, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\tasklist.exe', CommandLine: tasklist /svc, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-systeminfo-remote
+  title: systeminfo /s 로 다른 PC의 시스템 정보 조회
+  description: systeminfo /s <원격PC> 로 다른 컴퓨터의 OS·패치·도메인 정보를 원격으로 조회했다. 내부 확산 대상을 고르는 정찰일 수 있다.
+  level: low
+  tags: [attack.t1082]
+  detection:
+    sel_img:
+    - Image|endswith: [\systeminfo.exe]
+    - OriginalFileName: [sysinfo.exe]
+    sel_s: {CommandLine|re|i: \s/s\s+\S}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\systeminfo.exe', CommandLine: systeminfo /s 192.168.0.22 /u CORP\admin /fo csv, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\systeminfo.exe', CommandLine: systeminfo /fo list, ParentImage: 'C:\Windows\System32\cmd.exe'}}}

@@ -1,0 +1,300 @@
+# Microsoft Defender 운영 로그 (탐지·보호 해제·예외 추가·공격 표면 축소 규칙)
+area: windows-events
+defaults:
+  logsource: {product: windows, service: windefend}
+  tags: [attack.defense_evasion]
+rules:
+  # ------------------------------------------------------------------ 1116 탐지
+  - key: winevt-def-severe-malware-detected
+    title: Defender 가 심각·높음 등급 악성코드 탐지
+    description: Microsoft Defender 가 위험도 '심각' 또는 '높음' 악성코드를 발견했다. 차단됐더라도 어떻게 들어왔는지 확인해야 한다.
+    level: high
+    tags: [attack.t1204.002, attack.execution]
+    detection:
+      selection:
+        EventID: 1116
+        Severity Name: [Severe, High, 심각, 높음]
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 1116, Channel: defender, Data: {Threat Name: 'Trojan:Win32/Wacatac.B!ml', Severity Name: Severe, Category Name: Trojan, Path: 'file:_C:\Users\kim\Downloads\invoice.exe'}}
+      nomatch:
+        - win: {EventID: 1116, Channel: defender, Data: {Threat Name: 'PUA:Win32/Presenoker', Severity Name: Low, Category Name: Potentially Unwanted Software, Path: 'file:_C:\Users\kim\Downloads\setup.exe'}}
+
+  - key: winevt-def-hacktool-detected
+    title: Defender 가 해킹 도구(HackTool) 탐지
+    description: 암호 탈취·원격 장악 등에 쓰이는 해킹 도구가 발견됐다. 공격자가 이미 내부에 들어와 도구를 내려받았을 가능성이 있다.
+    level: high
+    tags: [attack.t1588.002, attack.resource_development]
+    falsepositives: [허가된 보안 점검 도구]
+    detection:
+      selection:
+        EventID: 1116
+        Threat Name|startswith: 'HackTool:'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 1116, Channel: defender, Data: {Threat Name: 'HackTool:Win64/Impacket', Severity Name: High, Path: 'file:_C:\Users\Public\x.exe'}}
+      nomatch:
+        - win: {EventID: 1116, Channel: defender, Data: {Threat Name: 'Trojan:Script/Wacatac.H!ml', Severity Name: Severe, Path: 'file:_C:\Users\kim\Downloads\a.js'}}
+
+  - key: winevt-def-credential-dumper-detected
+    title: Defender 가 암호 탈취 도구(미미캐츠 등) 탐지
+    description: 미미캐츠·LSASS 덤프 같은 로그인 암호 탈취 도구가 발견됐다. 이미 관리자 권한을 가진 공격자가 다른 계정 암호를 노리고 있다는 강한 신호다.
+    level: critical
+    tags: [attack.t1003.001, attack.credential_access]
+    detection:
+      selection:
+        EventID: 1116
+        Threat Name|contains: [Mimikatz, LsassDump, DumpLsass, Lsass, Rubeus, Kekeo, SafetyKatz, NanoDump, Pypykatz, Lazagne]
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 1116, Channel: defender, Data: {Threat Name: 'HackTool:Win32/Mimikatz.D', Severity Name: High, Path: 'file:_C:\Windows\Temp\m.exe'}}
+        - win: {EventID: 1116, Channel: defender, Data: {Threat Name: 'Behavior:Win32/LsassDump.A', Severity Name: Severe, Path: 'process:_pid:1234'}}
+      nomatch:
+        - win: {EventID: 1116, Channel: defender, Data: {Threat Name: 'Trojan:Win32/Wacatac.B!ml', Severity Name: Severe, Path: 'file:_C:\Users\kim\Downloads\invoice.exe'}}
+
+  - key: winevt-def-ransomware-detected
+    title: Defender 가 랜섬웨어 탐지
+    description: 파일을 암호화해 몸값을 요구하는 랜섬웨어가 발견됐다. 즉시 네트워크에서 분리하고 다른 PC 감염 여부를 확인해야 한다.
+    level: critical
+    tags: [attack.t1486, attack.impact]
+    detection:
+      selection:
+        EventID: 1116
+        Threat Name|startswith: 'Ransom:'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 1116, Channel: defender, Data: {Threat Name: 'Ransom:Win32/LockBit.AA', Severity Name: Severe, Path: 'file:_C:\Users\kim\AppData\Local\Temp\lb.exe'}}
+      nomatch:
+        - win: {EventID: 1116, Channel: defender, Data: {Threat Name: 'Trojan:Win32/Wacatac.B!ml', Severity Name: Severe, Path: 'file:_C:\Users\kim\Downloads\x.exe'}}
+
+  - key: winevt-def-webshell-detected
+    title: Defender 가 웹셸(Web Shell) 탐지
+    description: 웹 서버에 몰래 올려 원격 명령을 실행하는 웹셸이 발견됐다. 홈페이지·그룹웨어 서버가 이미 침해됐다는 뜻이다.
+    level: critical
+    tags: [attack.t1505.003, attack.persistence]
+    detection:
+      selection:
+        EventID: 1116
+        Threat Name|contains: [WebShell, Chopper, Webshel]
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 1116, Channel: defender, Data: {Threat Name: 'Backdoor:ASP/Webshell.A', Severity Name: Severe, Path: 'file:_C:\inetpub\wwwroot\upload\x.aspx'}}
+      nomatch:
+        - win: {EventID: 1116, Channel: defender, Data: {Threat Name: 'Backdoor:Win32/Bladabindi!ml', Severity Name: Severe, Path: 'file:_C:\Users\kim\Downloads\x.exe'}}
+
+  - key: winevt-def-c2-framework-detected
+    title: Defender 가 원격 조종 공격 프레임워크(Cobalt Strike·Meterpreter 등) 탐지
+    description: 공격자가 PC 를 원격 조종할 때 쓰는 Cobalt Strike, Meterpreter, Sliver 등이 발견됐다. 사람이 직접 조종하는 표적 공격일 가능성이 높다.
+    level: critical
+    tags: [attack.t1071.001, attack.command_and_control]
+    detection:
+      selection:
+        EventID: 1116
+        Threat Name|contains: [CobaltStrike, Cobaltstr, Meterpreter, Metasploit, Sliver, BruteRatel, Havoc, Beacon]
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 1116, Channel: defender, Data: {Threat Name: 'Backdoor:Win64/CobaltStrike.NP!dha', Severity Name: Severe, Path: 'file:_C:\ProgramData\a.dll'}}
+      nomatch:
+        - win: {EventID: 1116, Channel: defender, Data: {Threat Name: 'Adware:Win32/Hotbar', Severity Name: Low, Path: 'file:_C:\Users\kim\Downloads\x.exe'}}
+
+  # ------------------------------------------------------------------ 1117/1118/1119 조치
+  - key: winevt-def-remediation-failed
+    title: Defender 가 악성코드 제거에 실패
+    description: Defender 가 악성코드를 찾았지만 격리·삭제에 실패했다. 악성코드가 여전히 PC 에 남아 동작 중일 수 있어 즉시 조치가 필요하다.
+    level: high
+    tags: [attack.t1562.001]
+    detection:
+      selection:
+        EventID: [1118, 1119]
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 1119, Channel: defender, Data: {Threat Name: 'Trojan:Win32/Wacatac.B!ml', Action Name: Quarantine, Error Description: 'Access is denied.'}}
+      nomatch:
+        - win: {EventID: 1117, Channel: defender, Data: {Threat Name: 'Trojan:Win32/Wacatac.B!ml', Action Name: Quarantine, Error Description: 'The operation completed successfully.'}}
+
+  - key: winevt-def-threat-allowed
+    title: Defender 탐지 항목을 '허용' 처리
+    description: Defender 가 찾은 위협이 사용자나 관리자에 의해 '허용'으로 처리됐다. 악성 프로그램을 일부러 실행되게 한 것일 수 있다.
+    level: medium
+    tags: [attack.t1562.001]
+    falsepositives: [오탐으로 판단해 허용한 업무 프로그램]
+    detection:
+      selection:
+        EventID: 1117
+        Action Name: [Allow, 허용]
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 1117, Channel: defender, Data: {Threat Name: 'HackTool:Win32/AutoKMS', Action Name: Allow}}
+      nomatch:
+        - win: {EventID: 1117, Channel: defender, Data: {Threat Name: 'HackTool:Win32/AutoKMS', Action Name: Quarantine}}
+
+  # ------------------------------------------------------------------ 보호 기능 해제
+  - key: winevt-def-realtime-protection-disabled
+    title: Defender 실시간 보호 꺼짐
+    description: 파일을 열고 실행할 때마다 검사하는 실시간 보호가 꺼졌다. 공격자가 악성코드를 실행하기 직전에 흔히 하는 일이다.
+    level: high
+    tags: [attack.t1562.001]
+    falsepositives: [다른 백신 설치, 관리자의 일시적 해제]
+    detection:
+      selection:
+        EventID: 5001
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5001, Channel: defender, Data: {Product Name: Microsoft Defender Antivirus}}
+      nomatch:
+        - win: {EventID: 5000, Channel: defender, Data: {Product Name: Microsoft Defender Antivirus}}
+
+  - key: winevt-def-scanning-disabled
+    title: Defender 악성코드·바이러스 검사 기능 꺼짐
+    description: Defender 의 악성코드 검사(5010) 또는 바이러스 검사(5012) 기능이 꺼졌다. 백신을 무력화하려는 행위일 수 있다.
+    level: high
+    tags: [attack.t1562.001]
+    detection:
+      selection:
+        EventID: [5010, 5012]
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5012, Channel: defender, Data: {Product Name: Microsoft Defender Antivirus}}
+      nomatch:
+        - win: {EventID: 5011, Channel: defender, Data: {Product Name: Microsoft Defender Antivirus}}
+
+  - key: winevt-def-exclusion-path-added
+    title: Defender 검사 예외 폴더 추가
+    description: Defender 가 검사하지 않을 폴더가 새로 등록됐다. 공격자는 악성코드를 둘 폴더를 예외로 넣어 탐지를 피한다.
+    level: medium
+    tags: [attack.t1562.001]
+    falsepositives: [업무 프로그램 성능 문제로 IT 가 등록한 예외]
+    detection:
+      selection:
+        EventID: 5007
+        New Value|contains: '\Exclusions\Paths\'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5007, Channel: defender, Data: {Old Value: '', New Value: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths\D:\ERP\data = 0x0'}}
+      nomatch:
+        - win: {EventID: 5007, Channel: defender, Data: {Old Value: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\SignatureUpdateLastAttempted = 0x1db4a00', New Value: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\SignatureUpdateLastAttempted = 0x1db4af1'}}
+
+  - key: winevt-def-exclusion-risky-path-added
+    title: Defender 예외에 드라이브 전체·임시·사용자 폴더 추가
+    description: C:\ 전체나 Temp·AppData·공용·다운로드 폴더가 검사 예외로 등록됐다. 정상 업무로는 거의 없고, 악성코드를 마음대로 실행하려는 공격자의 전형적인 설정이다.
+    level: high
+    tags: [attack.t1562.001]
+    detection:
+      selection:
+        EventID: 5007
+        New Value|re: '(?i)\\Exclusions\\Paths\\([a-z]:\\?\s*=|.*\\(Temp|AppData|Users\\Public|Downloads|ProgramData|PerfLogs)(\\[^\\=]*)?\s*=)'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5007, Channel: defender, Data: {New Value: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths\C:\ = 0x0'}}
+        - win: {EventID: 5007, Channel: defender, Data: {New Value: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths\C:\Users\kim\AppData = 0x0'}}
+      nomatch:
+        - win: {EventID: 5007, Channel: defender, Data: {New Value: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths\D:\ERP\data = 0x0'}}
+
+  - key: winevt-def-protection-feature-disabled-setting
+    title: Defender 보호 기능 끄기 설정 변경 (실시간·행위 감시·스크립트 검사 등)
+    description: Defender 의 실시간 감시, 행위 감시, 다운로드 검사, 스크립트 검사 등을 끄는 설정값이 1 로 바뀌었다. 백신을 몰래 무력화하는 행위다.
+    level: high
+    tags: [attack.t1562.001]
+    detection:
+      selection:
+        EventID: 5007
+        New Value|re: '(?i)\\(DisableAntiSpyware|DisableAntiVirus|DisableRealtimeMonitoring|DisableBehaviorMonitoring|DisableIOAVProtection|DisableScriptScanning|DisableOnAccessProtection|DisableBlockAtFirstSeen)\s*=\s*0x1\b'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5007, Channel: defender, Data: {New Value: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection\DisableBehaviorMonitoring = 0x1'}}
+      nomatch:
+        - win: {EventID: 5007, Channel: defender, Data: {New Value: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection\DisableBehaviorMonitoring = 0x0'}}
+
+  - key: winevt-def-tamper-protection-off
+    title: Defender 변조 방지(Tamper Protection) 꺼짐
+    description: 악성코드가 Defender 설정을 바꾸지 못하게 막는 변조 방지 기능이 꺼졌다. 이후 백신 무력화가 쉬워진다.
+    level: high
+    tags: [attack.t1562.001]
+    detection:
+      selection:
+        EventID: 5007
+        New Value|re: '(?i)\\Features\\TamperProtection\s*=\s*0x[04]\b'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5007, Channel: defender, Data: {Old Value: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x5', New Value: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x4'}}
+      nomatch:
+        - win: {EventID: 5007, Channel: defender, Data: {Old Value: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x4', New Value: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x5'}}
+
+  - key: winevt-def-tamper-attempt-blocked
+    title: Defender 설정 변조 시도 차단
+    description: 누군가 Defender 설정을 바꾸려다 변조 방지 기능에 막혔다. 백신을 끄려는 시도가 있었다는 뜻이다.
+    level: medium
+    tags: [attack.t1562.001]
+    detection:
+      selection:
+        EventID: 5013
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5013, Channel: defender, Data: {Value: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection\DisableRealtimeMonitoring'}}
+      nomatch:
+        - win: {EventID: 5007, Channel: defender, Data: {New Value: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\SignatureUpdateLastAttempted = 0x1'}}
+
+  # ------------------------------------------------------------------ 1121 공격 표면 축소(ASR) 차단
+  - key: winevt-def-asr-lsass-block
+    title: 공격 표면 축소 규칙이 LSASS 암호 탈취 시도 차단
+    description: 로그인 암호를 보관하는 lsass.exe 의 메모리를 읽으려는 시도를 Defender 공격 표면 축소(ASR) 규칙이 막았다. 암호 탈취 시도가 있었다는 뜻이다.
+    level: high
+    tags: [attack.t1003.001, attack.credential_access]
+    detection:
+      selection:
+        EventID: 1121
+        ID|contains: '9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 1121, Channel: defender, Data: {ID: '9E6C4E1F-7D60-472F-BA1A-A39EF669E4B2', Path: 'C:\Windows\System32\lsass.exe', Process Name: 'C:\Users\kim\AppData\Local\Temp\d.exe'}}
+      nomatch:
+        - win: {EventID: 1121, Channel: defender, Data: {ID: 'D4F940AB-401B-4EFC-AADC-AD5F3C50688A', Path: 'C:\Windows\System32\cmd.exe', Process Name: 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE'}}
+
+  - key: winevt-def-asr-office-child-block
+    title: 공격 표면 축소 규칙이 Office 의 하위 프로그램 실행 차단
+    description: 워드·엑셀 문서가 다른 프로그램(cmd, powershell 등)을 실행하려다 막혔다. 매크로가 든 악성 첨부 문서를 열었을 가능성이 높다.
+    level: high
+    tags: [attack.t1566.001, attack.t1204.002, attack.initial_access]
+    detection:
+      selection:
+        EventID: 1121
+        ID|contains: 'd4f940ab-401b-4efc-aadc-ad5f3c50688a'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 1121, Channel: defender, Data: {ID: 'D4F940AB-401B-4EFC-AADC-AD5F3C50688A', Path: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', Process Name: 'C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE'}}
+      nomatch:
+        - win: {EventID: 1121, Channel: defender, Data: {ID: '9E6C4E1F-7D60-472F-BA1A-A39EF669E4B2', Path: 'C:\Windows\System32\lsass.exe', Process Name: 'C:\Tools\x.exe'}}
+
+  - key: winevt-def-asr-psexec-wmi-block
+    title: 공격 표면 축소 규칙이 PsExec·WMI 원격 프로세스 생성 차단
+    description: PsExec 이나 WMI 를 통해 원격에서 프로그램을 실행하려는 시도가 막혔다. 내부 확산(측면 이동) 시도일 수 있다.
+    level: high
+    tags: [attack.t1047, attack.t1569.002, attack.lateral_movement]
+    falsepositives: [원격 관리 도구(SCCM 등)]
+    detection:
+      selection:
+        EventID: 1121
+        ID|contains: 'd1e49aac-8f56-4280-b9ba-993a6d77406c'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 1121, Channel: defender, Data: {ID: 'D1E49AAC-8F56-4280-B9BA-993A6D77406C', Path: 'C:\Windows\System32\cmd.exe', Process Name: 'C:\Windows\System32\wbem\WmiPrvSE.exe'}}
+      nomatch:
+        - win: {EventID: 1121, Channel: defender, Data: {ID: 'BE9BA2D9-53EA-4CDC-84E5-9B1EEEE46550', Path: 'C:\Users\kim\Downloads\x.exe', Process Name: 'C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE'}}

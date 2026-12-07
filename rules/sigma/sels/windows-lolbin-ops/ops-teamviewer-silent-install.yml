@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: TeamViewer 를 조용히(무인) 설치
+id: 8e82878a-7fa9-51c8-abee-f3e0fc171896
+status: experimental
+description: TeamViewer 설치 파일을 /S 나 msiexec /qn 으로 화면 없이 설치했다. 회사가 쓰지 않는 원격 제어 프로그램이라면
+  공격자의 뒷문일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1219
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_x:
+  - Image|contains: teamviewer
+    CommandLine|windash|contains: ' -s'
+  - Image|endswith: \msiexec.exe
+    CommandLine|contains: teamviewer
+    CommandLine|windash|contains:
+    - ' -qn'
+    - ' -quiet'
+  condition: all of sel*
+falsepositives:
+- 회사에서 정식으로 TeamViewer 를 배포하는 경우
+level: medium
+license: SelS 자체 작성 규칙

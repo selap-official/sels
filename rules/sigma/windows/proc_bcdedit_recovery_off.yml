@@ -1,0 +1,26 @@
+title: bcdedit 로 부팅 복구 기능 비활성화
+id: 41a477ea-b9c5-480f-bef7-3ab132003df5
+status: experimental
+description: bcdedit 로 Windows 복구 환경을 끄거나 부팅 오류를 무시하도록 바꾸는 랜섬웨어 준비 행위.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.impact
+- attack.t1490
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith: \bcdedit.exe
+  selection_cli:
+  - CommandLine|contains|all:
+    - recoveryenabled
+    - 'no'
+  - CommandLine|contains|all:
+    - bootstatuspolicy
+    - ignoreallfailures
+  condition: all of selection_*
+falsepositives:
+- 알려진 오탐 없음
+level: high

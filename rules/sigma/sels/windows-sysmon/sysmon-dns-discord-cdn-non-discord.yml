@@ -1,0 +1,45 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 디스코드 앱이 아닌 프로그램이 디스코드 파일 저장소·웹훅 주소 조회
+id: e2a7f8d3-fc85-5a25-a419-fed04232acf6
+status: experimental
+description: 디스코드 첨부 파일 저장소(cdn.discordapp.com)와 웹훅은 악성 파일 배포·자료 유출에 자주 악용된다. 디스코드
+  앱이나 브라우저가 아닌 프로그램의 조회는 의심스럽다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1102
+- attack.exfiltration
+- attack.t1567
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  sel:
+    QueryName:
+    - cdn.discordapp.com
+    - media.discordapp.net
+    - discord.com
+    - discordapp.com
+  filter_browser:
+    Image|endswith:
+    - \chrome.exe
+    - \msedge.exe
+    - \firefox.exe
+    - \iexplore.exe
+    - \opera.exe
+    - \brave.exe
+    - \whale.exe
+    - \msedgewebview2.exe
+    - \vivaldi.exe
+  filter_discord:
+    Image|endswith:
+    - \Discord.exe
+    - \Update.exe
+    - \DiscordPTB.exe
+    - \DiscordCanary.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

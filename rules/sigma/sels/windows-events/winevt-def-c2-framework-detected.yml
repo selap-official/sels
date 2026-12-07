@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Defender 가 원격 조종 공격 프레임워크(Cobalt Strike·Meterpreter 등) 탐지
+id: 53bf77c8-d0ea-51d1-b11a-4d5a509b3a33
+status: experimental
+description: 공격자가 PC 를 원격 조종할 때 쓰는 Cobalt Strike, Meterpreter, Sliver 등이 발견됐다. 사람이
+  직접 조종하는 표적 공격일 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1071.001
+- attack.command_and_control
+logsource:
+  product: windows
+  service: windefend
+detection:
+  selection:
+    EventID: 1116
+    Threat Name|contains:
+    - CobaltStrike
+    - Cobaltstr
+    - Meterpreter
+    - Metasploit
+    - Sliver
+    - BruteRatel
+    - Havoc
+    - Beacon
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

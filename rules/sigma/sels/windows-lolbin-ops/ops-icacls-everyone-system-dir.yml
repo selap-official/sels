@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: icacls 로 Windows 폴더에 모든 사용자(Everyone) 전체 권한 부여
+id: c9a2b0c5-3137-5979-aa70-93d73853a1d5
+status: experimental
+description: Windows 시스템 폴더나 파일에 Everyone 또는 *S-1-1-0 전체 권한을 줬다. 시스템 파일을 바꿔치기하거나 지울
+  수 있게 하려는 준비다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1222.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \icacls.exe
+  - OriginalFileName:
+    - iCACLS.EXE
+  sel_dir:
+    CommandLine|contains:
+    - c:\windows
+    - '%windir%'
+    - '%systemroot%'
+  sel_grant:
+    CommandLine|contains:
+    - everyone:f
+    - everyone:(f)
+    - '*s-1-1-0:f'
+    - '*s-1-1-0:(f)'
+    - everyone:(oi)(ci)f
+    - everyone:(oi)(ci)(f)
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

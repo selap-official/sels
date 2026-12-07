@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 요청에 그누보드 회원 테이블 이름(g5_member)이 들어 있음
+id: be557f6f-9fa2-5ca7-8bfb-8469f4065476
+status: experimental
+description: 주소나 파라미터에 회원 정보 테이블 이름(g5_member·g4_member)이 들어 있다. 정상 사용자는 테이블 이름을 보낼
+  일이 없어, SQL 인젝션으로 회원 정보를 빼내려는 시도다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.initial_access
+- attack.t1190
+- attack.collection
+- attack.t1213
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri|contains:
+    - g5_member
+    - g4_member
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음
+level: high
+license: SelS 자체 작성 규칙

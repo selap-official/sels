@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 Windows RPC(135) 접속이 허용됨
+id: ab1997b0-273a-5cf8-98a2-8df2b663499d
+status: experimental
+description: 외부 주소가 RPC 엔드포인트 매퍼에 접속했다. 원격 서비스·작업 등록과 정보 수집의 출발점이라 인터넷에 열면 안 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1021.003
+- attack.discovery
+- attack.t1046
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port: 135
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and not src_internal and not blocked
+falsepositives:
+- 방화벽 정책 오류
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Windows 기본 ssh 로 역방향·SOCKS 터널 생성
+id: 56a718c8-ab12-521d-8674-0f4f79dc3a62
+status: experimental
+description: Windows 에 들어 있는 ssh.exe 를 -R 또는 -D 옵션으로 실행했다. 외부에서 내부로 들어오는 통로나 프록시를
+  만드는 데 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.command_and_control
+- attack.t1572
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith: \ssh.exe
+    Image|contains: \OpenSSH\
+  sel_cmd:
+    CommandLine|re|i: \s-[rd]\s
+  condition: all of sel*
+falsepositives:
+- 개발자의 SSH 포트 전달 사용
+level: medium
+license: SelS 자체 작성 규칙

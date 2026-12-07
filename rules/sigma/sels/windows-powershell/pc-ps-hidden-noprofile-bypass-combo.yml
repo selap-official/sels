@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 숨김 창 + 프로필 미사용 + 실행 정책 우회를 함께 쓴 PowerShell
+id: ce8edc05-082f-5462-9106-7469cc07e17d
+status: experimental
+description: -w hidden, -nop, -ep bypass 세 옵션을 한꺼번에 쓰는 행위. 개별로는 흔하지만 셋이 모두 붙으면 공격
+  도구가 만든 실행 명령일 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1564.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel_hid:
+    CommandLine|re: (?i)\s[-/\u2013\u2014]w[a-z]*\s+(h[a-z]*|1)\b
+  sel_nop:
+    CommandLine|re: (?i)\s[-/\u2013\u2014]nop[a-z]*\b
+  sel_ep:
+    CommandLine|re: (?i)\s[-/\u2013\u2014]ex?[a-z]*\s+(bypass|unrestricted)\b
+  condition: all of sel_*
+falsepositives:
+- 일부 배포 도구·로그인 스크립트
+level: medium
+license: SelS 자체 작성 규칙

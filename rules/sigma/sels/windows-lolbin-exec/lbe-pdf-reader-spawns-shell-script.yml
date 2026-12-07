@@ -1,0 +1,40 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PDF 뷰어가 명령창·스크립트 실행
+id: f4f5b1fa-eaa4-5b58-803e-03bbfe4b93ab
+status: experimental
+description: Acrobat·Foxit 같은 PDF 뷰어가 cmd·powershell·wscript·mshta 를 실행했다. 악성 PDF
+  의 취약점이나 내장 실행 기능이 악용된 신호다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1204.002
+- attack.t1203
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \AcroRd32.exe
+    - \Acrobat.exe
+    - \FoxitPDFReader.exe
+    - \FoxitReader.exe
+    - \FoxitPhantomPDF.exe
+    - \PDFXEdit.exe
+    - \SumatraPDF.exe
+  sel_child:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

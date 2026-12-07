@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SelS 위협 관제</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="hud-top">
+    <div class="hud-left">
+      <span id="updated" class="hud-clock">갱신 대기</span>
+      <span class="brand-badge"><span class="pulse-dot"></span>SOC HUNT</span>
+    </div>
+
+    <a href="/" class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+      </span>
+      <span>SelS</span>
+      <span class="sub">위협 관제</span>
+    </a>
+
+    <div class="status">
+      <a href="/soc/wall" class="btnlink">3D 상황판</a>
+      <a href="/account" class="user-chip" title="계정 관리">
+        <span class="user-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </span>
+        <span>계정</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="hud-nav-row">
+    <nav class="nav" aria-label="주 메뉴">
+      <a href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+        통합 관제 대시보드
+      </a>
+      <a href="/soc" class="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="3" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="21"/><line x1="3" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="21" y2="12"/></svg>
+        위협 관제
+      </a>
+      <a href="/soc/wall" class="nav-wall">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        3D 상황판
+      </a>
+      <a href="/stats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-7"/></svg>
+        보안 통계
+      </a>
+      <a href="/search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        로그 검색
+      </a>
+      <a href="/report">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        보고서
+      </a>
+      <a href="/ops">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        운영 관리
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main class="soc">
+  <div class="st-bar">
+    <div class="tabs" id="range" role="group" aria-label="기간">
+      <button class="ghost" data-h="1">최근 1시간</button>
+      <button class="ghost" data-h="6">6시간</button>
+      <button class="ghost active" data-h="24">24시간</button>
+      <button class="ghost" data-h="168">7일</button>
+      <button class="ghost" data-h="720">30일</button>
+    </div>
+    <div class="pill" id="mode"></div>
+  </div>
+
+  <div class="soc-tiles">
+    <div class="tile"><div class="label"><span class="dot"></span>경보</div><div class="n" id="t-alerts">-</div><div class="tile-sub" id="t-sev"></div></div>
+    <div class="tile sev4"><div class="label"><span class="dot"></span>노출 · 침입 의심</div><div class="n" id="t-exposed">-</div><div class="tile-sub">지금 확인이 필요한 출발지</div></div>
+    <div class="tile sev3"><div class="label"><span class="dot"></span>확인 필요</div><div class="n" id="t-possible">-</div><div class="tile-sub">성공 여부를 봐야 하는 출발지</div></div>
+    <div class="tile sev1"><div class="label"><span class="dot"></span>공격 출발지</div><div class="n" id="t-actors">-</div><div class="tile-sub" id="t-countries"></div></div>
+    <div class="tile ok-tile"><div class="label"><span class="dot"></span>차단 중</div><div class="n" id="t-blocked">-</div><div class="tile-sub" id="t-pending"></div></div>
+  </div>
+
+  <div class="soc-viz">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          시간대별 경보 추이
+        </h2>
+        <span class="small muted" id="tl-meta"></span>
+      </div>
+      <div id="timeline" class="soc-timeline" role="img" aria-label="시간대별 경보 수"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          공격 출발지 글로벌 분포
+        </h2>
+        <a href="/soc/wall" class="link">3D 전체 화면 →</a>
+      </div>
+      <canvas id="soc-map" class="viz-canvas"></canvas>
+    </section>
+  </div>
+
+  <div class="soc-grid">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          공격 출발지 <span class="muted small">노출 판단 · 등급 순</span>
+        </h2>
+        <input id="filter" type="search" placeholder="IP · 나라 · 유형으로 찾기" aria-label="출발지 찾기">
+      </div>
+      <div class="table-wrap">
+        <table class="soc-actors"><thead><tr><th>나라</th><th>출발지</th><th>등급</th><th>노출 판단</th><th>경보</th><th>유형</th><th>마지막 활동</th><th>차단</th></tr></thead>
+          <tbody id="actors"></tbody></table>
+      </div>
+    </section>
+
+    <section class="panel" id="detail">
+      <div class="muted center" id="detail-empty">왼쪽에서 출발지를 고르면 무엇을 했는지 보여 줍니다.</div>
+      <div id="detail-body" class="hidden">
+        <div class="panel-head"><h2 id="d-title"></h2>
+          <span class="soc-actions">
+            <select id="d-minutes" aria-label="차단 기간">
+              <option value="60">1시간</option><option value="1440" selected>1일</option><option value="10080">7일</option>
+              <option value="43200">30일</option><option value="0">기한 없음</option>
+            </select>
+            <button id="d-block" class="danger" data-role="analyst">차단</button>
+            <button id="d-unblock" class="ghost hidden" data-role="analyst">차단 해제</button>
+          </span></div>
+        <div id="d-meta" class="small muted"></div>
+        <h3>노출 판단 <span id="d-exposure"></span></h3>
+        <ul id="d-reasons" class="soc-list"></ul>
+        <div id="d-checks-wrap" class="hidden"><div class="guide-h">확인할 것</div><ul id="d-checks" class="soc-list"></ul></div>
+        <h3>한 일</h3>
+        <ul id="d-actions" class="soc-list"></ul>
+        <h3>접속한 페이지 <span class="muted small" id="d-pages-meta"></span></h3>
+        <div class="table-wrap"><table><thead><tr><th>주소</th><th>횟수</th><th>응답</th><th>표시</th></tr></thead><tbody id="d-pages"></tbody></table></div>
+        <h3>시간순 행동 <span class="muted small" id="d-tl-meta"></span></h3>
+        <div class="table-wrap"><table><thead><tr><th>시각</th><th>종류</th><th>내용</th><th>표시</th></tr></thead><tbody id="d-timeline"></tbody></table></div>
+        <h3>경보</h3>
+        <div class="table-wrap"><table><thead><tr><th>시각</th><th>등급</th><th>경보</th><th>횟수</th><th>상태</th></tr></thead><tbody id="d-alerts"></tbody></table></div>
+        <h3>접속 도구 (User-Agent)</h3>
+        <div class="table-wrap"><table><tbody id="d-uas"></tbody></table></div>
+        <h3>차단 이력</h3>
+        <div class="table-wrap"><table><thead><tr><th>시각</th><th>누가</th><th>사유</th><th>기한</th><th>상태</th></tr></thead><tbody id="d-blocks"></tbody></table></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        관제 브리핑 <span class="muted small" id="b-meta"></span>
+      </h2>
+      <button id="b-run" data-role="analyst">지금 브리핑</button>
+    </div>
+    <div class="soc-brief">
+      <pre id="b-text" class="soc-pre">아직 브리핑이 없습니다.</pre>
+      <div>
+        <h3>브리핑 시각</h3>
+        <p class="muted small">정한 시각마다 지난 브리핑 이후의 상황을 정리해 이 화면에 남깁니다. 시각을 모두 지우면 예약 브리핑을 하지 않습니다.</p>
+        <div id="b-times" class="soc-times"></div>
+        <div class="soc-row" data-role="admin">
+          <input id="b-new" type="time" value="09:00" aria-label="추가할 시각">
+          <button id="b-add" class="ghost">시각 추가</button>
+        </div>
+        <label class="soc-row" data-role="admin"><input type="checkbox" id="b-mail"> 브리핑을 알림 메일로도 보내기 <span id="b-mail-note" class="muted small"></span></label>
+        <div class="soc-row" data-role="admin"><button id="b-save">저장</button></div>
+        <h3>지난 브리핑</h3>
+        <div class="table-wrap"><table><tbody id="b-list"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        나라 정보 <span class="muted small" id="g-meta"></span>
+      </h2>
+      <button id="g-update" class="ghost" data-role="admin">나라 정보 받기</button>
+    </div>
+    <p class="muted small">주소 대역을 등록한 나라를 보여 줍니다. VPN · 클라우드 · 프록시를 거치면 실제 위치와 다를 수 있습니다.
+      '나라 정보 받기'를 누를 때만 인터넷 주소 관리 기관 5곳의 공개 파일을 내려받고, 평소 조회는 이 PC 안에서만 합니다.</p>
+  </section>
+</main>
+<div id="toast" class="toast hidden"></div>
+<script src="/static/soc.js"></script>
+</body>
+</html>

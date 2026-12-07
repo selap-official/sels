@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 허용 목록에 없는 주소의 PostgreSQL 접속 시도 급증
+id: 6aa26a9e-5e1b-540b-8ebe-e94101000bdd
+status: experimental
+description: 접속 허용 목록(pg_hba.conf)에 없는 주소들이 DB 에 반복해서 접속하려 했다. 인터넷에 열린 DB 포트를 스캐너가
+  찾아낸 상태다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - postgres
+    - postgresql
+    message|contains: no pg_hba.conf entry for host
+  timeframe: 5m
+  condition: sel | count() by hostname > 10
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

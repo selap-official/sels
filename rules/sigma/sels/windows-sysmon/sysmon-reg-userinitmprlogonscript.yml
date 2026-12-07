@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그온 스크립트 환경 변수(UserInitMprLogonScript) 등록
+id: 6c5557ba-3fbc-53b4-b796-b67a45db8ec6
+status: experimental
+description: HKCU\Environment 의 UserInitMprLogonScript 값은 로그인할 때 실행된다. 관리자 권한 없이 쓸
+  수 있어 공격자가 사용자 단위 지속성에 사용한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1037.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Environment\UserInitMprLogonScript
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

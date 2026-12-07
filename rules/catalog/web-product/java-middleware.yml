@@ -1,0 +1,635 @@
+# web-product: Java 미들웨어·애플리케이션 서버 (Tomcat, JBoss, WebLogic, WebSphere, ColdFusion, Spring Boot 등)
+# 제품 관리·디버그 경로 요청만 봅니다 (공격 문자열은 보지 않음).
+area: web-product
+defaults:
+  logsource: {category: webserver}
+rules:
+
+- key: prod-tomcat-manager-gui-external
+  title: 외부에서 Tomcat 관리자 페이지 접근
+  description: 인터넷 쪽 IP 가 Tomcat 관리자(/manager/html, /manager/status) 페이지를 요청했다. 이 페이지에서 프로그램(WAR)을 올릴 수 있어 공격자가 기본 비밀번호를 노리고 자주 찾는다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  falsepositives: [회사 밖에서 관리하는 운영자]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/manager/html, /manager/status]
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /manager/html HTTP/1.1" 401 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /manager/status HTTP/1.1" 403 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /manager/html HTTP/1.1" 401 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /docs/manager-howto.html HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-tomcat-manager-gui-200-external
+  title: 외부 IP 에게 Tomcat 관리자 페이지가 열림 (200 응답)
+  description: 인터넷 쪽 IP 의 Tomcat 관리자 페이지 요청에 서버가 200(성공)으로 답했다. 로그인에 성공했거나 인증이 꺼져 있다는 뜻이라 즉시 확인이 필요하다.
+  level: high
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|startswith: /manager/html}
+    sel_status: {sc-status: 200}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and sel_status and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /manager/html/list HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /manager/html HTTP/1.1" 401 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '10.0.5.3 - - [04/Dec/2026:10:15:32 +0900] "GET /manager/html HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-tomcat-manager-text-deploy
+  title: Tomcat 관리자 텍스트 API 로 프로그램 배포·삭제 요청
+  description: Tomcat 의 /manager/text/deploy 또는 undeploy 로 웹 프로그램을 올리거나 지우는 요청이다. 정상 배포 도구가 아닌 곳에서 오면 웹셸 설치 시도일 수 있다.
+  level: high
+  tags: [attack.persistence, attack.t1505.003, attack.t1190]
+  falsepositives: [사내 CI/CD 배포 서버 (IP 를 예외로 추가)]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/manager/text/deploy, /manager/text/undeploy]
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "PUT /manager/text/deploy?path=/app2 HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /manager/text/serverinfo HTTP/1.1" 401 1532 "-" "curl/8.5.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /docs/deployer-howto.html HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-tomcat-host-manager-external
+  title: 외부에서 Tomcat 호스트 관리자 접근
+  description: Tomcat 가상 호스트를 추가·삭제하는 host-manager 화면을 외부에서 요청했다. 일반 사용자가 볼 일이 없는 관리 기능이다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|startswith: /host-manager/}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /host-manager/html HTTP/1.1" 401 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /host-manager/html HTTP/1.1" 401 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /manager-info.html HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-tomcat-examples-exposed
+  title: Tomcat 예제 프로그램(examples) 요청
+  description: 설치 시 함께 들어가는 Tomcat 예제(/examples/servlets, /examples/jsp)를 요청했다. 운영 서버에 남아 있으면 세션 조작 등에 악용될 수 있어 스캐너가 확인한다.
+  level: low
+  tags: [attack.reconnaissance, attack.t1595.002]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/examples/servlets/, /examples/jsp/, /examples/websocket/]
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /examples/servlets/servlet/SessionExample HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /examples/ HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /products/examples.html HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-jboss-jmx-console
+  title: JBoss JMX 콘솔 요청
+  description: JBoss 의 jmx-console 은 서버 내부를 조작할 수 있는 관리 화면이다. 외부에서 요청됐다면 오래된 JBoss 를 찾는 스캔이거나 공격이다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|startswith: /jmx-console}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /jmx-console/HtmlAdaptor HTTP/1.1" 404 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /console/ HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-jboss-web-console
+  title: JBoss 웹 콘솔(web-console) 요청
+  description: JBoss web-console 관리 화면 요청. 인증 없이 열려 있던 과거 설치본이 많아 공격자가 자주 찾는다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|startswith: /web-console}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /web-console/ServerInfo.jsp HTTP/1.1" 404 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /web/console-guide.html HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-jboss-invoker-servlet
+  title: JBoss Invoker 서블릿 요청
+  description: JBoss 의 /invoker/JMXInvokerServlet, EJBInvokerServlet 은 자바 객체를 그대로 받는 내부 통신 경로다. 외부 요청은 원격 코드 실행 취약점을 노리는 경우가 대부분이다.
+  level: high
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/invoker/JMXInvokerServlet, /invoker/EJBInvokerServlet, /invoker/readonly]
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /invoker/JMXInvokerServlet HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /invoker/readonly HTTP/1.1" 500 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /invoices/2026/12 HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-jboss-admin-console
+  title: JBoss 관리 콘솔(admin-console) 외부 요청
+  description: JBoss AS 의 admin-console 관리 화면을 외부에서 요청했다. 관리 화면은 내부망에서만 열려 있어야 한다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|startswith: /admin-console}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /admin-console/login.seam HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /admin-console/login.seam HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /admin/ HTTP/1.1" 302 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-wildfly-management-api
+  title: WildFly 관리 HTTP API 호출
+  description: WildFly/JBoss EAP 의 /management 관리 API 에 POST 요청이 들어왔다. 서버 설정을 바꾸거나 프로그램을 배포할 수 있는 경로라 외부 접근은 위험하다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem: [/management, /management/]
+    sel_method: {cs-method: POST}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and sel_method and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /management HTTP/1.1" 401 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /management/team HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "POST /management HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-weblogic-console-external
+  title: 외부에서 WebLogic 관리 콘솔 접근
+  description: Oracle WebLogic 관리 콘솔(/console) 로그인 화면을 외부에서 요청했다. WebLogic 콘솔은 인증 우회 취약점이 여러 번 나온 곳이라 인터넷에 열려 있으면 안 된다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/console/login/, /console/console.portal, /console/css/, /console/images/]
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /console/login/LoginForm.jsp HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /console/login/LoginForm.jsp HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /games/console/ HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-weblogic-console-portal-200
+  title: 외부 IP 에게 WebLogic 콘솔 내부 화면이 열림
+  description: 외부 IP 의 /console/console.portal 요청에 200 으로 답했다. 로그인 이후 화면이므로 관리자 계정 탈취나 인증 우회가 의심된다.
+  level: high
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|startswith: /console/console.portal}
+    sel_status: {sc-status: 200}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and sel_status and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /console/console.portal HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /console/console.portal HTTP/1.1" 302 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-weblogic-async-service
+  title: WebLogic _async 웹서비스 요청 (CVE-2019-2725 대상)
+  description: WebLogic 의 /_async/AsyncResponseService 는 원격 코드 실행 취약점(CVE-2019-2725)이 있던 경로다. 외부에서 요청되면 공격 시도로 본다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2019-2725]
+  detection:
+    sel: {cs-uri-stem|startswith: /_async/}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /_async/AsyncResponseService HTTP/1.1" 202 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /async/status HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-weblogic-wls-wsat
+  title: WebLogic wls-wsat 웹서비스 요청 (CVE-2017-10271 대상)
+  description: WebLogic 의 /wls-wsat/CoordinatorPortType 등은 CVE-2017-10271 로 대량 악용된 경로다. 정상 이용자가 요청할 일이 거의 없다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2017-10271]
+  detection:
+    sel: {cs-uri-stem|startswith: /wls-wsat/}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /wls-wsat/CoordinatorPortType HTTP/1.1" 500 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /wls/status.html HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-weblogic-uddiexplorer
+  title: WebLogic UDDI Explorer 요청
+  description: WebLogic 에 기본 포함된 /uddiexplorer 화면은 서버가 다른 주소로 요청을 보내게 만드는 취약점(CVE-2014-4210)에 쓰였다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190, cve.2014-4210]
+  detection:
+    sel: {cs-uri-stem|startswith: /uddiexplorer}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /uddiexplorer/SearchPublicRegistries.jsp HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /explorer/ HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-weblogic-internal-servlets
+  title: WebLogic 내부 배포 서블릿 요청
+  description: /bea_wls_deployment_internal, /bea_wls_internal 은 WebLogic 내부 통신용 경로다. 외부에서 요청됐다면 파일 업로드 취약점을 찾는 스캔이다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/bea_wls_deployment_internal, /bea_wls_internal, /bea_wls_management_internal]
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /bea_wls_deployment_internal/DeploymentService HTTP/1.1" 404 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /wls/index.html HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-websphere-admin-console
+  title: 외부에서 IBM WebSphere 관리 콘솔 접근
+  description: IBM WebSphere 관리 콘솔(/ibm/console)을 외부에서 요청했다. 관리 화면이 인터넷에 열려 있으면 계정 대입 공격 대상이 된다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|startswith: /ibm/console}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /ibm/console/logon.jsp HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /ibm/console/logon.jsp HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /ibm/ HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-coldfusion-administrator
+  title: 외부에서 ColdFusion 관리자 페이지 접근
+  description: Adobe ColdFusion 관리자(/CFIDE/administrator)를 외부에서 요청했다. 여러 원격 코드 실행 취약점의 입구라 인터넷 노출을 막아야 한다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|startswith: /CFIDE/administrator}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /CFIDE/administrator/index.cfm HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /CFIDE/administrator/index.cfm HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /CFIDE/scripts/cfform.js HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-coldfusion-adminapi-componentutils
+  title: ColdFusion 관리 API·컴포넌트 도구 요청
+  description: /CFIDE/adminapi, /CFIDE/componentutils 는 ColdFusion 관리용 내부 도구다. 외부 요청은 취약점 탐색으로 본다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/CFIDE/adminapi, /CFIDE/componentutils, /CFIDE/wizards/]
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /CFIDE/adminapi/administrator.cfc HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /CFIDE/componentutils/login.cfm HTTP/1.1" 404 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /CFIDE/scripts/ajax/package/cfajax.js HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-struts-devmode-console
+  title: Apache Struts 개발용 웹 콘솔 요청
+  description: Struts 개발 모드에서만 쓰는 /struts/webconsole.html 을 요청했다. 운영 서버에서 열리면 서버 명령 실행이 가능해 스캐너가 확인한다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|endswith: /struts/webconsole.html}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /struts/webconsole.html HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /struts/utils.js HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-jolokia-endpoint
+  title: Jolokia(JMX 웹 연결) 경로 요청
+  description: Jolokia 는 자바 서버 내부(JMX)를 웹으로 조작하는 도구다(/jolokia, /actuator/jolokia, ActiveMQ /api/jolokia). 외부에 열려 있으면 설정 변경·코드 실행으로 이어질 수 있다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|contains: /jolokia}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /jolokia/list HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "POST /actuator/jolokia HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/health HTTP/1.1" 200 1532 "-" "ELB-HealthChecker/2.0"'}
+
+- key: prod-spring-actuator-env
+  title: Spring Boot actuator 환경변수(env) 조회
+  description: Spring Boot 의 /actuator/env 는 DB 비밀번호 등 설정값을 보여 줄 수 있는 관리 경로다. 외부에서 조회되면 정보 유출 시도로 본다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|endswith: [/actuator/env, /actuator/env/]
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/env HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/actuator/env HTTP/1.1" 404 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/health HTTP/1.1" 200 1532 "-" "ELB-HealthChecker/2.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /environment/ HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-spring-actuator-env-post
+  title: Spring Boot actuator 로 설정값 변경 시도 (env POST)
+  description: /actuator/env 에 POST 로 설정을 바꾸려는 요청이다. 설정을 바꾼 뒤 refresh/restart 를 부르는 방식으로 원격 코드 실행에 악용된다.
+  level: high
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|endswith: [/actuator/env, /actuator/env/]
+    sel_method: {cs-method: POST}
+    condition: sel and sel_method
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /actuator/env HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/env HTTP/1.1" 404 1532 "-" "curl/8.5.0"'}
+
+- key: prod-spring-actuator-heapdump
+  title: Spring Boot actuator 메모리 덤프(heapdump) 요청
+  description: /actuator/heapdump 는 서버 메모리 전체를 파일로 내려 준다. 메모리 안의 비밀번호·세션이 그대로 유출될 수 있다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|endswith: [/actuator/heapdump, /heapdump]
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/heapdump HTTP/1.1" 404 1532 "-" "python-requests/2.31.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /heapdump HTTP/1.1" 404 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/info HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-spring-actuator-heapdump-200-external
+  title: 외부 IP 에게 Spring Boot 메모리 덤프가 내려감
+  description: 외부 IP 의 heapdump 요청에 200 으로 응답했다. 서버 메모리 내용(비밀번호, 토큰)이 실제로 유출됐을 가능성이 높다.
+  level: high
+  tags: [attack.collection, attack.t1005, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|endswith: [/actuator/heapdump, /heapdump]
+    sel_status: {sc-status: 200}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and sel_status and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/heapdump HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/heapdump HTTP/1.1" 404 1532 "-" "python-requests/2.31.0"'}
+    - {web: '10.1.2.3 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/heapdump HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-spring-actuator-threaddump
+  title: Spring Boot actuator 스레드 덤프 요청
+  description: /actuator/threaddump(옛 버전 /dump)는 서버 내부 동작 상태를 보여 주는 진단 경로다. 외부 요청은 정찰 활동이다.
+  level: low
+  tags: [attack.reconnaissance, attack.t1595.002]
+  detection:
+    sel:
+      cs-uri-stem|endswith: [/actuator/threaddump, /actuator/dump]
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/threaddump HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/health HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-spring-cloud-gateway-routes
+  title: Spring Cloud Gateway 경로 설정 API 조회
+  description: /actuator/gateway/routes 는 Spring Cloud Gateway 의 라우팅 설정을 보여 주고 바꾸는 관리 API 다. 외부에 열려 있으면 CVE-2022-22947 같은 공격 대상이 된다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|contains: /actuator/gateway/}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/gateway/routes HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /gateway/routes.html HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-spring-cloud-gateway-route-change
+  title: Spring Cloud Gateway 경로 추가·갱신 요청 (CVE-2022-22947 대상)
+  description: actuator 로 Gateway 라우트를 새로 만들거나(refresh 포함) 바꾸는 요청이다. CVE-2022-22947 공격이 이 순서로 진행된다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2022-22947]
+  detection:
+    sel: {cs-uri-stem|contains: /actuator/gateway/}
+    sel_method:
+      cs-method: [POST, DELETE]
+    condition: sel and sel_method
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /actuator/gateway/routes/newroute HTTP/1.1" 201 1532 "-" "curl/8.5.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /actuator/gateway/refresh HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/gateway/routes HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-spring-actuator-shutdown-restart
+  title: Spring Boot actuator 로 서버 종료·재시작 요청
+  description: /actuator/shutdown, restart, refresh 에 POST 로 서비스를 멈추거나 다시 띄우는 요청이다. 외부에서 오면 서비스 중단이나 설정 주입 공격이다.
+  level: high
+  tags: [attack.impact, attack.t1489, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|endswith: [/actuator/shutdown, /actuator/restart, /actuator/refresh, /actuator/pause]
+    sel_method: {cs-method: POST}
+    condition: sel and sel_method
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /actuator/shutdown HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/health HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-spring-actuator-recon
+  title: Spring Boot actuator 내부 정보 경로 조회
+  description: mappings, beans, configprops, conditions, httptrace, logfile 같은 actuator 경로는 서버 구조와 기록을 보여 준다. 외부에서 조회되면 정찰 단계로 본다.
+  level: low
+  tags: [attack.reconnaissance, attack.t1595.002]
+  detection:
+    sel:
+      cs-uri-stem|endswith: [/actuator/mappings, /actuator/beans, /actuator/configprops, /actuator/conditions, /actuator/httptrace, /actuator/trace, /actuator/logfile, /actuator/sessions, /actuator/scheduledtasks, /actuator/caches]
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/mappings HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/logfile HTTP/1.1" 404 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/health HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/info HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-spring-actuator-loggers-change
+  title: Spring Boot actuator 로그 수준 변경 요청
+  description: /actuator/loggers 에 POST 로 로그 수준을 바꾸는 요청이다. 공격자가 흔적을 줄이거나 민감 정보를 로그로 흘리려고 쓸 수 있다.
+  level: medium
+  tags: [attack.defense_evasion, attack.t1562, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|contains: /actuator/loggers}
+    sel_method: {cs-method: POST}
+    condition: sel and sel_method
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /actuator/loggers/ROOT HTTP/1.1" 204 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /actuator/loggers HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-spring-boot1-legacy-endpoints
+  title: 옛 Spring Boot 1.x 관리 경로 요청
+  description: Spring Boot 1.x 는 /env, /trace, /dump, /autoconfig 같은 관리 경로를 루트에 둔다. 스캐너가 옛 버전을 찾을 때 이 경로를 차례로 요청한다.
+  level: low
+  tags: [attack.reconnaissance, attack.t1595.002]
+  detection:
+    sel:
+      cs-uri-stem: [/env, /trace, /dump, /autoconfig, /configprops, /mappings, /beans, /metrics.json]
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /env HTTP/1.1" 404 1532 "-" "python-requests/2.31.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /autoconfig HTTP/1.1" 404 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /environment HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /.well-known/security.txt HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-springfox-swagger-exposed
+  title: Swagger API 문서(springfox/springdoc) 요청
+  description: /v2/api-docs, /v3/api-docs, /swagger-ui.html 은 API 목록 전체를 보여 준다. 내부용 API 가 외부에 공개돼 있는지 공격자가 확인한다.
+  level: low
+  tags: [attack.discovery, attack.t1083]
+  falsepositives: [공개 API 문서를 일부러 제공하는 서비스]
+  detection:
+    sel:
+      cs-uri-stem|endswith: [/v2/api-docs, /v3/api-docs, /swagger-ui.html, /swagger-resources]
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /v2/api-docs HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /docs/api-guide.html HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-activemq-admin-console
+  title: Apache ActiveMQ 관리 콘솔 요청
+  description: ActiveMQ 웹 콘솔(/admin/queues.jsp 등)은 메시지 큐를 조회·전송하는 관리 화면이다. 기본 계정(admin/admin)이 남아 있는 경우가 많아 자주 노려진다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/admin/queues.jsp, /admin/topics.jsp, /admin/send.jsp, /admin/browse.jsp, /admin/connections.jsp]
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /admin/queues.jsp HTTP/1.1" 401 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /admin/queues.jsp HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /admin/index.php HTTP/1.1" 302 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-activemq-fileserver-put
+  title: ActiveMQ fileserver 경로에 파일 업로드 (CVE-2016-3088 대상)
+  description: 옛 ActiveMQ 의 /fileserver 경로에 PUT/MOVE 로 파일을 올리는 요청이다. CVE-2016-3088 로 웹셸 설치에 쓰였다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2016-3088]
+  detection:
+    sel: {cs-uri-stem|startswith: /fileserver/}
+    sel_method:
+      cs-method: [PUT, MOVE]
+    condition: sel and sel_method
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "PUT /fileserver/notes.txt HTTP/1.1" 204 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /fileserver/ HTTP/1.1" 404 1532 "-" "curl/8.5.0"'}
+
+- key: prod-ofbiz-webtools
+  title: Apache OFBiz webtools 관리 경로 요청
+  description: Apache OFBiz 의 /webtools/control 은 데이터 가져오기·프로그램 실행 등 관리 기능을 모은 곳으로 인증 우회 취약점이 여러 번 나왔다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|startswith: /webtools/control/}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /webtools/control/ProgramExport HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /webtools/control/main HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /ecommerce/control/main HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-sap-metadatauploader
+  title: SAP NetWeaver metadatauploader 요청 (CVE-2025-31324 대상)
+  description: SAP NetWeaver Visual Composer 의 /developmentserver/metadatauploader 는 인증 없이 파일을 올릴 수 있던 경로(CVE-2025-31324)다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2025-31324]
+  detection:
+    sel: {cs-uri-stem|startswith: /developmentserver/metadatauploader}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /developmentserver/metadatauploader HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /irj/portal HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-sap-ctcwebservice
+  title: SAP NetWeaver CTCWebService 요청 (CVE-2020-6287 대상)
+  description: SAP LM Configuration Wizard 의 /CTCWebService/CTCWebServiceBean 은 인증 없이 관리자 계정을 만들 수 있던 경로(CVE-2020-6287, RECON)다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2020-6287]
+  detection:
+    sel: {cs-uri-stem|startswith: /CTCWebService/}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /CTCWebService/CTCWebServiceBean HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /nwa HTTP/1.1" 302 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-sap-nwa-external
+  title: 외부에서 SAP NetWeaver 관리자(nwa) 접근
+  description: SAP NetWeaver Administrator(/nwa) 관리 화면을 외부 IP 가 요청했다. 관리 화면은 내부망에서만 써야 한다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|re: ^/nwa(/|$)}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /nwa HTTP/1.1" 302 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /nwa/sysinfo HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /nwa HTTP/1.1" 302 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /irj/portal HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}

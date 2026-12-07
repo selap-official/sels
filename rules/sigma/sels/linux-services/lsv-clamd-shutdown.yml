@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 백신(clamd) 감시 프로그램 종료
+id: 81e38dba-caa2-559c-bf10-20441a365797
+status: experimental
+description: ClamAV 검사 프로그램(clamd)이 종료 신호를 받고 멈췄다. 공격자가 악성 파일을 들이기 전에 백신을 끈 것일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - clamd
+    - clamav-daemon
+    message|contains:
+    - 'SIGTERM caught: shutting down'
+    - Pid file removed.
+    - '--- Stopped at'
+  condition: sel
+falsepositives:
+- 패키지 업데이트·재부팅
+level: medium
+license: SelS 자체 작성 규칙

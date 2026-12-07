@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SelS 로그 검색</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="hud-top">
+    <div class="hud-left">
+      <span id="store" class="hud-clock">로그 저장소</span>
+      <span class="brand-badge"><span class="pulse-dot"></span>FORENSICS</span>
+    </div>
+
+    <a href="/" class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+      </span>
+      <span>SelS</span>
+      <span class="sub">로그 검색</span>
+    </a>
+
+    <div class="status">
+      <a href="/account" class="user-chip" title="계정 관리">
+        <span class="user-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </span>
+        <span>계정</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="hud-nav-row">
+    <nav class="nav" aria-label="주 메뉴">
+      <a href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+        통합 관제 대시보드
+      </a>
+      <a href="/soc">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="3" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="21"/><line x1="3" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="21" y2="12"/></svg>
+        위협 관제
+      </a>
+      <a href="/soc/wall" class="nav-wall">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        3D 상황판
+      </a>
+      <a href="/stats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-7"/></svg>
+        보안 통계
+      </a>
+      <a href="/search" class="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        로그 검색
+      </a>
+      <a href="/report">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        보고서
+      </a>
+      <a href="/ops">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        운영 관리
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="panel-head">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        원본 로그 검색 <span class="muted small">(사고 조사 · 포렌식)</span>
+      </h2>
+    </div>
+    <form id="f" class="search-form" autocomplete="off">
+      <input id="q" placeholder="찾을 단어 (여러 개면 모두 포함, 예: shell.php cmd=)">
+      <input id="ip" placeholder="IP">
+      <input id="user" placeholder="계정">
+      <input id="host" placeholder="서버">
+      <select id="source" aria-label="수집원">
+        <option value="">모든 수집원</option>
+        <option value="web">웹 서버</option><option value="auth">리눅스 인증</option>
+        <option value="winevent">Windows 이벤트</option><option value="firewall">방화벽</option>
+        <option value="suricata">Suricata</option><option value="auditd">auditd</option>
+        <option value="m365">Microsoft 365</option><option value="gws">Google Workspace</option>
+      </select>
+      <select id="hours" aria-label="검색 기간">
+        <option value="1">최근 1시간</option><option value="24" selected>최근 24시간</option>
+        <option value="168">최근 7일</option><option value="720">최근 30일</option><option value="2160">최근 90일</option>
+      </select>
+      <button type="submit">검색</button>
+      <button type="button" id="csv" class="ghost">CSV 내려받기</button>
+    </form>
+    <div class="muted small" id="meta">IP 나 계정을 넣으면 그 대상이 한 일을 시간 순서대로 볼 수 있습니다. 경보 화면에서 IP 를 누르면 바로 여기로 옵니다.</div>
+  </section>
+
+  <section class="panel">
+    <div class="table-wrap">
+      <table class="logtable"><thead><tr><th>시각</th><th>수집원</th><th>서버</th><th>IP</th><th>계정</th><th>내용</th></tr></thead>
+        <tbody id="rows"></tbody></table>
+    </div>
+  </section>
+</main>
+<div id="toast" class="toast hidden"></div>
+<script src="/static/search.js"></script>
+</body>
+</html>

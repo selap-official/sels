@@ -1,0 +1,27 @@
+title: 커널 모듈 수동 로드
+id: 6b717d6d-2ef4-46f4-85b2-929ea233dc9a
+status: experimental
+description: insmod/modprobe 로 커널 모듈을 직접 로드. 루트킷 설치에 사용될 수 있다.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.persistence
+- attack.t1547.006
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection:
+  - Image|endswith:
+    - /insmod
+    - /modprobe
+  - CommandLine|re: (^|[\s/;|&])(insmod|modprobe)\s
+  filter_remove:
+    CommandLine|windash|contains:
+    - ' -r '
+    - ' --remove'
+    - ' -l'
+  condition: selection and not filter_remove
+falsepositives:
+- 드라이버 설치·하드웨어 설정
+level: medium

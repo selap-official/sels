@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: openssl 로 계정 비밀번호 해시 생성
+id: a5e3bb2d-9a57-5285-bdc7-225ccc7453c8
+status: experimental
+description: openssl passwd 로 /etc/passwd 나 /etc/shadow 에 바로 넣을 수 있는 비밀번호 해시를 만들었다.
+  몰래 계정을 추가하기 직전에 자주 보인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1136.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /openssl
+    CommandLine|contains: ' passwd'
+  condition: sel
+falsepositives:
+- 관리자의 계정 준비 작업
+level: low
+license: SelS 자체 작성 규칙

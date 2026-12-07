@@ -1,0 +1,26 @@
+title: 암호화폐 채굴기 실행
+id: b700ca5b-c4f0-4ffe-909f-52ae02acf5f2
+status: experimental
+description: xmrig 등 채굴기 실행이나 stratum 마이닝 풀 접속 인자.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.impact
+- attack.t1496
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection:
+    CommandLine|contains:
+    - xmrig
+    - stratum+tcp://
+    - stratum+ssl://
+    - minerd
+    - --donate-level
+    - cryptonight
+    - nicehash
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음
+level: high

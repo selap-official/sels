@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 임시 폴더에 내려받아 실행 권한을 주고 실행
+id: 54a9ab79-d524-5e80-afd1-48b7179a6484
+status: experimental
+description: 한 명령 줄에서 curl/wget 으로 /tmp, /dev/shm 등에 파일을 받고 chmod +x 로 실행 권한을 준 뒤
+  실행했다. 악성 프로그램 설치의 전형적인 3단계다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1105
+- attack.t1059.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel_dl:
+    CommandLine|contains:
+    - 'curl '
+    - 'wget '
+  sel_ch:
+    CommandLine|contains:
+    - chmod +x
+    - chmod 777
+    - chmod 755
+    - chmod 700
+    - chmod u+x
+    - chmod a+x
+  sel_t:
+    CommandLine|contains:
+    - /tmp/
+    - /dev/shm/
+    - /var/tmp/
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

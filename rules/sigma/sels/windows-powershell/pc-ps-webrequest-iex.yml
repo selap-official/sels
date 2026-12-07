@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령줄에서 웹 내용을 받아 바로 실행 (irm | iex)
+id: 1b6db664-a542-50e5-b123-8a884bbf8782
+status: experimental
+description: powershell 명령줄에서 Invoke-RestMethod/Invoke-WebRequest 결과를 IEX 로 바로 실행하는
+  행위. 원격 스크립트를 검증 없이 실행하므로 공격에 자주 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel_dl:
+    CommandLine|re: (?i)\b(invoke-webrequest|iwr|invoke-restmethod|irm|curl|wget)\b
+  sel_iex:
+    CommandLine|re: (?i)\biex\b|invoke-expression
+  condition: all of sel_*
+falsepositives:
+- Chocolatey·Scoop 등 공식 설치 한 줄 명령
+level: medium
+license: SelS 자체 작성 규칙

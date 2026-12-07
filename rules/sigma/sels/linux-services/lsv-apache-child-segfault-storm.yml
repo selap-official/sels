@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Apache 작업 프로세스가 반복해서 비정상 종료
+id: 75061b46-a880-521d-a4e0-4ca9f613c52f
+status: experimental
+description: Apache 작업 프로세스가 짧은 시간에 여러 번 메모리 오류로 죽었다. 모듈 취약점을 노린 공격 요청이 반복될 때 나타난다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - apache2
+    - httpd
+    message|contains: AH00052
+    message|re: exit signal (?:Segmentation fault|Aborted)
+  timeframe: 5m
+  condition: sel | count() by hostname > 10
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 부팅 스크립트 rc.local 수정
+id: 58a82a5b-248e-5db1-99c4-812e05e59d91
+status: experimental
+description: 부팅 때 자동 실행되는 /etc/rc.local 을 패키지 관리자가 아닌 프로그램이 고쳤다. 요즘 배포판에서는 거의 쓰지 않아,
+  바뀌었다면 백도어 등록을 의심해야 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1037.004
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+    TargetFilename:
+    - /etc/rc.local
+    - /etc/rc.d/rc.local
+  filter:
+    Image|endswith:
+    - /dpkg
+    - /rpm
+    - /apt
+    - /apt-get
+    - /yum
+    - /dnf
+    - /zypper
+    - /unattended-upgrade
+    - /packagekitd
+    - /snapd
+    - /microdnf
+    - /pacman
+  condition: sel and not filter
+falsepositives:
+- 오래된 서버에서 관리자가 rc.local 을 쓰는 경우
+level: medium
+license: SelS 자체 작성 규칙

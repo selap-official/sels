@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: LDAP 필터 주입(*)(uid=*) 등)
+id: a17450f6-b75b-554e-9291-19799ac80971
+status: experimental
+description: 로그인·검색 파라미터에 *)(uid=*))(|(uid=* 같은 LDAP 필터 문법을 넣어 인증을 우회하거나 디렉터리 정보를
+  빼내려는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)\*?\)\s*\(\s*[|&!]?\s*\(?\s*(uid|cn|objectclass|mail|samaccountname|userpassword|sn|givenname|memberof)\s*=|\)\s*\(\s*\|\s*\(
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

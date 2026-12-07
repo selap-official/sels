@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 계정이 프로세스 목록 조회
+id: 5199acfb-9d86-53eb-b294-68abaf8fb349
+status: experimental
+description: 웹 서버 계정이 ps, top, pstree 로 실행 중인 프로세스를 훑었다. 보안 프로그램·다른 서비스를 찾는 정찰일 수
+  있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1057
+- attack.t1505.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /ps
+    - /top
+    - /pstree
+    - /htop
+    User:
+    - '33'
+    - '48'
+    - www-data
+    - apache
+    - nginx
+    - httpd
+    - lighttpd
+  filter:
+    CommandLine|contains:
+    - '-p '
+    - --pid
+  condition: sel and not filter
+falsepositives:
+- 작업 큐 상태를 ps 로 확인하는 웹 애플리케이션
+level: medium
+license: SelS 자체 작성 규칙

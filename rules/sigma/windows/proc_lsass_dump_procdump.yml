@@ -1,0 +1,26 @@
+title: ProcDump 등으로 LSASS 메모리 덤프
+id: de1d4557-f410-4399-b28c-916cf2e6830a
+status: experimental
+description: procdump 류 도구가 lsass 를 대상으로 전체 메모리 덤프(-ma)를 생성하는 행위.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.credential-access
+- attack.t1003.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_tool:
+  - Image|endswith:
+    - \procdump.exe
+    - \procdump64.exe
+  - CommandLine|windash|contains: ' -ma '
+  selection_target:
+    CommandLine|contains:
+    - lsass
+    - ' ls'
+  condition: all of selection_*
+falsepositives:
+- 관리자가 장애 분석을 위해 덤프를 만드는 경우
+level: high

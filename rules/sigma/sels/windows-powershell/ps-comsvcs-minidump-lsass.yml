@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 에서 comsvcs.dll MiniDump 로 LSASS 덤프
+id: 88939dcc-f7df-5455-9053-205e5b26f467
+status: experimental
+description: rundll32 로 comsvcs.dll 의 MiniDump 기능을 불러 lsass 메모리를 파일로 저장하는 행위. 별도 도구
+  없이 계정 해시를 훔치는 방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1003.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_dll:
+    ScriptBlockText|contains: comsvcs
+  sel_fn:
+    ScriptBlockText|contains:
+    - MiniDump
+    - '#24'
+  sel_tgt:
+    ScriptBlockText|re: (?i)lsass|get-process\s
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

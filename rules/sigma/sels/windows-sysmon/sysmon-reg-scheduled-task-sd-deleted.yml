@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 예약 작업의 보안 설명자(SD) 삭제로 작업 숨기기
+id: e6666783-2c62-5149-aeab-c60492f7537d
+status: experimental
+description: 예약 작업 캐시(TaskCache\Tree)에서 SD 값을 지우면 작업 스케줄러 화면과 명령에서 그 작업이 보이지 않는다.
+  악성 예약 작업을 숨기는 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.005
+- attack.t1564
+logsource:
+  product: windows
+  category: registry_delete
+detection:
+  sel:
+    EventType: DeleteValue
+    TargetObject|contains: \Schedule\TaskCache\Tree\
+    TargetObject|endswith: \SD
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

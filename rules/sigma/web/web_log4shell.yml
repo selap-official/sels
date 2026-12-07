@@ -1,0 +1,32 @@
+title: Log4Shell(JNDI 조회) 공격 시도
+id: d49b4f8b-04e0-4bd7-83bd-a96616fe2cc4
+status: experimental
+description: URL 또는 User-Agent 에 ${jndi:...} 및 난독화 변형이 포함된 Log4j 원격 코드 실행(CVE-2021-44228) 시도.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.initial-access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection_uri:
+    c-uri|contains:
+    - '${jndi:'
+    - ${${
+    - '${lower:'
+    - '${upper:'
+    - '${env:'
+    - ${::-j}
+  selection_ua:
+    c-useragent|contains:
+    - '${jndi:'
+    - ${${
+    - '${lower:'
+    - '${upper:'
+    - '${env:'
+    - ${::-j}
+  condition: 1 of selection_*
+falsepositives:
+- 알려진 오탐 없음
+level: critical

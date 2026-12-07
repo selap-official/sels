@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 외부 콜백 확인용 도메인(Burp Collaborator·interactsh 등) 포함 요청
+id: f1e0e1b7-c170-5abd-be4b-20dbec80adc7
+status: experimental
+description: oastify.com, interact.sh, dnslog.cn 같은 '외부에서 접속이 오는지 확인하는' 서비스 주소가 들어간
+  요청. 블라인드 SSRF·명령 주입·Log4Shell 탐색에 흔히 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.reconnaissance
+- attack.t1595.002
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)\.(burpcollaborator\.net|oastify\.com|interact\.sh|interactsh\.com|oast\.(pro|live|site|online|fun|me)|dnslog\.(cn|link)|ceye\.io|requestbin\.(net|com)|canarytokens\.com|bxss\.in|xss\.ht)\b
+  sel_ua:
+    c-useragent|re: (?i)\.(burpcollaborator\.net|oastify\.com|interact\.sh|oast\.(pro|live|site|online|fun|me)|dnslog\.cn|ceye\.io)\b
+  condition: sel or sel_ua
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

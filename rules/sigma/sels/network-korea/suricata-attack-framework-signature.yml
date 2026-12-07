@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Suricata 가 해킹 공격 프레임워크(Cobalt Strike·Sliver·Meterpreter 등) 통신을 탐지함
+id: 04c082b0-c6e5-5e67-8cfd-e9df8c42eadc
+status: experimental
+description: 침투 후 원격 조종에 쓰이는 공격 프레임워크의 통신 특징이 잡혔다. 랜섬웨어 조직이 내부 확산 전에 흔히 쓰는 도구라 매우
+  위험하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1071.001
+- attack.t1573
+logsource:
+  product: suricata
+  category: ids
+detection:
+  sel_type:
+    event_type: alert
+  sel_sig:
+    signature|contains:
+    - Cobalt Strike
+    - CobaltStrike
+    - Sliver
+    - Meterpreter
+    - Metasploit
+    - Brute Ratel
+    - Havoc
+    - Mythic
+    - PowerShell Empire
+  condition: all of sel_*
+falsepositives:
+- 인가된 모의해킹·레드팀 훈련
+level: critical
+license: SelS 자체 작성 규칙

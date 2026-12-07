@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 백업 프로그램(Bacula/Bareos) 작업 실패
+id: 7d949236-e691-5e90-a92a-c7733dfa4013
+status: experimental
+description: Bacula/Bareos 백업 작업이 오류나 취소로 끝났다. 랜섬웨어 공격 전 백업 방해 단계일 수 있어 확인이 필요하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1490
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program|startswith:
+    - bacula
+    - bareos
+    message|contains:
+    - '*** Backup Error ***'
+    - '*** Backup Canceled ***'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

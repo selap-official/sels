@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그인 실패 횟수 초과로 접근 거부 (pam_tally2)
+id: 828e9efc-2b2c-5bc7-8c03-8023f6f8c9f8
+status: experimental
+description: pam_tally2 가 실패 횟수 한도를 넘은 계정의 로그인을 막았다. 해당 계정을 노린 비밀번호 대입 공격이 있었을 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    message|contains: pam_tally
+    message|re: 'pam_tally2?\([^)]*\): user \S+ \(\d+\) tally \d+, deny \d+'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

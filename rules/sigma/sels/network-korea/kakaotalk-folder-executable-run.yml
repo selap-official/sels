@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 카카오톡 받은 파일 폴더의 실행 파일이 실행됨
+id: aa41c171-7f78-5588-b3cb-40ff82b6fe95
+status: experimental
+description: PC 의 '카카오톡 받은 파일' 폴더에 저장된 exe·scr 등 실행 파일이 실행됐다. 메신저로 받은 프로그램은 악성코드일
+  가능성이 있어 확인이 필요하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.execution
+- attack.t1204.002
+- attack.initial_access
+- attack.t1566.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    Image|contains: \카카오톡 받은 파일\
+  condition: sel
+falsepositives:
+- 거래처가 보내 준 정상 설치 프로그램
+level: medium
+license: SelS 자체 작성 규칙

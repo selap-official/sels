@@ -1,0 +1,293 @@
+# web-product: 기업용 업무 서버 (Exchange, SharePoint, Confluence, Jira, 파일 전송·원격지원·메일 서버, VMware)
+# 제품 관리·설치 경로와 공개 보고된 공격 대상 경로만 봅니다 (공격 문자열은 보지 않음).
+area: web-product
+defaults:
+  logsource: {category: webserver}
+rules:
+
+- key: prod-exchange-ecp-external
+  title: 외부에서 Exchange 관리 센터(ECP) 접근
+  description: Exchange 관리 센터(/ecp/)를 외부 IP 가 요청했다. 일반 메일 사용(OWA)과 달리 관리 기능이 있어, Microsoft 도 외부 차단을 권장한다.
+  level: low
+  tags: [attack.initial_access, attack.t1190]
+  falsepositives: [외부에서 메일 옵션 화면을 여는 사용자]
+  detection:
+    sel: {cs-uri-stem|startswith: /ecp/}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /ecp/default.aspx HTTP/1.1" 302 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "POST /ecp/DDI/DDIService.svc/GetList HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /owa/auth/logon.aspx?replaceCurrent=1&url=https%3a%2f%2fmail.example.com%2fowa%2f HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /ecp/default.aspx HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-exchange-powershell-external
+  title: 외부에서 Exchange 원격 PowerShell 경로 요청
+  description: /PowerShell/ 은 Exchange 를 원격 명령으로 관리하는 경로다. 인터넷에서 요청되면 ProxyShell 류 공격이나 관리자 계정 악용을 의심한다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|startswith: /PowerShell}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /PowerShell/ HTTP/1.1" 401 1532 "-" "Microsoft WinRM Client"'}
+    nomatch:
+    - {web: '10.0.0.20 - - [04/Dec/2026:10:15:32 +0900] "POST /PowerShell/ HTTP/1.1" 200 1532 "-" "Microsoft WinRM Client"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /owa/ HTTP/1.1" 302 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-exchange-aspnet-client-aspx
+  title: Exchange/IIS aspnet_client 폴더의 ASPX 파일 요청
+  description: /aspnet_client/ 는 원래 스크립트 몇 개만 있는 폴더라 .aspx 페이지가 있을 일이 없다. Exchange 침해 사고에서 웹셸이 자주 놓인 위치다.
+  level: high
+  tags: [attack.persistence, attack.t1505.003]
+  detection:
+    sel:
+      cs-uri-stem|startswith: /aspnet_client/
+      cs-uri-stem|endswith: [.aspx, .ashx, .asmx]
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /aspnet_client/system_web/errorEE.aspx HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /aspnet_client/system_web/4_0_30319/WebUIValidation.js HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-sharepoint-toolpane-post
+  title: SharePoint ToolPane.aspx 로 POST 요청 (CVE-2025-53770 대상)
+  description: SharePoint 의 /_layouts/15/ToolPane.aspx 에 POST 하는 요청은 ToolShell(CVE-2025-53770) 공격에서 인증 없이 코드를 실행할 때 쓰였다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2025-53770]
+  detection:
+    sel: {cs-uri-stem|re: '/_layouts/1[56]/ToolPane\.aspx$'}
+    sel_method: {cs-method: POST}
+    condition: sel and sel_method
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /_layouts/15/ToolPane.aspx?DisplayMode=Edit HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /_layouts/15/start.aspx HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /_layouts/15/ToolPane.aspx?DisplayMode=Edit HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-sharepoint-admin-layouts-external
+  title: 외부에서 SharePoint 사이트 관리 페이지 접근
+  description: SharePoint 의 사이트 설정·권한·사용자 관리 페이지(settings.aspx, user.aspx 등)를 외부 IP 가 요청했다. 일반 문서 열람에는 필요 없는 관리 화면이다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|re: '/_layouts/1[56]/(settings|user|people|viewlsts|mngsiteadmin|aclinv|role|groups|mngsubwebs|addrole)\.aspx$'}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /_layouts/15/settings.aspx HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /sites/hr/_layouts/15/user.aspx HTTP/1.1" 403 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /_layouts/15/start.aspx HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /_layouts/15/settings.aspx HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-confluence-setup-admin
+  title: Confluence 초기 설정·관리자 생성 경로 요청 (CVE-2023-22515 대상)
+  description: 설치가 끝난 Confluence 에서 /setup/setupadministrator.action 등을 요청하는 것은 관리자 계정을 몰래 만드는 CVE-2023-22515 공격의 특징이다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2023-22515]
+  detection:
+    sel: {cs-uri-stem|re: /setup/(setupadministrator|setupadministrator-start|finishsetup)\.action$}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /setup/setupadministrator.action HTTP/1.1" 302 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /setup/finishsetup.action HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /login.action?os_destination=%2Findex.action HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-confluence-setup-restore
+  title: Confluence 백업 복원 경로 요청 (CVE-2023-22518 대상)
+  description: /json/setup-restore.action 은 Confluence 데이터를 통째로 덮어쓰는 복원 기능으로, CVE-2023-22518 로 인증 없이 호출돼 데이터가 삭제·장악됐다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2023-22518]
+  detection:
+    sel: {cs-uri-stem|re: '/json/setup-restore(-local|-progress)?\.action$'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /json/setup-restore.action HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /json/startheartbeatactivity.action HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-confluence-text-inline-template
+  title: Confluence text-inline.vm 템플릿 직접 요청 (CVE-2023-22527 대상)
+  description: /template/aui/text-inline.vm 은 화면 조각 템플릿이라 직접 요청될 일이 없다. CVE-2023-22527 원격 코드 실행이 이 경로를 쓴다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2023-22527]
+  detection:
+    sel: {cs-uri-stem|endswith: /template/aui/text-inline.vm}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /template/aui/text-inline.vm HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /display/HR/Home HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-jira-confluence-admin-external
+  title: 외부에서 Jira·Confluence 관리자 화면 접근
+  description: Jira(/secure/admin/)나 Confluence(/admin/*.action) 관리자 화면을 외부 IP 가 요청했다. 관리자 세션 탈취나 계정 대입 시도일 수 있다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|re: '^/(jira/)?(secure/admin/|admin/[^/]+\.action$|admin/users/)'}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /secure/admin/ViewApplicationProperties.jspa HTTP/1.1" 302 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /admin/viewgeneralconfig.action HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /secure/Dashboard.jspa HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /secure/admin/ViewApplicationProperties.jspa HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-moveit-isapi-endpoint
+  title: MOVEit Transfer moveitisapi.dll 외부 요청 (CVE-2023-34362 대상)
+  description: MOVEit Transfer 의 /moveitisapi/moveitisapi.dll 은 CVE-2023-34362 대량 침해(데이터 유출)에서 공격 첫 단계로 쓰인 경로다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190, cve.2023-34362]
+  falsepositives: [MOVEit 자동화 클라이언트의 정상 사용]
+  detection:
+    sel: {cs-uri-stem|startswith: /moveitisapi/moveitisapi.dll}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /moveitisapi/moveitisapi.dll HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /human.aspx HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "POST /moveitisapi/moveitisapi.dll HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-goanywhere-license-servlet
+  title: GoAnywhere MFT 라이선스 응답 서블릿 요청 (CVE-2023-0669 대상)
+  description: GoAnywhere MFT 의 /goanywhere/lic/accept 는 관리 콘솔 라이선스 처리 경로로, CVE-2023-0669 원격 코드 실행에 쓰였다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2023-0669]
+  detection:
+    sel: {cs-uri-stem|endswith: /lic/accept}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /goanywhere/lic/accept HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /goanywhere/auth/Login.xhtml HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-goanywhere-initial-account-setup
+  title: GoAnywhere MFT 초기 관리자 설정 화면 요청 (CVE-2024-0204 대상)
+  description: InitialAccountSetup.xhtml 은 설치 직후 관리자를 만드는 화면이다. 설치 뒤 요청되면 관리자 계정을 몰래 만드는 CVE-2024-0204 공격이다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2024-0204]
+  detection:
+    sel: {cs-uri-stem|endswith: /InitialAccountSetup.xhtml}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /goanywhere/wizard/InitialAccountSetup.xhtml HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /goanywhere/auth/Login.xhtml HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-screenconnect-setup-wizard
+  title: ConnectWise ScreenConnect 설치 마법사 요청 (CVE-2024-1709 대상)
+  description: 원격지원 도구 ScreenConnect 의 SetupWizard.aspx 는 설치 때만 쓰인다. 설치 뒤 요청되면 관리자 계정을 새로 만드는 CVE-2024-1709 공격이다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2024-1709]
+  detection:
+    sel: {cs-uri-stem|contains: /SetupWizard.aspx}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /SetupWizard.aspx/ HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /SetupWizard.aspx HTTP/1.1" 302 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /Host HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /Login?Reason=0 HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-papercut-setup-completed
+  title: PaperCut 설치 완료 페이지 직접 요청 (CVE-2023-27350 대상)
+  description: PaperCut MF/NG 의 service=page/SetupCompleted 페이지를 직접 부르면 로그인 없이 관리자 권한을 얻을 수 있었다(CVE-2023-27350).
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2023-27350]
+  detection:
+    sel: {cs-uri-stem: /app, cs-uri-query|contains: service=page/SetupCompleted}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /app?service=page/SetupCompleted HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /app?service=page/UserSummary HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-vcenter-vrops-plugin-upload
+  title: VMware vCenter vROps 플러그인 업로드 경로 요청 (CVE-2021-21972 대상)
+  description: vCenter 의 /ui/vropspluginui/rest/services/ 는 인증 없이 파일을 올릴 수 있던 CVE-2021-21972 경로다. vCenter 는 인터넷에 열면 안 된다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2021-21972]
+  detection:
+    sel: {cs-uri-stem|startswith: /ui/vropspluginui/rest/services/}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /ui/vropspluginui/rest/services/uploadova HTTP/1.1" 500 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /ui/vropspluginui/rest/services/getstatus HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /ui/ HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-vcenter-analytics-telemetry
+  title: VMware vCenter 분석 서비스 telemetry 경로 요청 (CVE-2021-22005 대상)
+  description: vCenter 의 /analytics/telemetry/ph/api/hyper/send 는 CEIP 원격 측정 수집 경로로, CVE-2021-22005 로 인증 없이 파일을 쓸 수 있었다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2021-22005]
+  detection:
+    sel: {cs-uri-stem|startswith: /analytics/telemetry/ph/}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /analytics/telemetry/ph/api/hyper/send HTTP/1.1" 201 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /analytics/ HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "POST /analytics/telemetry/ph/api/hyper/send HTTP/1.1" 201 1532 "-" "curl/8.5.0"'}
+
+- key: prod-zimbra-mboximport
+  title: Zimbra mboximport 경로 요청 (CVE-2022-27925 대상)
+  description: Zimbra 의 /service/extension/backup/mboximport 는 메일함 가져오기 관리 기능으로, CVE-2022-27925 로 웹셸 업로드에 악용됐다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2022-27925]
+  detection:
+    sel: {cs-uri-stem|startswith: /service/extension/backup/mboximport}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /service/extension/backup/mboximport HTTP/1.1" 401 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /service/home/~/?auth=co&view=text HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-roundcube-installer
+  title: Roundcube 웹메일 설치 도구(installer) 요청
+  description: Roundcube 의 /installer/ 는 설치 후 지워야 하는 설정 도구다. 남아 있으면 설정 파일을 덮어쓸 수 있어 자주 스캔된다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel_path: {cs-uri-stem|re: '/installer/(index\.php)?$'}
+    sel_rc_param: {cs-uri-query|contains: _step=}
+    sel_rc_dir: {cs-uri-stem|re: /(roundcube|roundcubemail|webmail|rc)/installer/}
+    condition: sel_path and (sel_rc_param or sel_rc_dir)
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /roundcube/installer/ HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /installer/index.php?_step=2 HTTP/1.1" 404 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /roundcube/?_task=mail&_mbox=INBOX HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /installer/ HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}

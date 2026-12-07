@@ -1,0 +1,21 @@
+title: 임시 폴더 파일에 실행 권한 부여
+id: f26d3fe5-a169-4d0d-8b76-e18c7571a06f
+status: experimental
+description: /tmp, /dev/shm, /var/tmp 의 파일에 chmod +x. 내려받은 악성 바이너리 실행 준비 단계.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.execution
+- attack.t1059.004
+- attack.defense-evasion
+- attack.t1222.002
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection:
+    CommandLine|re: \bchmod\s+(-\S+\s+)*(\+x|[ugoa]+\+\w*x\w*|[0-7]?[157][0-7]{2})\s+\S*(/tmp/|/dev/shm/|/var/tmp/)
+  condition: selection
+falsepositives:
+- 빌드/설치 스크립트
+level: medium

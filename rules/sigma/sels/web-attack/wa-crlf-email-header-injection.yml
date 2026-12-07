@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: '메일 헤더 주입(%0aBcc: 등)으로 스팸 발송 시도'
+id: d60a4a7b-ba2f-5d7e-a90c-a6025e523fbd
+status: experimental
+description: '문의 폼의 이메일·제목 칸에 줄바꿈과 Bcc:, Cc:, To: 를 넣어 서버 메일 기능으로 대량 스팸을 보내려는 시도.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri-raw|re: (?i)(%0d%0a|%0a|%0d)(%20)*(bcc|cc|to|from|subject|reply-to)(%3a|:)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

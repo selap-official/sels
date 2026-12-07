@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: FTP 로 DB 백업·덤프 파일 내려받기
+id: 2b604316-5afa-5c6c-897e-2e914d412d18
+status: experimental
+description: FTP 로 데이터베이스 백업 파일(.sql, .dump 등)을 내려받았다. 고객 정보가 통째로 빠져나가는 경로일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.exfiltration
+- attack.t1048
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: vsftpd
+    message|contains: OK DOWNLOAD
+  sel_ext:
+    message|contains:
+    - .sql"
+    - .sql.gz"
+    - .sql.zip"
+    - .dump"
+    - .bak"
+    - .mdb"
+    - .sqlite"
+    - .db"
+  condition: sel and sel_ext
+falsepositives:
+- 담당자가 직접 백업을 내려받는 경우
+level: medium
+license: SelS 자체 작성 규칙

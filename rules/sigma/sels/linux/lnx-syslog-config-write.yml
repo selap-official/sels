@@ -1,0 +1,52 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 시스템 로그 설정(rsyslog/journald) 수정
+id: b4d2d4ff-6f02-5555-b0ec-4a524e3aa399
+status: experimental
+description: rsyslog·journald 설정을 패키지 관리자·편집기가 아닌 프로그램이 썼다. 특정 로그를 버리거나 저장을 끄게 바꿔
+  흔적을 숨기려는 것일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.006
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+  - TargetFilename|startswith:
+    - /etc/rsyslog.d/
+    - /etc/systemd/journald.conf.d/
+    - /etc/syslog-ng/
+  - TargetFilename:
+    - /etc/rsyslog.conf
+    - /etc/systemd/journald.conf
+    - /etc/syslog.conf
+  filter:
+    Image|endswith:
+    - /dpkg
+    - /rpm
+    - /apt
+    - /apt-get
+    - /yum
+    - /dnf
+    - /zypper
+    - /unattended-upgrade
+    - /packagekitd
+    - /snapd
+    - /microdnf
+    - /pacman
+    - /vim
+    - /vi
+    - /vim.basic
+    - /vim.tiny
+    - /nvim
+    - /nano
+    - /emacs
+    - /mcedit
+    - /sudo
+  condition: sel and not filter
+falsepositives:
+- 구성 관리 도구의 배포
+level: medium
+license: SelS 자체 작성 규칙

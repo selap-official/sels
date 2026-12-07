@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ngrok 으로 PC를 인터넷에 터널로 노출
+id: 1b97b05f-746d-528b-9949-ee4f9e75de14
+status: experimental
+description: ngrok 으로 RDP(3389) 등 내부 포트를 인터넷에 공개하는 터널을 만들었다. 방화벽을 우회해 외부에서 바로 접속할
+  수 있게 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1572
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \ngrok.exe
+  - OriginalFileName: ngrok.exe
+  sel_cmd:
+    CommandLine|re|i: \s(tcp|http|tls|start|authtoken|config add-authtoken)\s
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PHPUnit eval-stdin.php 요청 (CVE-2017-9841 대상)
+id: 9f63f8ad-25a2-540d-8df6-e4e3e9b87734
+status: experimental
+description: 개발 도구 PHPUnit 의 eval-stdin.php 는 받은 내용을 그대로 실행한다(CVE-2017-9841). vendor
+  폴더가 공개된 사이트를 노리는 대량 스캔에서 자주 보인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2017-9841
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|endswith: /phpunit/src/Util/PHP/eval-stdin.php
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

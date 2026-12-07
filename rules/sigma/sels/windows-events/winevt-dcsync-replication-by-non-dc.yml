@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 도메인 컨트롤러가 아닌 계정의 AD 복제 요청 (DCSync 의심)
+id: 1666ab6d-f39d-5d01-94bf-3337278d4c41
+status: experimental
+description: 도메인 컨트롤러끼리만 쓰는 '디렉터리 변경 복제' 권한을 일반 계정이 사용했다. 모든 사용자의 암호 해시를 원격으로 빼내는
+  DCSync 공격의 핵심 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1003.006
+- attack.credential_access
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4662
+    AccessMask: '0x100'
+    Properties|contains:
+    - 1131f6aa-9c07-11d1-f79f-00c04fc2dcd2
+    - 1131f6ad-9c07-11d1-f79f-00c04fc2dcd2
+    - 89e95b76-444d-4c62-991a-0facbeda640c
+  filter_machine:
+    SubjectUserName|endswith: $
+  filter_aadc:
+    SubjectUserName|startswith: MSOL_
+  condition: selection and not filter_machine and not filter_aadc
+falsepositives:
+- Azure AD Connect 동기화 계정(MSOL_ 로 시작
+- 제외됨)
+- AD 백업·감사 제품
+level: high
+license: SelS 자체 작성 규칙

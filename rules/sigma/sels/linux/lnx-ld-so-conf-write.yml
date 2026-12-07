@@ -1,0 +1,46 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 라이브러리 검색 경로 설정(/etc/ld.so.conf.d) 추가
+id: 2ca71d5c-ffa7-56cf-8650-7efd98e063be
+status: experimental
+description: 패키지 관리자가 아닌 프로그램이 라이브러리 검색 경로 설정을 추가했다. 정상 라이브러리보다 먼저 악성 라이브러리가 불리도록
+  경로를 끼워 넣는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1574.006
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+  - TargetFilename|startswith: /etc/ld.so.conf.d/
+  - TargetFilename: /etc/ld.so.conf
+  filter:
+    Image|endswith:
+    - /dpkg
+    - /rpm
+    - /apt
+    - /apt-get
+    - /yum
+    - /dnf
+    - /zypper
+    - /unattended-upgrade
+    - /packagekitd
+    - /snapd
+    - /microdnf
+    - /pacman
+    - /vim
+    - /vi
+    - /vim.basic
+    - /vim.tiny
+    - /nvim
+    - /nano
+    - /emacs
+    - /mcedit
+    - /sudo
+  condition: sel and not filter
+falsepositives:
+- 직접 빌드한 프로그램 설치 스크립트
+level: medium
+license: SelS 자체 작성 규칙

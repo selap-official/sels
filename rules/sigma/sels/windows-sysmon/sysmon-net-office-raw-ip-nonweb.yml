@@ -1,0 +1,49 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Office 프로그램이 인터넷 IP 의 비표준 포트로 연결
+id: 8fb9e118-e2b4-5f17-b827-0a71c66cd0d4
+status: experimental
+description: Word·Excel·PowerPoint 가 외부 공인 IP 의 웹 이외 포트로 직접 연결했다. 악성 매크로나 문서 취약점이
+  명령 서버로 접속하는 모습일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1204.002
+- attack.t1571
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  sel:
+    Image|endswith:
+    - \winword.exe
+    - \excel.exe
+    - \powerpnt.exe
+    - \mspub.exe
+    - \msaccess.exe
+    - \eqnedt32.exe
+    Initiated: 'true'
+  filter_priv:
+    DestinationIp|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - 0.0.0.0/32
+    - 224.0.0.0/4
+    - 255.255.255.255/32
+    - ::1/128
+    - fe80::/10
+    - fc00::/7
+    - ff00::/8
+  filter_web:
+    DestinationPort:
+    - 80
+    - 443
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

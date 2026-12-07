@@ -1,0 +1,53 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 공용·PerfLogs·휴지통 폴더에 실행 파일 생성
+id: 980dcab9-fbca-54b2-819a-e0c5df09f14f
+status: experimental
+description: C:\Users\Public, C:\PerfLogs, 휴지통 폴더에 실행 파일이 만들어졌다. 모든 사용자가 쓸 수 있는 위치라
+  공격 도구를 숨겨 두는 단골 장소이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1036.005
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel_dir:
+    TargetFilename|contains:
+    - C:\Users\Public\
+    - C:\PerfLogs\
+    - \$Recycle.Bin\
+    - C:\Windows\Tasks\
+    - C:\Windows\debug\
+  sel_ext:
+    TargetFilename|endswith:
+    - .exe
+    - .dll
+    - .scr
+    - .ps1
+    - .bat
+    - .cmd
+    - .vbs
+    - .hta
+    - .sys
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  filter_pf:
+    Image|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  filter_desktop:
+    TargetFilename|contains: C:\Users\Public\Desktop\
+    TargetFilename|endswith: .lnk
+  condition: all of sel_* and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

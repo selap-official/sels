@@ -1,0 +1,20 @@
+title: 시스템 이벤트 로그 삭제 (104)
+id: 8f755e28-2fb9-4e87-a864-5487b985636c
+status: experimental
+description: System 채널에 기록된 이벤트 로그 삭제 이벤트.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.defense-evasion
+- attack.t1070.001
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    EventID: 104
+    Provider_Name: Microsoft-Windows-Eventlog
+  condition: selection
+falsepositives:
+- 관리자의 로그 정리
+level: medium

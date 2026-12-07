@@ -1,0 +1,44 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 국내 보안 프로그램이 임시·공용 폴더의 DLL 을 불러옴
+id: 7a4dcdb0-2666-50d1-a97a-4c72fd2b0adc
+status: experimental
+description: 금융·공공 보안 프로그램 프로세스가 Temp·Public·AppData\Roaming 의 DLL 을 로드했다. 신뢰받는 보안
+  프로그램에 악성 DLL 을 끼워 넣어 실행하는 'DLL 사이드로딩' 수법일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.defense_evasion
+- attack.t1574.002
+logsource:
+  product: windows
+  category: image_load
+detection:
+  sel_img:
+    Image|contains:
+    - \Wizvera\
+    - Veraport
+    - \DreamSecurity\
+    - MagicLine
+    - \INITECH\
+    - CrossWeb
+    - \RaonSecure\
+    - TouchEn
+    - IPinside
+    - AnySign
+    - Delfino
+    - nProtect
+    - CrossEX
+  sel_dll:
+    ImageLoaded|contains:
+    - \Users\Public\
+    - \AppData\Roaming\
+    - \Windows\Temp\
+    - \AppData\Local\Temp\
+  filter_signed:
+    Signed: 'true'
+  condition: all of sel_* and not filter_signed
+falsepositives:
+- 보안 프로그램 설치 중 임시 폴더에 풀린 자체 DLL (서명 확인)
+level: medium
+license: SelS 자체 작성 규칙

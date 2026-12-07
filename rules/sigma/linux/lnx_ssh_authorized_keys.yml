@@ -1,0 +1,21 @@
+title: 명령으로 SSH authorized_keys 변경
+id: 590ee9d1-bbac-436e-9d31-c9414068bb1f
+status: experimental
+description: echo/tee/cp 등으로 authorized_keys 에 공개키를 추가해 비밀번호 없는 접속 백도어를 만드는 행위.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.persistence
+- attack.t1098.004
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_file:
+    CommandLine|contains: authorized_keys
+  selection_write:
+    CommandLine|re: (>>?|\btee\b|\bcp\b|\bmv\b|\bsed\s+-i|\bvi\b|\bvim\b|\bnano\b|\bchattr\b)
+  condition: selection_file and selection_write
+falsepositives:
+- 관리자의 정상적인 키 등록
+level: high

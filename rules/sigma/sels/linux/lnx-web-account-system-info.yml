@@ -1,0 +1,44 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 계정이 시스템 정보 조회 (uname/hostname 등)
+id: 5dea8171-9df9-57f3-9813-88dcb13414cc
+status: experimental
+description: 웹 서버 계정이 uname, hostname, lsb_release, /etc/os-release 같은 운영체제 정보를 조회했다.
+  공격 도구를 고르기 위한 정찰이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1082
+- attack.t1505.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    User:
+    - '33'
+    - '48'
+    - www-data
+    - apache
+    - nginx
+    - httpd
+    - lighttpd
+  sel_i:
+  - Image|endswith:
+    - /uname
+    - /hostname
+    - /hostnamectl
+    - /lsb_release
+    - /lscpu
+    - /dmesg
+  - Image|endswith: /cat
+    CommandLine|contains:
+    - /etc/os-release
+    - /etc/issue
+    - /proc/version
+    - /etc/lsb-release
+  condition: sel and sel_i
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

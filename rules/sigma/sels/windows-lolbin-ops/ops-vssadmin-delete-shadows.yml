@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: vssadmin 으로 볼륨 섀도 복사본(백업) 삭제
+id: b6b89011-da6a-5aa1-844d-9971090350e5
+status: experimental
+description: vssadmin delete shadows 로 Windows 가 자동으로 만든 복원 지점을 지웠다. 랜섬웨어가 피해자의 파일
+  복구를 막을 때 거의 항상 실행한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.impact
+- attack.t1490
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \vssadmin.exe
+  - OriginalFileName:
+    - VSSADMIN.EXE
+  sel_cmd:
+    CommandLine|contains|all:
+    - delete
+    - shadows
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

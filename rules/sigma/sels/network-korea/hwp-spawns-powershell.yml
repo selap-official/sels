@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한글(HWP) 문서가 PowerShell 을 실행함
+id: da621d31-d601-5b83-8054-da8c8602176f
+status: experimental
+description: 한글 프로그램이 PowerShell 을 실행했다. 악성 HWP 문서가 추가 악성코드를 내려받거나 실행할 때 쓰는 대표적인 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1566.001
+- sels.korea
+- attack.execution
+- attack.t1059.001
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \Hwp.exe
+    - \HwpViewer.exe
+    - \Hword.exe
+  sel_child:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+    - \powershell_ise.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음
+level: high
+license: SelS 자체 작성 규칙

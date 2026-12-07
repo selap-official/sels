@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 다운로드 폴더에 디스크 이미지(.iso·.img·.vhd) 파일 저장
+id: 2ccdaab5-b515-53fa-8e72-66467b536d2f
+status: experimental
+description: 브라우저로 .iso·.img·.vhd 같은 디스크 이미지 파일이 저장됐다. 이 안에 악성 실행 파일을 넣으면 '인터넷에서 받음'
+  표시가 사라져 보안 경고를 피할 수 있어 피싱에 자주 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.initial_access
+- attack.t1553.005
+- attack.t1566
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel_dir:
+    TargetFilename|contains:
+    - \Downloads\
+    - \Content.Outlook\
+    - \INetCache\
+  sel_ext:
+    TargetFilename|endswith:
+    - .iso
+    - .img
+    - .vhd
+    - .vhdx
+  condition: all of sel_*
+falsepositives:
+- 운영체제 설치 이미지 다운로드
+level: low
+license: SelS 자체 작성 규칙

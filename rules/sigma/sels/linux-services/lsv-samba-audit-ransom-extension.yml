@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 공유 폴더 파일이 랜섬웨어 확장자로 이름 변경
+id: a071d25e-9438-5c15-9d00-d3dc528f361a
+status: experimental
+description: 공유 폴더 파일 이름이 .locked, .encrypted 같은 랜섬웨어가 붙이는 확장자로 바뀌었다. 파일 암호화가 진행 중일
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1486
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: smbd_audit
+    message|contains:
+    - '|rename|ok|'
+    - '|renameat|ok|'
+  sel_ext:
+    message|endswith:
+    - .locked
+    - .encrypted
+    - .crypted
+    - .crypt
+    - .enc1
+    - .lockbit
+    - .akira
+    - .ransom
+    - .makop
+    - .phobos
+  condition: sel and sel_ext
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

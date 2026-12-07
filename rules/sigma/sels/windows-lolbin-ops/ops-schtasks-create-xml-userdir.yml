@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: schtasks 로 임시 폴더의 XML 파일을 예약 작업으로 가져오기
+id: 5b9d071d-221b-5fbd-8c6f-a6485ca3628b
+status: experimental
+description: 임시·공용 폴더에 놓인 XML 파일로 예약 작업을 만들었다. 숨김 설정이 들어간 작업을 한 번에 심는 데 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \schtasks.exe
+  - OriginalFileName:
+    - schtasks.exe
+  sel_c:
+    CommandLine|contains|all:
+    - /create
+    - /xml
+  sel_dir:
+    CommandLine|contains:
+    - \AppData\
+    - \Temp\
+    - \Users\Public\
+    - \ProgramData\
+    - \Downloads\
+    - \PerfLogs\
+    - \Windows\Tasks\
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

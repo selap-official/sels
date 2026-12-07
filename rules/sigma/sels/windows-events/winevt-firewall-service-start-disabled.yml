@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Windows 방화벽 서비스 시작 유형을 '사용 안 함'으로 변경
+id: f108f9d8-96af-5ebb-ad17-3e4ffef30869
+status: experimental
+description: Windows 방화벽 서비스가 다시 켜지지 않도록 설정됐다. 방화벽을 영구히 끄려는 행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1562.004
+- attack.defense_evasion
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    EventID: 7040
+    param4: mpssvc
+    param3:
+    - disabled
+    - 사용 안 함
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

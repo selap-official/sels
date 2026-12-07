@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SELinux 가 웹 서버의 외부 연결을 막음
+id: 591530d3-a071-5146-95a7-a40f697d7645
+status: experimental
+description: SELinux 가 웹 서버 권한(httpd_t)으로 다른 서버에 접속하려는 것을 막았다. 웹셸의 역방향 접속이나 악성 파일
+  다운로드 시도일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1071
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: kernel
+    message|contains|all:
+    - 'avc:  denied'
+    - '{ name_connect }'
+    - scontext=system_u:system_r:httpd_t
+  condition: sel
+falsepositives:
+- 외부 API 를 호출하는 웹 앱(httpd_can_network_connect 미설정)
+level: medium
+license: SelS 자체 작성 규칙

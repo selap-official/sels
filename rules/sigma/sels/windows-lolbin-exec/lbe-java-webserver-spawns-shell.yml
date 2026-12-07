@@ -1,0 +1,46 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 톰캣·자바 웹 서버가 명령창·PowerShell 실행
+id: 21193ef1-e218-5695-8989-ff4ebc4ba8c4
+status: experimental
+description: 톰캣(tomcat) 같은 자바 기반 웹 서버가 cmd·powershell 을 실행했다. JSP 웹셸이나 자바 취약점(Log4Shell
+  등) 공격으로 명령이 실행된 신호다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1505.003
+- attack.t1190
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+  - ParentImage|endswith:
+    - \tomcat.exe
+    - \tomcat7.exe
+    - \tomcat8.exe
+    - \tomcat9.exe
+    - \tomcat10.exe
+  - ParentImage|contains|all:
+    - \java
+    - tomcat
+  - ParentCommandLine|contains:
+    - catalina
+    - org.apache.catalina
+    - jboss
+    - weblogic
+    - jeus
+  sel_child:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \certutil.exe
+    - \whoami.exe
+    - \bitsadmin.exe
+    - \curl.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

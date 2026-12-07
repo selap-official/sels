@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 개발 프로젝트 파일(composer.json, docker-compose.yml 등) 요청
+id: ca9bcd2e-01ae-59d5-a26e-a58135f8f133
+status: experimental
+description: composer.lock, package.json, docker-compose.yml, .vscode/, .idea/ 같은
+  개발 파일로 사용 라이브러리 버전·내부 구성을 알아내려는 탐색.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)^/([\w-]+/)?(composer\.(json|lock)|package-lock\.json|yarn\.lock|gemfile(\.lock)?|requirements\.txt|pipfile(\.lock)?|docker-compose\.ya?ml|dockerfile|\.dockerignore|\.gitlab-ci\.yml|\.travis\.yml|jenkinsfile|\.vscode/[\w.-]+|\.idea/[\w.-]+|\.project|\.classpath|pom\.xml|build\.gradle|web\.xml)$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

@@ -1,0 +1,43 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 작업 스케줄러가 아닌 프로그램이 예약 작업 파일을 직접 생성
+id: eece0ec9-f732-5a43-ba1b-aa12052b855d
+status: experimental
+description: C:\Windows\System32\Tasks 의 예약 작업 정의 파일을 작업 스케줄러 서비스가 아닌 프로그램이 직접 만들었다.
+  기록을 남기지 않고 예약 작업을 심으려는 시도일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.persistence
+- attack.t1053.005
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel:
+    TargetFilename|startswith:
+    - C:\Windows\System32\Tasks\
+    - C:\Windows\SysWOW64\Tasks\
+  filter_sched:
+    Image|endswith:
+    - \svchost.exe
+    - \taskeng.exe
+    - \schtasks.exe
+    - \mmc.exe
+    - \taskhostw.exe
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  filter_pf:
+    Image|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

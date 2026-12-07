@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: DB(MySQL/MariaDB) 로그인 거부 급증
+id: 4de7eba9-f8eb-526c-a98f-d1d9e5f5a956
+status: experimental
+description: 데이터베이스 로그인 거부(Access denied)가 짧은 시간에 많이 쌓였다. 인터넷에 열린 DB 의 비밀번호를 맞히려는
+  공격일 가능성이 크다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110.001
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - mysqld
+    - mariadbd
+    - mariadb
+    - mysql
+    message|contains: Access denied for user
+  timeframe: 5m
+  condition: sel | count() by hostname > 15
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

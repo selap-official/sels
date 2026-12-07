@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 시스템 도구의 복사본을 다른 폴더에서 실행
+id: 7aa62e62-6869-50f5-b5e5-1a1113cefa05
+status: experimental
+description: certutil·mshta·rundll32·regsvr32·wscript·cscript 가 원래 위치(System32/SysWOW64)가
+  아닌 곳에서 실행됐다. 감시를 피하려고 시스템 도구를 다른 폴더로 복사해 실행하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1036.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - \certutil.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \bitsadmin.exe
+    - \cmstp.exe
+    - \odbcconf.exe
+    - \msiexec.exe
+  filter_sys:
+    Image|startswith:
+    - C:\Windows\System32\
+    - C:\Windows\SysWOW64\
+    - C:\Windows\WinSxS\
+    - C:\Windows\servicing\
+    - C:\$WINDOWS.~BT\
+    - C:\Windows\SystemTemp\
+  condition: sel and not filter_sys
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

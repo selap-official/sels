@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: net stop 으로 백업·스냅샷 서비스 중지
+id: 8d99e94d-b7be-57b4-a953-b21a98e26aa5
+status: experimental
+description: Veeam·Acronis·Backup Exec·볼륨 섀도 복사 같은 백업 관련 서비스를 멈췄다. 랜섬웨어가 암호화 전에 백업을
+  무력화하는 단계다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1489
+- attack.t1490
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \net.exe
+    - \net1.exe
+  - OriginalFileName:
+    - net.exe
+    - net1.exe
+  sel_op:
+    CommandLine|contains: ' stop '
+  sel_svc:
+    CommandLine|contains:
+    - veeam
+    - backupexec
+    - acronis
+    - wbengine
+    - sqlwriter
+    - '"volume shadow copy"'
+    - ' vss'
+    - shadowprotect
+    - veritas
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

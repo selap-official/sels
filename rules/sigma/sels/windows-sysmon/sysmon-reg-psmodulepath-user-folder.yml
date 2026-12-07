@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 모듈 경로(PSModulePath)에 임시·공용 폴더 추가
+id: 597023fb-bb4f-5c97-960f-f1b3365ea3f9
+status: experimental
+description: PSModulePath 에 임시·공용 폴더를 넣으면 PowerShell 이 그곳의 모듈을 자동으로 불러온다. 악성 모듈을 정상
+  명령처럼 실행시키는 지속성 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546.013
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_key:
+    TargetObject|contains: \Environment\
+    TargetObject|endswith: \PSModulePath
+  sel_val:
+    Details|contains:
+    - \AppData\Local\Temp
+    - \Windows\Temp
+    - \Users\Public
+    - C:\PerfLogs
+    - \Downloads
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

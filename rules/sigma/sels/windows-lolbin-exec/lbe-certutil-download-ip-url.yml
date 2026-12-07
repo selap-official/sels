@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: certutil 이 IP 주소로 된 웹 주소에 접속
+id: 2cefaa9b-fadf-5372-95b0-bb2db3182225
+status: experimental
+description: certutil 명령에 도메인 대신 숫자 IP 주소로 된 URL 이 들어 있다. 공격 서버에서 직접 파일을 받는 전형적인 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \certutil.exe
+  - OriginalFileName: CertUtil.exe
+  sel_ip:
+    CommandLine|re: (?i)(https?|ftp)://\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 따옴표 뒤 주석으로 나머지 SQL 을 잘라내는 인증 우회
+id: d139b853-1967-5433-b8b2-bd6d0d8351a6
+status: experimental
+description: 아이디에 admin'-- 처럼 따옴표와 주석 기호를 넣어 비밀번호 확인 부분을 무시하게 만드는 로그인 우회 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-query|re: (?i)\w['\"]\s*\)*\s*(--[\s-]|--$|--&|#|;\s*--)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

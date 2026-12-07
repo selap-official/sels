@@ -1,0 +1,40 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: netsh 로 사용자 폴더 프로그램에 방화벽 허용 규칙 추가
+id: 77eb0401-8ede-5f38-81f4-e73ce2d7ce46
+status: experimental
+description: 임시·공용 폴더에 있는 프로그램이 통신할 수 있도록 방화벽 허용 규칙을 만들었다. 악성 프로그램이 외부와 통신하거나 접속을
+  받으려는 행위일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.004
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \netsh.exe
+  - OriginalFileName:
+    - netsh.exe
+  sel_cmd:
+    CommandLine|contains|all:
+    - add
+    - rule
+    - allow
+    - program=
+  sel_dir:
+    CommandLine|contains:
+    - \AppData\
+    - \Temp\
+    - \Users\Public\
+    - \ProgramData\
+    - \Downloads\
+    - \PerfLogs\
+    - \Windows\Tasks\
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

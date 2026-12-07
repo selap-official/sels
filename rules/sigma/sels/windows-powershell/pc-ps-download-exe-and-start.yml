@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령줄 한 줄로 실행 파일을 받아 곧바로 실행
+id: ff843658-d1f4-5c70-870a-d24de7246e7d
+status: experimental
+description: 한 줄의 powershell 명령으로 실행 파일을 받아(-OutFile/DownloadFile) 바로 Start-Process
+  하는 행위. 악성코드 드로퍼의 전형적인 형태다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel_dl:
+    CommandLine|re: (?i)-outfile\s|downloadfile
+  sel_exe:
+    CommandLine|re: (?i)\.(exe|scr|dll|msi|hta|bat)\b
+  sel_run:
+    CommandLine|re: (?i)start-process|\bsaps\b|\bstart\s|invoke-item|\bii\s|rundll32|msiexec
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

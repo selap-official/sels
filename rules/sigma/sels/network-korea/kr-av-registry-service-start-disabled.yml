@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 레지스트리에서 국산 백신 서비스 시작 유형이 '사용 안 함'으로 바뀜
+id: a4e1c055-087e-5a54-b3b7-fcfa17041506
+status: experimental
+description: 서비스 설정 레지스트리(Start 값)가 4(사용 안 함)로 바뀌었고 대상이 V3·알약·바이로봇 서비스다. 도구를 쓰지 않고
+  레지스트리를 직접 고쳐 백신을 끄는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- sels.korea
+- attack.t1562.001
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_key:
+    TargetObject|contains: \Services\
+    TargetObject|endswith: \Start
+  sel_name:
+    TargetObject|contains:
+    - AhnLab
+    - V3Lite
+    - V3LSvc
+    - V3Svc
+    - V3 Lite
+    - ASDSvc
+    - ALYac
+    - AYAgent
+    - AYCAgent
+    - AYRTSrv
+    - ESTsoft
+    - ViRobot
+    - HAURI
+  sel_val:
+    Details: DWORD (0x00000004)
+  condition: all of sel_*
+falsepositives:
+- 백신 제거 프로그램 실행 중의 정상 변경 (변경한 프로세스 확인)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 컨테이너 탈출 점검 도구 실행
+id: 7ff49b60-5bae-53e6-b0b6-9a94f733f792
+status: experimental
+description: deepce, amicontained, CDK, botb 처럼 컨테이너 밖(호스트)으로 나갈 방법을 찾는 도구가 실행됐다.
+  컨테이너에 침입한 공격자가 호스트 장악을 노리는 단계다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.privilege_escalation
+- attack.t1613
+- attack.t1611
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - deepce
+    - amicontained
+    - cdk evaluate
+    - cdk run
+    - cdk auto-escape
+    - 'botb '
+    - /botb
+    - kubeletctl
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

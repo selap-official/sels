@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 시스템 핵심 폴더 통째 삭제 (rm -rf /, /etc, /var 등)
+id: 8092eed7-a856-5b14-8dd4-88551565ba31
+status: experimental
+description: rm -rf 로 /, /etc, /var, /home, /usr, /boot 같은 시스템 핵심 폴더 전체를 지우려 했다. 서버를
+  못 쓰게 만드는 파괴 행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1485
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /rm
+    CommandLine|re: \s-(?:[a-zA-Z]*[rR][a-zA-Z]*|-recursive)(?:\s|$)
+  sel_p:
+  - CommandLine|re: \s/(?:\*|etc|var|home|usr|boot|bin|sbin|lib|lib64|opt|srv|root|var/lib|var/lib/mysql|var/lib/postgresql|var/www)?/?\*?(?:\s|$)
+  - CommandLine|contains: --no-preserve-root
+  condition: sel and sel_p
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

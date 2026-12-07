@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 다른 사용자 권한으로 실행되는 파일 찾기 (find -user root -perm)
+id: fae71877-8ee6-5105-8193-e19749d4b23e
+status: experimental
+description: find 로 root 소유이면서 특별한 실행 권한이 있는 파일, 또는 쓰기 가능한 root 소유 파일을 찾았다. 권한 상승에
+  쓸 프로그램을 고르는 정찰이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1083
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /find
+    CommandLine|contains:
+    - -user root
+    - -uid 0
+  sel_p:
+    CommandLine|contains:
+    - -writable
+    - -perm -o+w
+    - -perm -2
+    - -perm -o+x
+    - -perm -g+w
+  condition: sel and sel_p
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

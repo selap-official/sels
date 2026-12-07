@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 이벤트 추적 함수(EtwEventWrite) 메모리 패치
+id: dfe970f3-dd37-57f2-be28-7d793b094bca
+status: experimental
+description: ntdll 의 이벤트 추적 함수를 덮어써서 Windows 이벤트 추적(ETW)이 기록되지 않게 하는 행위. 보안 도구가 공격을
+  볼 수 없게 만든다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+- attack.t1562.006
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_fn:
+    ScriptBlockText|contains:
+    - EtwEventWrite
+    - NtTraceEvent
+  sel_patch:
+    ScriptBlockText|contains:
+    - VirtualProtect
+    - GetProcAddress
+    - Marshal]::Copy
+    - WriteProcessMemory
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

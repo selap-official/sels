@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령어(copy·xcopy·robocopy)로 공동인증서(NPKI) 폴더를 복사함
+id: 975701b7-fa7f-502b-b549-1077e57d8553
+status: experimental
+description: 명령 프롬프트 복사 도구로 NPKI 인증서 폴더나 개인키 파일(signPri.key)을 다른 곳으로 옮겼다. 일반 사용자는
+  인증서 관리 프로그램으로 복사하므로, 스크립트에 의한 탈취일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1552.004
+- sels.korea
+- attack.collection
+- attack.t1005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_cmd:
+  - CommandLine|contains:
+    - 'copy '
+    - xcopy
+    - robocopy
+    - Copy-Item
+    - 'move '
+    - Move-Item
+    - 'cpi '
+  sel_path:
+    CommandLine|contains:
+    - \NPKI
+    - signPri.key
+  condition: all of sel_*
+falsepositives:
+- IT 담당자가 PC 교체 시 인증서를 일괄 이전하는 경우
+level: medium
+license: SelS 자체 작성 규칙

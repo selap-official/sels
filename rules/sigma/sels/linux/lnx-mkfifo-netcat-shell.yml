@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 이름 있는 파이프(mkfifo)와 네트워크 도구로 셸 연결
+id: 2a7206d3-408a-5c38-9fed-c1d97f8e19e2
+status: experimental
+description: mkfifo/mknod 로 만든 파이프를 nc·openssl·telnet 과 이어 셸을 연결했다. -e 옵션이 없는 nc 로
+  리버스 셸을 만드는 잘 알려진 방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - mkfifo
+    - mknod
+  sel_n:
+    CommandLine|contains:
+    - 'nc '
+    - 'ncat '
+    - 'netcat '
+    - s_client
+    - 'telnet '
+  sel_sh:
+    CommandLine|contains:
+    - sh -i
+    - /bin/sh
+    - /bin/bash
+    - bash -i
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

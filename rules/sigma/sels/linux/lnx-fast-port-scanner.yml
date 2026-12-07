@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 고속 포트 스캐너 실행 (masscan/zmap/rustscan/naabu)
+id: bbf46958-b200-5671-8d86-b7b1a27fccd6
+status: experimental
+description: masscan·zmap·rustscan·naabu 같은 대량 포트 스캐너가 실행됐다. 일반 업무 서버에서 쓸 일이 거의 없고,
+  침입 서버가 다른 곳을 공격할 대상을 찾는 모습일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1046
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /masscan
+    - /zmap
+    - /rustscan
+    - /naabu
+    - /pnscan
+    - /zgrab
+    - /zgrab2
+  filter:
+    CommandLine|re: \s(?:--version|-V|--help|-h)$
+  condition: sel and not filter
+falsepositives:
+- 허가된 취약점 점검
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 계정에 Kerberos 사전 인증 해제 설정 (AS-REP 로스팅 준비)
+id: f5905159-cecd-5ade-8f40-b776a27c46b6
+status: experimental
+description: 사용자 계정에 "Kerberos 사전 인증 필요 없음"이 켜졌다. 이렇게 되면 누구나 이 계정의 암호 해시를 받아 오프라인으로
+  풀 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1558.004
+- attack.credential_access
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4738
+    UserAccountControl|contains:
+    - '%%2096'
+    - '''Don''t Require Preauth'' - Enabled'
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

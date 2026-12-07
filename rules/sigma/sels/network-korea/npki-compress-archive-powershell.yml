@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 로 공동인증서(NPKI) 폴더를 압축함
+id: 9fc12957-2c02-55ab-b3e4-d0351e5fd7ef
+status: experimental
+description: PowerShell 의 Compress-Archive 나 .NET ZipFile 로 NPKI 폴더를 압축했다. 별도 압축 프로그램
+  없이 인증서를 묶어 유출하려는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1552.004
+- sels.korea
+- attack.collection
+- attack.t1560.001
+- attack.execution
+- attack.t1059.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_cmd:
+    CommandLine|contains:
+    - Compress-Archive
+    - ZipFile
+    - CreateFromDirectory
+  sel_path:
+    CommandLine|contains:
+    - \NPKI
+    - signPri.key
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 거의 없음
+level: high
+license: SelS 자체 작성 규칙

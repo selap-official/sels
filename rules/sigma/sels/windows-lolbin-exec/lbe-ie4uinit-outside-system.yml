@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ie4uinit 가 시스템 폴더 밖에서 실행됨
+id: 83a0a147-85f7-5ce0-8783-1dd820c29631
+status: experimental
+description: 브라우저 초기화 도구 ie4uinit 는 같은 폴더의 설정 파일(ieuinit.inf)을 읽는다. 다른 폴더로 복사해 조작한
+  INF 와 함께 실행하면 임의 코드를 실행할 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith: \ie4uinit.exe
+  filter_sys:
+    Image|startswith:
+    - C:\Windows\System32\
+    - C:\Windows\SysWOW64\
+    - C:\Windows\WinSxS\
+  condition: sel_img and not filter_sys
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

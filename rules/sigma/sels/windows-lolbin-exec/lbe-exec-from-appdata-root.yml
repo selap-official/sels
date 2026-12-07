@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: AppData 최상위 폴더에서 실행 파일 실행
+id: 048053ab-4907-5701-b7dd-159449d98475
+status: experimental
+description: AppData\Roaming 이나 AppData\Local 바로 아래에 놓인 실행 파일이 실행됐다. 정상 프로그램은 하위 폴더에
+  설치되므로, 최상위 실행 파일은 악성코드일 가능성이 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    Image|re: (?i)\\AppData\\(Roaming|Local|LocalLow)\\[^\\]+\.(exe|scr|com|pif)$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

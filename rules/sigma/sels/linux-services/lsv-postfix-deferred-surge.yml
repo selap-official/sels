@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 보내지 못하고 쌓이는 메일 급증 (발송 대기열 폭증)
+id: 50a53c47-981c-5b47-8738-0d081b828775
+status: experimental
+description: 상대 메일 서버가 받지 않아 '보류(deferred)'된 메일이 짧은 시간에 많이 생겼다. 서버가 스팸을 대량 발송하고 있을
+  때 나타나는 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1496
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program|startswith: postfix/
+    message|contains: status=deferred
+  timeframe: 10m
+  condition: sel | count() by hostname > 100
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

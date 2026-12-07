@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 내부 장비가 해킹 도구 기본 포트(4444·1337·31337 등)로 연결함
+id: b05a1011-6142-55b7-a2c1-368c384f98be
+status: experimental
+description: 사내 장비가 원격 조종 도구와 공격 프레임워크가 기본값으로 쓰는 포트로 외부에 연결했다. 리버스 셸 연결일 가능성이 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1571
+- attack.execution
+- attack.t1059
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port:
+    - 4444
+    - 4445
+    - 1337
+    - 31337
+    - 12345
+    - 54321
+  src_internal:
+    src_ip|cidr: &id001
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  dst_internal:
+    dst_ip|cidr: *id001
+  condition: sel and src_internal and not dst_internal
+falsepositives:
+- 같은 포트를 쓰는 개발용 서비스
+level: medium
+license: SelS 자체 작성 규칙

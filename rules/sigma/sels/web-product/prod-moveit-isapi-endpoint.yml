@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: MOVEit Transfer moveitisapi.dll 외부 요청 (CVE-2023-34362 대상)
+id: 1cd24def-4a19-5456-a215-39d3f90eeea8
+status: experimental
+description: MOVEit Transfer 의 /moveitisapi/moveitisapi.dll 은 CVE-2023-34362 대량 침해(데이터
+  유출)에서 공격 첫 단계로 쓰인 경로다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2023-34362
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /moveitisapi/moveitisapi.dll
+  filter_internal:
+    c-ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - ::1/128
+    - fc00::/7
+  condition: sel and not filter_internal
+falsepositives:
+- MOVEit 자동화 클라이언트의 정상 사용
+level: medium
+license: SelS 자체 작성 규칙

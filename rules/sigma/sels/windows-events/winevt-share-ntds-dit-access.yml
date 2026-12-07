@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 관리 공유를 통해 AD 데이터베이스(ntds.dit) 접근
+id: 83ac2488-8f62-59d1-bcef-5d5e93aa6a54
+status: experimental
+description: 네트워크 공유로 도메인 컨트롤러의 계정 데이터베이스 파일 ntds.dit 에 접근했다. 회사 전체 계정의 암호 해시를 빼 가려는
+  행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1003.003
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5145
+    RelativeTargetName|contains: ntds.dit
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

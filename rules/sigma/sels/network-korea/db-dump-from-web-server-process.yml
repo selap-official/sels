@@ -1,0 +1,51 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 프로세스가 데이터베이스 덤프(mysqldump 등)를 실행함
+id: b3e3bcca-4230-5e5e-8df8-9bdf418dcae4
+status: experimental
+description: Apache·IIS·PHP·Tomcat 같은 웹 서버 프로세스가 mysqldump·sqlcmd·bcp 등을 직접 또는 명령창을
+  거쳐 실행했다. 웹셸로 회원 DB 를 통째로 빼내는 전형적인 개인정보 유출 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.collection
+- attack.t1005
+- attack.exfiltration
+- attack.t1048
+- attack.persistence
+- attack.t1505.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \httpd.exe
+    - \w3wp.exe
+    - \php-cgi.exe
+    - \php.exe
+    - \nginx.exe
+    - \tomcat.exe
+    - \tomcat8.exe
+    - \tomcat9.exe
+    - \java.exe
+  sel_dump:
+  - Image|endswith:
+    - \mysqldump.exe
+    - \sqlcmd.exe
+    - \bcp.exe
+    - \pg_dump.exe
+    - \exp.exe
+    - \expdp.exe
+    - \osql.exe
+  - CommandLine|contains:
+    - mysqldump
+    - sqlcmd
+    - 'bcp '
+    - pg_dump
+    - expdp
+  condition: all of sel_*
+falsepositives:
+- 웹 관리 화면에서 DB 백업 기능을 실행하는 경우 (드묾)
+level: critical
+license: SelS 자체 작성 규칙

@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: UAC 우회 - mscfile(관리 콘솔) 실행 명령 가로채기
+id: 99f7ce75-7571-5ab2-a8f9-993116177433
+status: experimental
+description: HKCU 의 mscfile\shell\open\command 를 설정하면 eventvwr 등 자동 승격 프로그램이 공격자 명령을
+  관리자 권한으로 실행한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1548.002
+- attack.privilege_escalation
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|startswith: HKU\
+    TargetObject|contains: \mscfile\shell\open\command
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

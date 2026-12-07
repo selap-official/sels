@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 다운로드 폴더의 VBS/JS 스크립트 실행
+id: 897c128d-6dc1-5878-ba26-8f70c4c2e002
+status: experimental
+description: wscript·cscript 가 Downloads 폴더의 스크립트를 실행했다. 웹이나 메일에서 받은 악성 스크립트를 사용자가
+  직접 연 경우가 대부분이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.005
+- attack.t1059.007
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \wscript.exe
+    - \cscript.exe
+  - OriginalFileName:
+    - wscript.exe
+    - cscript.exe
+  sel_path:
+    CommandLine|contains: \Downloads\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

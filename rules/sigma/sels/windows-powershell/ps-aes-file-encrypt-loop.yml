@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 폴더 전체 파일을 AES 로 암호화하고 원본 삭제·이름 변경
+id: 51d1c969-d9b9-555a-97a7-245849964952
+status: experimental
+description: Get-ChildItem -Recurse 로 파일을 훑으며 AES 로 암호화한 뒤 원본을 지우거나 확장자를 바꾸는 행위. PowerShell
+  로 만든 랜섬웨어의 핵심 동작이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.impact
+- attack.t1486
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_walk:
+    ScriptBlockText|re: (?i)(get-childitem|gci|\bdir\b|\bls\b)[^\r\n]*-recurse
+  sel_aes:
+    ScriptBlockText|re: (?i)aesmanaged|aes\]::create|rijndaelmanaged|aescryptoserviceprovider
+  sel_enc:
+    ScriptBlockText|contains: CreateEncryptor
+  sel_rm:
+    ScriptBlockText|re: (?i)remove-item|\.delete\(\)|rename-item|move-item
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

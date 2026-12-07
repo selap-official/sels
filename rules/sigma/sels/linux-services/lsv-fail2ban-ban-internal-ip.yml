@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: fail2ban 이 사내(내부) 주소를 차단
+id: 4cbb5031-c2ca-5790-a314-c3cfaa0803da
+status: experimental
+description: fail2ban 이 사내 대역 주소를 공격자로 판단해 차단했다. 내부 PC·서버가 감염되어 다른 서버를 공격하고 있을 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1110
+- attack.t1021
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program|startswith: fail2ban
+    message|contains: '] Ban '
+    message|re: \] Ban (?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)
+  condition: sel
+falsepositives:
+- 사내 직원이 비밀번호를 여러 번 틀린 경우
+level: medium
+license: SelS 자체 작성 규칙

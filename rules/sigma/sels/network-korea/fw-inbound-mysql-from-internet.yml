@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 MySQL/MariaDB(3306) 접속이 허용됨
+id: 43d95c33-a750-5b58-a352-59b9ac78bcc2
+status: experimental
+description: 외부 주소가 MySQL 포트에 직접 접속했다. 쇼핑몰·게시판 DB 를 인터넷에 열어 두면 비밀번호 대입과 개인정보 유출로 이어진다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.credential_access
+- attack.t1110
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port: 3306
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and not src_internal and not blocked
+falsepositives:
+- 외주 개발사가 원격으로 DB 에 접속하도록 열어 둔 경우
+level: medium
+license: SelS 자체 작성 규칙

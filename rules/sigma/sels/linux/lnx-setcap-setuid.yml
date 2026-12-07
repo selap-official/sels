@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 실행 파일에 cap_setuid 권한(capability) 부여
+id: a5d091ed-0202-561f-80f9-87fffe27468e
+status: experimental
+description: setcap 으로 실행 파일에 사용자 번호를 바꿀 수 있는 권한(cap_setuid/cap_setgid/cap_sys_admin
+  등)을 줬다. setuid 와 같은 효과의 숨은 root 백도어다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1548.001
+- attack.persistence
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /setcap
+    CommandLine|contains:
+    - cap_setuid
+    - cap_setgid
+    - cap_sys_admin
+    - cap_dac_override
+    - cap_dac_read_search
+    - cap_sys_ptrace
+    - cap_sys_module
+    - cap_chown
+    - cap_fowner
+    - =ep all
+    - ' all+ep'
+    - ' all=ep'
+  condition: sel
+falsepositives:
+- 특수 권한이 필요한 감시 도구 설치
+level: high
+license: SelS 자체 작성 규칙

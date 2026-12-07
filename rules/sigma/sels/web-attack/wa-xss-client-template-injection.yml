@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 클라이언트 템플릿 표현식 ({{constructor.constructor}}) 주입
+id: e5da3454-5f5f-55a9-958b-b4c78987f6ad
+status: experimental
+description: AngularJS·Vue 같은 화면 템플릿 문법에 constructor.constructor('...')() 를 넣어 스크립트를
+  실행하려는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1189
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)\{\{[^}]*(constructor\s*\.\s*constructor|\$on\s*\.\s*constructor|\$eval\s*\(|tostring\s*\(\s*\)\s*\.\s*constructor)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

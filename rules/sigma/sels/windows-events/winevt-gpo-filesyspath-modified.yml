@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 그룹 정책(GPO) 파일 경로 변경
+id: 29446b6b-bec2-5859-a269-37a5f2b428f6
+status: experimental
+description: 그룹 정책이 실제 설정 파일을 읽어 오는 경로가 바뀌었다. 공격자가 자기 서버의 악성 정책을 전체 PC 에 배포하려 할 때
+  쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1484.001
+- attack.privilege_escalation
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5136
+    AttributeLDAPDisplayName: gPCFileSysPath
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

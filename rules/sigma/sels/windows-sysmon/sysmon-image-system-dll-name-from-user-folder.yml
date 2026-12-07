@@ -1,0 +1,48 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Windows 시스템 DLL 이름의 파일을 임시·공용 폴더에서 로드(DLL 사이드로딩)
+id: 0eed84ec-4f9f-5779-b10a-01ae552a6511
+status: experimental
+description: version.dll·dbghelp.dll·wininet.dll 같은 Windows 시스템 DLL 과 같은 이름의 파일이 임시·다운로드·공용
+  폴더에서 로드됐다. 정상 프로그램이 악성 DLL 을 대신 불러오게 하는 사이드로딩 공격이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1574.002
+logsource:
+  product: windows
+  category: image_load
+detection:
+  sel_name:
+    ImageLoaded|endswith:
+    - \version.dll
+    - \dbghelp.dll
+    - \wininet.dll
+    - \winhttp.dll
+    - \userenv.dll
+    - \cryptbase.dll
+    - \dwmapi.dll
+    - \uxtheme.dll
+    - \wtsapi32.dll
+    - \netapi32.dll
+    - \secur32.dll
+    - \dbgcore.dll
+    - \winmm.dll
+    - \iphlpapi.dll
+    - \profapi.dll
+    - \mpclient.dll
+    - \wbemcomn.dll
+    - \propsys.dll
+  sel_dir:
+    ImageLoaded|contains:
+    - \AppData\Local\Temp\
+    - \Windows\Temp\
+    - \Users\Public\
+    - \Downloads\
+    - C:\PerfLogs\
+    - \$Recycle.Bin\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

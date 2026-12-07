@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령줄에서 데이터베이스 통째 삭제 (DROP DATABASE)
+id: d615a57e-b411-5d58-aac5-31adc8df8242
+status: experimental
+description: mysql/psql 명령줄로 DROP DATABASE 를 실행했다. 데이터 파괴 또는 '데이터를 지웠으니 돈을 내라'는 협박형
+  공격에서 보인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1485
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - mysql
+    - mariadb
+    - psql
+  sel_d:
+    CommandLine|re: (?i)drop\s+(?:database|schema)
+  condition: sel and sel_d
+falsepositives:
+- 개발 서버의 시험 DB 정리
+level: medium
+license: SelS 자체 작성 규칙

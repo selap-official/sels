@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: CMS 전용 스캐너(WPScan, JoomScan, droopescan 등) 사용 흔적
+id: 39cac489-9275-5884-8111-be99150cc33e
+status: experimental
+description: 워드프레스·줌라·드루팔 같은 CMS 의 플러그인·취약 버전을 찾는 전용 스캐너의 흔적.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.002
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-useragent|re: (?i)wpscan|joomscan|joomlavs|droopescan|cmsmap|whatweb|wappalyzer-cli|cmseek
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

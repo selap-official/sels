@@ -1,0 +1,28 @@
+title: Apache Struts OGNL 표현식 삽입
+id: 08d4ffc5-d9c9-457f-86ed-ad1d7623c76d
+status: experimental
+description: 'OGNL 표현식(%{...}, #_memberAccess, @java.lang.Runtime@ 등)을 이용한 Struts 원격 코드 실행 시도.'
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.initial-access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection:
+    c-uri|contains:
+    - '%{(#'
+    - ${(#
+    - '#_memberAccess'
+    - '@java.lang.Runtime@'
+    - ognl.OgnlContext
+    - '@ognl.'
+    - '#context['
+    - allowStaticMethodAccess
+    - redirect:${
+    - action:${
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음
+level: critical

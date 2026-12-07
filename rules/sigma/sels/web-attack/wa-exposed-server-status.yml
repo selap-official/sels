@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹서버 상태 페이지(server-status 등) 요청
+id: 71c1cec6-c238-51c2-8cb1-108fba4cbe35
+status: experimental
+description: Apache server-status/server-info, nginx_status, php-fpm 상태 페이지는 접속 중인
+  주소·내부 경로를 보여 준다. 외부에 열려 있으면 정보가 샌다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)^/(server-status|server-info|nginx_status|nginx-status|fpm-status|php-fpm-status|status\.php|basic_status|stub_status)/?$
+  filter_local:
+    c-ip|cidr:
+    - 127.0.0.0/8
+    - ::1/128
+  condition: sel and not filter_local
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PUT 업로드가 성공(201/204)한 웹 파일
+id: 86c23062-b783-543a-b6b5-55bff20f4a0a
+status: experimental
+description: 웹 서버가 PUT 업로드를 받아들여 201(생성) 또는 204 로 응답한 경우. API 가 아닌 일반 웹 경로라면 WebDAV
+  가 잘못 열려 있을 가능성이 크다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.t1105
+logsource:
+  category: webserver
+detection:
+  sel_m:
+    cs-method: PUT
+  sel_s:
+    sc-status:
+    - 201
+    - 204
+  sel_ext:
+    cs-uri-stem|re: (?i)\.(html?|txt|js|css|jpg|png|gif|xml|svg|shtml)$
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: schtasks /change 로 기존 예약 작업 실행 대상을 사용자 폴더 프로그램으로 바꿈
+id: 96c94773-8bf3-501d-9aea-47349ab4acce
+status: experimental
+description: 이미 있는 예약 작업의 실행 대상(/tr)을 임시·공용 폴더 프로그램으로 바꿨다. 정상 작업 이름 뒤에 숨어 지속 실행하는
+  수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \schtasks.exe
+  - OriginalFileName:
+    - schtasks.exe
+  sel_c:
+    CommandLine|contains|all:
+    - /change
+    - /tr
+  sel_dir:
+    CommandLine|contains:
+    - \AppData\
+    - \Temp\
+    - \Users\Public\
+    - \ProgramData\
+    - \Downloads\
+    - \PerfLogs\
+    - \Windows\Tasks\
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

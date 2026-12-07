@@ -1,0 +1,44 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그·감사 서비스 중지 명령
+id: ec4a0b31-b528-5c5c-80ea-abe4e3babb20
+status: experimental
+description: systemctl/service 로 auditd, rsyslog, journald, syslog-ng 같은 기록 서비스를 멈추거나(stop)
+  끄거나(disable/mask) 했다. 이후 침입 행위가 기록되지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.012
+- attack.t1562.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - systemctl
+    - 'service '
+  sel_a:
+    CommandLine|contains:
+    - ' stop'
+    - ' disable'
+    - ' mask'
+    - ' kill'
+  sel_s:
+    CommandLine|contains:
+    - auditd
+    - rsyslog
+    - syslog-ng
+    - systemd-journald
+    - syslog.socket
+  filter:
+    CommandLine|contains:
+    - kill -s HUP
+    - kill --signal=HUP
+    - --signal=SIGHUP
+    - -s SIGHUP
+  condition: all of sel* and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

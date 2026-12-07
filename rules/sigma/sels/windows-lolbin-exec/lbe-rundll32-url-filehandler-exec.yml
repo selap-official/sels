@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: rundll32 url.dll 로 실행 파일·스크립트 열기
+id: a8d9a7cf-8e13-5b0e-a07b-ed91ea9ca4c8
+status: experimental
+description: rundll32 의 url.dll(FileProtocolHandler/OpenURL) 기능으로 웹 주소가 아닌 exe·스크립트
+  파일을 실행한다. 실행 흔적을 rundll32 뒤로 숨기는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.011
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \rundll32.exe
+  - OriginalFileName: RUNDLL32.EXE
+  sel_dll:
+    CommandLine|contains:
+    - url.dll
+    - ieframe.dll
+    - shdocvw.dll
+  sel_fn:
+    CommandLine|contains:
+    - FileProtocolHandler
+    - OpenURL
+  sel_ext:
+    CommandLine|re: (?i)\.(exe|hta|vbs|vbe|js|jse|wsf|bat|cmd|scr|lnk|url)\b
+  filter_url:
+    CommandLine|re: (?i)(FileProtocolHandler|OpenURL[A-Z]*)\s+"?https?://
+  condition: all of sel_* and not filter_url
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

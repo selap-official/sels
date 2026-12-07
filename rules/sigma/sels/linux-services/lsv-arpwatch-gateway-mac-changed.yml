@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 같은 IP 의 장비 주소(MAC)가 바뀜 (ARP 위장 의심)
+id: c0d477b7-93dd-5d64-8962-c759adb6e8a7
+status: experimental
+description: arpwatch 가 한 IP 주소의 MAC 주소가 바뀌거나 두 장비 사이를 오가는 것을 발견했다. 공유기 행세를 하며 통신을
+  가로채는 ARP 스푸핑 공격일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1557.002
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: arpwatch
+    message|contains:
+    - changed ethernet address
+    - flip flop
+  condition: sel
+falsepositives:
+- 공유기·네트워크 카드 교체
+level: medium
+license: SelS 자체 작성 규칙

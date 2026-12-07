@@ -1,0 +1,44 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell·스크립트가 사용자 프로그램 폴더에 DLL 생성(DLL 사이드로딩 준비)
+id: 4d767c31-8eac-5763-8fa5-577bcf04f733
+status: experimental
+description: PowerShell·명령 도구가 AppData 아래 프로그램 폴더에 DLL 을 만들었다. 정상 프로그램 옆에 악성 DLL 을
+  두어 대신 불러오게 하는 DLL 사이드로딩 준비 단계일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1574.002
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel_img:
+    Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+    - \cmd.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \certutil.exe
+    - \curl.exe
+    - \bitsadmin.exe
+  sel_dst:
+    TargetFilename|contains:
+    - \AppData\Local\
+    - \AppData\Roaming\
+    - \ProgramData\
+    TargetFilename|endswith: .dll
+  filter_nuget:
+    TargetFilename|contains:
+    - \NuGet\
+    - \PowerShell\Modules\
+    - \WindowsPowerShell\Modules\
+    - \assembly\
+  condition: all of sel_* and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: WordPress xmlrpc.php 로 POST 요청
+id: 7b384a62-e02c-51fb-ab9e-6585de501f9b
+status: experimental
+description: WordPress 의 xmlrpc.php 는 한 번에 여러 비밀번호를 시험하거나 다른 사이트를 공격하는 데 자주 악용된다.
+  앱·연동 기능을 쓰지 않는다면 차단을 권한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|endswith: /xmlrpc.php
+  sel_method:
+    cs-method: POST
+  condition: sel and sel_method
+falsepositives:
+- Jetpack·모바일 앱 등 XML-RPC 를 쓰는 정상 연동
+level: low
+license: SelS 자체 작성 규칙

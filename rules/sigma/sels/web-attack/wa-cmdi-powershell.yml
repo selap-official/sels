@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 파라미터 안의 PowerShell 실행 명령
+id: 3e1bb442-03c0-52c1-866f-ba400d9b8a65
+status: experimental
+description: 윈도우 서버를 노려 파라미터에 powershell -enc, -c, IEX 등을 넣어 명령을 실행하려는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059.001
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)powershell(\.exe)?\s+(-\w+\s+)*(-(e|en|enc|encodedcommand|ec)\s+[a-z0-9+/=]{8,}|-c(ommand)?\s|-nop|-w(indowstyle)?\s+hid|iex|invoke-)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

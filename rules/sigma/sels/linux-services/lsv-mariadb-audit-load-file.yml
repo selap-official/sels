@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 'DB 감사 기록: 서버 파일 내용 읽기 (LOAD_FILE)'
+id: 04a28cc1-96c5-5ed3-ab84-1fa7d924f67c
+status: experimental
+description: SQL 의 LOAD_FILE 로 서버의 파일 내용을 읽었다. SQL 인젝션 공격자가 설정 파일 등을 훔쳐볼 때 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.collection
+- attack.t1005
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: mysql-server_auditing
+    message|contains:
+    - LOAD_FILE(
+    - load_file(
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

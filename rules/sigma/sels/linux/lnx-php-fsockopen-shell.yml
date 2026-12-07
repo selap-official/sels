@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: php 한 줄 명령으로 네트워크 셸 연결
+id: 8719e8f6-ce9f-5724-bbb8-e465d44ee210
+status: experimental
+description: php -r 에서 fsockopen 으로 외부에 연결하고 exec·proc_open 등으로 셸을 실행했다. 웹 서버에 있는
+  php 로 리버스 셸을 여는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|contains: /php
+    CommandLine|contains: fsockopen
+  sel_x:
+    CommandLine|contains:
+    - exec(
+    - proc_open(
+    - shell_exec(
+    - system(
+    - passthru(
+    - popen(
+  condition: sel and sel_x
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

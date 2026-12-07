@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: MongoDB 에 몸값 요구 이름의 데이터베이스 생성
+id: 4c9871d3-f882-51b4-a224-e9135bf71b41
+status: experimental
+description: MongoDB 에 '데이터를 복구하려면 읽어라' 류의 이름이 기록됐다. 인터넷에 열린 DB 를 지우고 몸값을 요구하는 공격의
+  흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1485
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - mongod
+    - mongodb
+    message|contains:
+    - READ_ME_TO_RECOVER
+    - README_TO_RECOVER
+    - RECOVER_YOUR_DATA
+    - READ__ME_TO_RECOVER
+    - WARNING_README
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

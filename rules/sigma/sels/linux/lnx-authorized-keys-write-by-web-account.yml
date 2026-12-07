@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 계정이 SSH 접속 허용 키(authorized_keys)를 씀
+id: 2e6e3107-8f80-57d6-88c8-aaea795bc412
+status: experimental
+description: www-data 같은 웹 서버 계정이 SSH 공개키 허용 목록 파일을 만들거나 고쳤다. 웹 해킹 뒤 SSH 로 계속 들어오기
+  위한 뒷문 설치다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1098.004
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+    TargetFilename|endswith:
+    - /authorized_keys
+    - /authorized_keys2
+    User:
+    - '33'
+    - '48'
+    - www-data
+    - apache
+    - nginx
+    - httpd
+    - lighttpd
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

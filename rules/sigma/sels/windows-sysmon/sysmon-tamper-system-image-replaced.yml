@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Windows 시스템 프로그램의 메모리 이미지 교체(프로세스 할로잉)
+id: f7f5aaea-23e4-516a-8bfd-d2b1dbab1d86
+status: experimental
+description: System32 의 정상 프로그램이 실행된 뒤 메모리 속 내용이 다른 코드로 바뀌었다. 악성코드가 정상 프로세스로 위장하는
+  프로세스 할로잉 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1055.012
+logsource:
+  product: windows
+  category: process_tampering
+detection:
+  sel:
+    Type: Image is replaced
+    Image|startswith:
+    - C:\Windows\System32\
+    - C:\Windows\SysWOW64\
+    - C:\Windows\explorer.exe
+    - C:\Windows\Microsoft.NET\
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

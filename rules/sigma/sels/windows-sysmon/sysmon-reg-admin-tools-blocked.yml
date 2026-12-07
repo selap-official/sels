@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 작업 관리자·레지스트리 편집기·명령 프롬프트 사용 차단
+id: 206bcab6-0c33-5bbd-ae04-ed0ffe58907e
+status: experimental
+description: DisableTaskMgr·DisableRegistryTools·DisableCMD 정책이 켜졌다. 악성코드가 사용자가 자신을
+  찾아 지우지 못하도록 관리 도구를 막는 전형적인 행동이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1112
+- attack.t1562
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Policies\
+    TargetObject|endswith:
+    - \System\DisableTaskMgr
+    - \System\DisableRegistryTools
+    - \System\DisableCMD
+    Details:
+    - DWORD (0x00000001)
+    - DWORD (0x00000002)
+  filter_gp:
+    Image|endswith: \svchost.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

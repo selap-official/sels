@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: URL 인코딩한 점·슬래시(%2e%2e%2f)로 숨긴 경로 조작
+id: 9084784b-d523-5a25-b609-6b763c867639
+status: experimental
+description: ../ 를 %2e%2e%2f 같은 인코딩으로 바꿔 보안 필터를 피하려는 경로 조작. 정상 요청에는 이렇게 인코딩된 점이 거의
+  없다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.discovery
+- attack.t1083
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri-raw|re: (?i)(%2e%2e(%2f|%5c|/|\\)|\.\.%2f|\.\.%5c|%2e\.(/|%2f)|\.%2e(/|%2f))
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

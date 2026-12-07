@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: proxychains 로 다른 프로그램을 우회 실행
+id: bf3b0318-5ed8-5549-bb3a-07e324c483ec
+status: experimental
+description: proxychains 로 프로그램의 통신을 프록시·터널로 우회시켰다. 내부망 스캔·접속을 터널 너머에서 할 때 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1090
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /proxychains
+    - /proxychains4
+  filter:
+    CommandLine|re: \s(?:--version|-h|--help)$
+  condition: sel and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

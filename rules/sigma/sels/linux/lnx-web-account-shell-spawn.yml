@@ -1,0 +1,46 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 계정이 셸(sh/bash) 실행
+id: 71e3e22c-7d67-5814-b5f2-89c1507199eb
+status: experimental
+description: www-data·apache·nginx 같은 웹 서버 계정으로 셸이 실행됐다. 메일 발송(sendmail)·정해진 예약 작업이
+  아니라면 웹셸이나 취약점 공격으로 명령이 실행되고 있다는 뜻이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.execution
+- attack.t1505.003
+- attack.t1059.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /ash
+    - /mksh
+    User:
+    - '33'
+    - '48'
+    - www-data
+    - apache
+    - nginx
+    - httpd
+    - lighttpd
+  filter:
+    CommandLine|contains:
+    - /usr/sbin/sendmail
+    - /usr/lib/sendmail
+    - wp-cron.php
+    - artisan schedule:run
+    - '/usr/bin/convert '
+  condition: sel and not filter
+falsepositives:
+- 웹 애플리케이션이 외부 프로그램을 셸로 부르는 경우(이미지 변환 등) - 확인 후 예외 추가
+level: high
+license: SelS 자체 작성 규칙

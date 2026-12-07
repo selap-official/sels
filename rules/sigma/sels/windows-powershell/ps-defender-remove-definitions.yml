@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 에서 Defender 악성코드 정의(엔진 데이터) 삭제
+id: be5e6952-fb71-5284-8a42-3468f6d88e73
+status: experimental
+description: MpCmdRun -RemoveDefinitions 로 백신의 탐지 데이터를 지우는 행위. 백신이 아무것도 탐지하지 못하게 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|contains|all:
+    - MpCmdRun
+    - -RemoveDefinitions
+  sel_all:
+    ScriptBlockText|contains:
+    - -All
+    - -DynamicSignatures
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

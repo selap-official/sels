@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 'DB 감사 기록: 모든 권한(GRANT ALL) 부여'
+id: 9cb9155b-ac7a-57da-9fba-3967c746075d
+status: experimental
+description: 어떤 DB 계정에 모든 권한이 주어졌다. 일반 계정이 관리자 권한을 얻으면 모든 데이터를 빼내거나 지울 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1098
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: mysql-server_auditing
+    message|contains:
+    - GRANT ALL
+    - grant all
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

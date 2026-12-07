@@ -1,0 +1,28 @@
+title: PowerShell 스크립트 블록의 다운로드 후 실행
+id: bd13820a-cdb7-4fcc-b3e8-c3e6411434e7
+status: experimental
+description: 스크립트 블록에서 원격 코드를 받아 Invoke-Expression 으로 실행하는 패턴.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.t1105
+logsource:
+  category: ps_script
+  product: windows
+detection:
+  selection_dl:
+    ScriptBlockText|contains:
+    - DownloadString(
+    - DownloadData(
+    - Invoke-WebRequest
+    - Net.WebClient
+  selection_exec:
+    ScriptBlockText|contains:
+    - IEX
+    - Invoke-Expression
+  condition: selection_dl and selection_exec
+falsepositives:
+- 패키지 설치 스크립트 (choco 등)
+level: medium

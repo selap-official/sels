@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Suricata 가 관리자 권한 탈취 성공 정황을 탐지함
+id: 147baeb3-a99d-5ae2-906e-0406b96bd1fb
+status: experimental
+description: Suricata 의 '관리자 권한 획득 성공' 분류의 경보다. 공격이 실제로 성공해 장비가 장악됐을 수 있으므로 즉시 해당
+  장비를 격리하고 점검해야 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1068
+logsource:
+  product: suricata
+  category: ids
+detection:
+  sel:
+    event_type: alert
+    category: Successful Administrator Privilege Gain
+  condition: sel
+falsepositives:
+- 인가된 모의해킹
+level: critical
+license: SelS 자체 작성 규칙

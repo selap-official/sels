@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 비밀번호 변경 알림 DLL(Notification Packages) 등록
+id: d619b1ab-0f44-5672-aa78-b20d88f218c6
+status: experimental
+description: Notification Packages 에 DLL 을 추가하면 비밀번호가 바뀔 때마다 새 비밀번호가 평문으로 그 DLL 에
+  전달된다. 비밀번호 수집용 악성 필터를 심는 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1556.002
+- attack.credential_access
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Control\Lsa\Notification Packages
+  filter_default:
+    Details:
+    - scecli
+    - scecli rassfm
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

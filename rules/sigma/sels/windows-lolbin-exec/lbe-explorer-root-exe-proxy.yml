@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: explorer.exe /root 로 프로그램 간접 실행
+id: 1e4405cb-579f-5ca9-8f6a-17e9684ebe0c
+status: experimental
+description: cmd·스크립트에서 explorer.exe /root,"프로그램.exe" 형태로 실행한다. 새 프로그램의 부모를 explorer
+  로 바꿔 사용자가 직접 실행한 것처럼 꾸미는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1202
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \explorer.exe
+  - OriginalFileName: EXPLORER.EXE
+  sel_root:
+    CommandLine|contains: /root,
+  sel_exe:
+    CommandLine|re: (?i)/root,\s*"?[^"]*\.(exe|bat|cmd|vbs|js|hta|ps1)
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

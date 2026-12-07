@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 관리 공유를 통해 SAM·SYSTEM·SECURITY 레지스트리 파일 접근
+id: 94793b6f-6007-5557-acd6-bb372469ba52
+status: experimental
+description: 네트워크 공유로 로컬 계정 암호가 들어 있는 레지스트리 파일(SAM 등)이나 그 복사본에 접근했다. 원격 암호 해시 탈취 도구의
+  전형적인 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1003.002
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5145
+    RelativeTargetName|endswith:
+    - \config\SAM
+    - \config\SYSTEM
+    - \config\SECURITY
+    - sam.save
+    - system.save
+    - security.save
+    - sam.hiv
+    - system.hiv
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

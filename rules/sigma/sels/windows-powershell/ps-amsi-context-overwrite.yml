@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: AMSI 세션 정보(amsiContext/amsiSession) 덮어쓰기
+id: 1d330eed-1369-5c36-badb-dc470a75c3a0
+status: experimental
+description: PowerShell 내부의 amsiContext 나 amsiSession 값을 리플렉션으로 바꿔 검사를 깨뜨리는 행위. AMSI
+  우회 변형 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_fld:
+    ScriptBlockText|contains:
+    - amsiContext
+    - amsiSession
+  sel_set:
+    ScriptBlockText|contains:
+    - SetValue
+    - WriteInt32
+    - WriteInt64
+    - Marshal]::Copy
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

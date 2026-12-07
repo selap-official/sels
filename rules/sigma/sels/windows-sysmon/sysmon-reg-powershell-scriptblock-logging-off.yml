@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 스크립트 블록 기록 끄기
+id: 644af6c8-5207-5268-85df-a92838d3057b
+status: experimental
+description: PowerShell 이 실행한 명령 내용을 남기는 스크립트 블록 로깅이 꺼졌다. 공격자가 실행할 명령을 기록에 남기지 않으려는
+  행위이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.002
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \PowerShell\ScriptBlockLogging\
+    TargetObject|endswith: \EnableScriptBlockLogging
+    Details: DWORD (0x00000000)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

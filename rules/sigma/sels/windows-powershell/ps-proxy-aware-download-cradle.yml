@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 회사 프록시 인증을 이용한 다운로드 크래들
+id: b2c787e5-d026-58ec-b514-b86dcda69b4e
+status: experimental
+description: 기본 네트워크 자격 증명을 프록시에 넘겨 외부에서 스크립트를 받아 실행하는 행위. 프록시가 있는 회사 환경을 노리는 악성 스크립트의
+  특징이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.command_and_control
+- attack.t1105
+- attack.t1090
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_proxy:
+    ScriptBlockText|contains:
+    - DefaultNetworkCredentials
+    - DefaultCredentials
+  sel_p2:
+    ScriptBlockText|contains:
+    - .Proxy
+    - GetSystemWebProxy
+  sel_dl:
+    ScriptBlockText|contains:
+    - DownloadString
+    - DownloadData
+  sel_iex:
+    ScriptBlockText|re: (?i)\biex\b|invoke-expression|assembly\]::load
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

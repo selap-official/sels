@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: document.cookie 를 빼돌리는 XSS
+id: dd7e6504-d1e7-538f-938b-24ee85b5b981
+status: experimental
+description: 주입한 스크립트로 document.cookie(로그인 세션 쿠키)를 읽어 공격자 서버로 보내려는 시도. 세션 탈취로 계정이
+  넘어갈 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1189
+- attack.credential_access
+- attack.t1539
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)document\s*\.\s*cookie|document\s*\[\s*['\"]cookie['\"]\s*\]
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

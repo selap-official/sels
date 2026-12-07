@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 텔넷(23) 접속이 허용됨
+id: db4f1a92-454c-57f2-8569-7a2f95159efa
+status: experimental
+description: 암호화되지 않는 텔넷 포트로 외부 접속이 허용됐다. 공유기·CCTV·IoT 기기를 노리는 봇넷(미라이 등)이 기본 비밀번호로
+  들어오는 대표 경로다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1133
+- attack.t1078.001
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port: 23
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and not src_internal and not blocked
+falsepositives:
+- 오래된 장비 관리를 위해 텔넷을 연 경우
+level: high
+license: SelS 자체 작성 규칙

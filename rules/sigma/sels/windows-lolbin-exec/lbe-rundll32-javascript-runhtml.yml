@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: rundll32 로 자바스크립트 실행 (mshtml RunHTMLApplication)
+id: 40e473c2-868a-5e48-87f9-a26b08a6915a
+status: experimental
+description: 'rundll32 에 javascript: 코드와 mshtml 을 넣어 스크립트를 직접 실행한다. 파일 없이 악성 코드를 실행하는
+  알려진 공격 기법으로 정상 사용 사례가 없다.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.011
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \rundll32.exe
+  - OriginalFileName: RUNDLL32.EXE
+  sel_cmd:
+    CommandLine|contains:
+    - 'javascript:'
+    - 'vbscript:'
+    - RunHTMLApplication
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 그룹 정책 비밀번호 복호화 키 사용
+id: 255eb50e-adcb-5864-9125-7cc11ccca6e0
+status: experimental
+description: 마이크로소프트가 공개한 그룹 정책 기본 설정(GPP) 암호화 키 바이트가 스크립트에 들어 있는 경우. cpassword 를
+  평문 비밀번호로 푸는 코드다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1552.006
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)0x4e\s*,\s*0x99\s*,\s*0x06\s*,\s*0xe8\s*,\s*0xfc\s*,\s*0xb6
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

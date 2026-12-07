@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한글(HWP) 프로그램이 임시·공용 폴더의 DLL 을 불러옴
+id: fb0a0161-0aec-5f3c-ab55-cf34236e6c64
+status: experimental
+description: 한글 프로그램이 Temp·Public 폴더에 있는 DLL 을 로드했다. 문서가 떨어뜨린 악성 DLL 이 한글 프로세스 안에서
+  실행되는 정황이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1566.001
+- sels.korea
+- attack.defense_evasion
+- attack.t1574.001
+logsource:
+  product: windows
+  category: image_load
+detection:
+  sel_img:
+    Image|endswith:
+    - \Hwp.exe
+    - \HwpViewer.exe
+    - \Hword.exe
+  sel_dll:
+    ImageLoaded|contains:
+    - \AppData\Local\Temp\
+    - \Users\Public\
+    - \Windows\Temp\
+    - \AppData\Roaming\
+  filter_hnc:
+    ImageLoaded|contains:
+    - \HNC\
+    - \Hnc\
+    - \Hancom
+  condition: all of sel_* and not filter_hnc
+falsepositives:
+- 한컴 플러그인이 임시 폴더에 풀어 둔 DLL (경로·서명 확인)
+level: medium
+license: SelS 자체 작성 규칙

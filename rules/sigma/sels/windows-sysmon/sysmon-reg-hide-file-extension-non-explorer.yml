@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 파일 확장자 숨기기 설정을 탐색기가 아닌 프로그램이 변경
+id: 4926f95a-5e79-5ba4-9775-78c5cf385781
+status: experimental
+description: 확장자 숨기기(HideFileExt)를 탐색기가 아닌 프로그램이 켰다. 'invoice.pdf.exe' 같은 위장 파일을 문서처럼
+  보이게 하려는 악성코드 동작일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1564.001
+- attack.t1036.007
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Explorer\Advanced\HideFileExt
+    Details: DWORD (0x00000001)
+  filter_ui:
+    Image|endswith:
+    - \explorer.exe
+    - \SystemSettings.exe
+    - \SystemSettingsAdminFlows.exe
+    - \rundll32.exe
+    - \svchost.exe
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

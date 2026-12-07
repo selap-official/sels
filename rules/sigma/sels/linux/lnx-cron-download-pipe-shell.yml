@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 예약 작업(cron)이 인터넷에서 받은 스크립트를 바로 실행
+id: 5c0a346e-18a7-5784-bb2c-2d608b48f1b9
+status: experimental
+description: cron 이 curl/wget 으로 받은 내용을 sh/bash 로 곧장 실행했다. 채굴기·봇넷이 서버에 심는 대표적인 지속
+  실행 방식이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.003
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel:
+    program:
+    - CRON
+    - cron
+    - crond
+    message|contains: ' CMD ('
+  sel_dl:
+    message|contains:
+    - 'curl '
+    - 'wget '
+    - 'fetch '
+  sel_sh:
+    message|contains:
+    - '|sh'
+    - '| sh'
+    - '|bash'
+    - '| bash'
+    - '| /bin/sh'
+    - '|/bin/sh'
+    - '| /bin/bash'
+    - '|/bin/bash'
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: msxsl.exe 로 XSL 스크립트 실행
+id: 3c28c077-ab9e-51e3-8d3b-840f4cef8968
+status: experimental
+description: XSL 변환 도구 msxsl 은 XSL 파일 안의 스크립트를 실행할 수 있다. 기본 설치 도구가 아니고 업무에서 거의 쓰이지
+  않아 실행 자체가 의심스럽다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1220
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith: \msxsl.exe
+  sel_args:
+    CommandLine|contains:
+    - .xsl
+    - .xml
+    - .txt
+    - http
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: finger.exe 로 원격 서버 조회 (명령 내려받기)
+id: 7f3a67e9-0f61-5956-9250-1dd0f5fbe9bf
+status: experimental
+description: 오래된 사용자 조회 도구 finger 로 원격 서버에 접속한다. 요즘 정상 업무에서는 쓰지 않으며, 공격자가 서버의 응답에
+  명령을 숨겨 받아 오는 데 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \finger.exe
+  - OriginalFileName: finger.exe
+  sel_at:
+    CommandLine|contains: '@'
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

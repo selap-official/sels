@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Drupal 회원가입 폼에 element_parents 매개변수 (CVE-2018-7600 대상)
+id: 53b7f35e-bf10-5728-8d03-7c1e4b08e616
+status: experimental
+description: Drupal /user/register 등에 element_parents 매개변수를 붙인 요청은 Drupalgeddon2(CVE-2018-7600)
+  공격의 특징이다. 정상 가입에는 이 매개변수가 쓰이지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2018-7600
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith:
+    - /user/register
+    - /user/password
+    cs-uri-query|contains: element_parents
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

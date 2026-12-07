@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 주입 공격 자동화 도구(commix, XSStrike, dalfox 등) 사용 흔적
+id: ef5832bf-6df8-5806-bba5-42dc93e7d0e6
+status: experimental
+description: 명령 주입(commix), XSS(XSStrike, dalfox), NoSQL 주입(nosqlmap) 같은 공격 자동화 도구의
+  User-Agent 가 남은 요청.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.002
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-useragent|re: (?i)commix|xsstrike|dalfox|nosqlmap|tplmap|sstimap|jexboss|ysoserial|xsser|ghauri
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

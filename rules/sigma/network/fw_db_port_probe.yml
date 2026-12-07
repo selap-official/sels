@@ -1,0 +1,30 @@
+title: 외부에서 데이터베이스/원격관리 포트 접근 차단
+id: 1ba6961d-4349-418d-9860-d77788e9e5f2
+status: experimental
+description: 방화벽이 DB(MySQL·MSSQL·PostgreSQL·Redis·MongoDB·Elasticsearch) 또는 Telnet/SMB 포트 접근을 차단함.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.reconnaissance
+- attack.t1595.001
+- attack.discovery
+- attack.t1046
+logsource:
+  category: firewall
+detection:
+  selection:
+    action: BLOCK
+    dst_port:
+    - 23
+    - 445
+    - 1433
+    - 3306
+    - 5432
+    - 6379
+    - 9200
+    - 11211
+    - 27017
+  condition: selection
+falsepositives:
+- 내부 관리 시스템의 잘못된 설정
+level: low

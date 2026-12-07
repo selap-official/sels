@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SYN 대량 유입 (SYN 쿠키 동작)
+id: 87a111c6-ac62-56fc-8d74-bd9486787cf0
+status: experimental
+description: 커널이 특정 포트로 연결 요청이 폭주해 SYN 쿠키를 쓰기 시작했다. 서비스 거부(DoS) 공격을 받고 있을 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1498.001
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel:
+    program: kernel
+    message|contains: Possible SYN flooding on port
+  condition: sel
+falsepositives:
+- 갑작스러운 정상 접속 폭주
+level: medium
+license: SelS 자체 작성 규칙

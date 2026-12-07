@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: UID 0 (root 와 같은 권한) 계정 생성
+id: c0bb391c-1619-5a62-b5e7-2c8ae0805d30
+status: experimental
+description: 새 계정을 만들면서 사용자 번호를 0으로 줬다. 이름만 다른 두 번째 root 계정으로, 침입자가 숨겨 두는 대표적인 백도어다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1136.001
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel:
+    program:
+    - useradd
+    - adduser
+    message|contains:
+    - UID=0,
+    - 'UID=0 '
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

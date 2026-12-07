@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: AppArmor 가 다른 프로그램 조작(ptrace)을 막음
+id: f6ec54c1-4f6e-5fd0-85eb-2c2d0df9d0c5
+status: experimental
+description: AppArmor 가 한 프로그램이 다른 프로그램의 메모리를 들여다보거나 조작(ptrace)하려는 것을 막았다. 코드 주입이나
+  권한 상승 시도의 흔적일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1055.008
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: kernel
+    message|contains|all:
+    - apparmor="DENIED"
+    - operation="ptrace"
+  condition: sel
+falsepositives:
+- 디버거를 쓰는 개발 서버
+level: medium
+license: SelS 자체 작성 규칙

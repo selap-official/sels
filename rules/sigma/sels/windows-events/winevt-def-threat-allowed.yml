@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Defender 탐지 항목을 '허용' 처리
+id: bf0a482b-9768-5d37-82d8-032b73d8a4f7
+status: experimental
+description: Defender 가 찾은 위협이 사용자나 관리자에 의해 '허용'으로 처리됐다. 악성 프로그램을 일부러 실행되게 한 것일 수
+  있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  service: windefend
+detection:
+  selection:
+    EventID: 1117
+    Action Name:
+    - Allow
+    - 허용
+  condition: selection
+falsepositives:
+- 오탐으로 판단해 허용한 업무 프로그램
+level: medium
+license: SelS 자체 작성 규칙

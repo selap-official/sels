@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 임시·사용자 폴더 프로그램의 메모리 이미지 교체
+id: acaa3f8a-4c72-5093-a784-cbc708b217cd
+status: experimental
+description: 임시·다운로드·공용 폴더에서 실행된 프로그램의 메모리 내용이 바뀌었다. 압축·암호화된 악성코드가 자신을 풀어 실행하는 과정에서
+  자주 나타난다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1055.012
+logsource:
+  product: windows
+  category: process_tampering
+detection:
+  sel:
+    Type: Image is replaced
+    Image|contains:
+    - \AppData\Local\Temp\
+    - \Windows\Temp\
+    - \Users\Public\
+    - \Downloads\
+    - C:\PerfLogs\
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 이름을 바꾼 .NET 실행 도구(MSBuild·InstallUtil·RegAsm·RegSvcs)
+id: f217ee96-3b58-5a72-a518-6eddee8087eb
+status: experimental
+description: 파일 내부 정보로는 MSBuild·InstallUtil·RegAsm·RegSvcs 인데 다른 이름으로 실행됐다. 대리 실행
+  도구 사용을 숨기려는 시도다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1036.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    OriginalFileName:
+    - MSBuild.exe
+    - InstallUtil.exe
+    - RegAsm.exe
+    - RegSvcs.exe
+  filter:
+    Image|endswith:
+    - \MSBuild.exe
+    - \InstallUtil.exe
+    - \RegAsm.exe
+    - \RegSvcs.exe
+  condition: sel and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

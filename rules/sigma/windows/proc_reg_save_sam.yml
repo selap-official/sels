@@ -1,0 +1,31 @@
+title: 레지스트리 SAM/SYSTEM/SECURITY 하이브 저장
+id: 36354930-4931-46d8-80c1-507b063bf9e6
+status: experimental
+description: reg save 로 SAM·SYSTEM·SECURITY 하이브를 파일로 저장하여 로컬 계정 해시를 탈취하려는 행위.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.credential-access
+- attack.t1003.002
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith: \reg.exe
+  selection_cmd:
+    CommandLine|contains:
+    - ' save '
+    - ' export '
+  selection_hive:
+    CommandLine|contains:
+    - hklm\sam
+    - hklm\system
+    - hklm\security
+    - hkey_local_machine\sam
+    - hkey_local_machine\system
+    - hkey_local_machine\security
+  condition: all of selection_*
+falsepositives:
+- 백업 소프트웨어
+level: high

@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: cmd 로 문서 파일을 폴더째 대량 삭제
+id: 53965dc4-1407-5f94-ae89-78109e27c230
+status: experimental
+description: del /s /q 로 docx·xlsx·pdf·hwp 같은 업무 문서를 하위 폴더까지 한꺼번에 지웠다. 데이터 파괴나 암호화
+  후 원본 삭제일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1485
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \cmd.exe
+  - OriginalFileName:
+    - Cmd.Exe
+  sel_del:
+    CommandLine|contains|all:
+    - 'del '
+    - /s
+  sel_ext:
+    CommandLine|contains:
+    - '*.doc'
+    - '*.xls'
+    - '*.ppt'
+    - '*.pdf'
+    - '*.hwp'
+    - '*.jpg'
+    - '*.bak'
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

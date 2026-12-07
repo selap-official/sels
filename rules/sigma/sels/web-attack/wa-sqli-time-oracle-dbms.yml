@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: dbms_pipe/dbms_lock 지연을 이용한 오라클 블라인드 SQL 인젝션
+id: fd6c6ef7-9078-5cf4-baf0-d0f13282e137
+status: experimental
+description: 오라클의 dbms_pipe.receive_message 나 dbms_lock.sleep 으로 응답을 늦춰 데이터를 추측하는
+  기법.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)(dbms_pipe\.receive_message|dbms_lock\.sleep|dbms_session\.sleep)\s*\(
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

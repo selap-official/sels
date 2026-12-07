@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 원격 PowerShell 세션(wsmprovhost)에서 cmd·정찰 명령 실행
+id: 5697b099-dee7-549f-aa3c-92f483a37941
+status: experimental
+description: WinRM 원격 세션 프로세스가 cmd, whoami, net 같은 명령을 띄웠다. 다른 PC에서 원격으로 들어와 조작하고
+  있다는 뜻이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1021.006
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith: \wsmprovhost.exe
+  sel_img:
+    Image|endswith:
+    - \cmd.exe
+    - \whoami.exe
+    - \net.exe
+    - \net1.exe
+    - \nltest.exe
+    - \systeminfo.exe
+  condition: all of sel*
+falsepositives:
+- 원격 PowerShell 로 서버를 관리하는 IT 담당자
+level: low
+license: SelS 자체 작성 규칙

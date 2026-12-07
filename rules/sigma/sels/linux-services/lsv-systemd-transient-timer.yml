@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 임시 예약 타이머(systemd-run)로 명령 예약
+id: 49c110f1-2850-521b-a8f5-36f93db53466
+status: experimental
+description: systemd-run 으로 만든 임시 타이머가 시작됐다. 파일을 남기지 않고 명령을 나중에 실행하도록 예약하는 수법으로, 관리자가
+  쓴 게 아니면 의심해야 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.006
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: systemd
+    message|startswith: Started run-
+    message|contains: .timer
+  condition: sel
+falsepositives:
+- 관리자의 일회성 예약 작업
+level: medium
+license: SelS 자체 작성 규칙

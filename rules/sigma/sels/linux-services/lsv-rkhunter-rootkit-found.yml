@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 루트킷 검사(rkhunter)에서 루트킷 발견
+id: 42292d90-2631-5fbc-9a4d-6e6c30bbb4b2
+status: experimental
+description: rkhunter 검사 결과 '발견된 루트킷' 수가 0 이 아니다. 공격자가 흔적을 숨기는 루트킷을 설치했을 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1014
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: rkhunter
+    message|contains: 'Possible rootkits:'
+  filter_zero:
+    message|re: Possible rootkits:\s*0\b
+  condition: sel and not filter_zero
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 프로그램 종료 감시(GlobalFlag 0x200) 설정
+id: 3fadecde-de1b-539a-892d-448d480c89ab
+status: experimental
+description: IFEO 의 GlobalFlag 를 0x200 으로 설정하면 해당 프로그램이 종료될 때 다른 프로그램을 실행시킬 수 있다(SilentProcessExit
+  와 함께 쓰는 지속성 기법).
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546.012
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Image File Execution Options\
+    TargetObject|endswith: \GlobalFlag
+    Details: DWORD (0x00000200)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

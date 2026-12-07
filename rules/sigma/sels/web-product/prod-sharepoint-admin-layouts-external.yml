@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 외부에서 SharePoint 사이트 관리 페이지 접근
+id: 2dc45660-0867-56c8-a133-abb9fcf9d218
+status: experimental
+description: SharePoint 의 사이트 설정·권한·사용자 관리 페이지(settings.aspx, user.aspx 등)를 외부 IP
+  가 요청했다. 일반 문서 열람에는 필요 없는 관리 화면이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: /_layouts/1[56]/(settings|user|people|viewlsts|mngsiteadmin|aclinv|role|groups|mngsubwebs|addrole)\.aspx$
+  filter_internal:
+    c-ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - ::1/128
+    - fc00::/7
+  condition: sel and not filter_internal
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

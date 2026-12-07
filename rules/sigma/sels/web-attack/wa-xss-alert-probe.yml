@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: alert/prompt/confirm 호출로 XSS 가능 여부를 떠보는 탐색
+id: 6acf6873-fe14-5abf-b7a9-8fcf60aa322e
+status: experimental
+description: alert(1), prompt(1) 같은 짧은 스크립트를 넣어 화면에 경고창이 뜨는지 확인하는 XSS 사전 탐색.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1189
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)[\s(=;:'\"`>/]\b(alert|prompt|confirm)\s*(\(|`)\s*(\d+|document\.\w+|window\.\w+|origin|['\"`/][^'\"`]{0,20}['\"`/])\s*(\)|`)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

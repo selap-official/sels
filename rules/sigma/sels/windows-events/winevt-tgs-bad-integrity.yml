@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 위조가 의심되는 Kerberos 티켓 사용 (무결성 검사 실패)
+id: 569e2d74-ff2e-54be-9bc7-44b21766023b
+status: experimental
+description: 서비스 티켓 요청이 '무결성 검사 실패(0x1F)'로 거부됐다. 골든 티켓 등 위조된 티켓이나 잘못된 키로 만든 티켓을 쓸
+  때 나타난다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1558.001
+- attack.credential_access
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4769
+    Status: '0x1f'
+  condition: selection
+falsepositives:
+- 도메인 컨트롤러 간 복제 지연으로 인한 일시적 키 불일치
+level: high
+license: SelS 자체 작성 규칙

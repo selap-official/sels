@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 다운로드 폴더에 HTML 응용 프로그램(.hta) 파일 저장
+id: 643570ae-c31f-5406-b495-ed700c9a0a67
+status: experimental
+description: 브라우저·메일로 .hta 파일이 다운로드 폴더에 저장됐다. .hta 는 더블클릭만으로 스크립트가 실행돼 피싱 공격에 자주 쓰이는
+  형식이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.initial_access
+- attack.t1566.002
+- attack.t1218.005
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel:
+    TargetFilename|contains: \Downloads\
+    TargetFilename|endswith:
+    - .hta
+    - .htaccess.hta
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 메일 서버(Postfix) 로그인 실패 급증
+id: 343296f1-633c-57a6-a641-98aef2418d3d
+status: experimental
+description: 짧은 시간에 메일 계정 로그인(SASL 인증) 실패가 많이 쌓였다. 메일 계정 비밀번호를 맞히려는 무차별 대입 공격일 가능성이
+  크다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110.001
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program|startswith: postfix/
+    message|contains:
+    - SASL LOGIN authentication failed
+    - SASL PLAIN authentication failed
+    - SASL CRAM-MD5 authentication failed
+    - SASL authentication failure
+  timeframe: 10m
+  condition: sel | count() by hostname > 20
+falsepositives:
+- 비밀번호를 바꾼 뒤 옛 비밀번호로 계속 접속하는 직원 휴대폰 여러 대
+level: medium
+license: SelS 자체 작성 규칙

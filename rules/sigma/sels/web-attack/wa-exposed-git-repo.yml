@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹에서 .git 저장소 파일 요청
+id: 5bc46c54-a7cf-513d-9547-3775f4aa57a5
+status: experimental
+description: /.git/config, /.git/HEAD 를 요청해 소스 저장소가 웹에 노출됐는지 확인하는 행위. 노출되면 전체 소스코드와
+  비밀번호가 새어 나간다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)/\.git/(config|head|index|logs/head|refs/|objects/|description|packed-refs|fetch_head|orig_head)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

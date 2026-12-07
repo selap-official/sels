@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 내부 장비가 암호화폐 채굴 풀 포트로 연결함
+id: 26c69e3d-90db-5b69-8be0-535d7232d9fe
+status: experimental
+description: 사내 장비가 채굴 풀이 흔히 쓰는 포트(3333, 14433, 14444, 45560, 45700)로 연결했다. 서버·PC
+  가 몰래 채굴에 쓰이고 있을 가능성이 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1496
+- attack.command_and_control
+- attack.t1571
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port:
+    - 3333
+    - 14433
+    - 14444
+    - 45560
+    - 45700
+  src_internal:
+    src_ip|cidr: &id001
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  dst_internal:
+    dst_ip|cidr: *id001
+  condition: sel and src_internal and not dst_internal
+falsepositives:
+- 같은 포트를 쓰는 사내 개발 서비스
+level: medium
+license: SelS 자체 작성 규칙

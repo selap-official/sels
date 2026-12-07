@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 시스템 로그 프로그램(rsyslogd) 종료
+id: 3ffa2f54-2661-5aa5-a6b2-30113b8f54a4
+status: experimental
+description: rsyslogd 가 종료 신호를 받고 멈췄다. 이후 기록이 남지 않으므로 공격자가 흔적을 숨기려고 끈 것인지 확인해야 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.006
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - rsyslogd
+    - rsyslog
+    message|contains: '] exiting on signal'
+  condition: sel
+falsepositives:
+- 재부팅·업데이트 중 재시작
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 컨테이너에 도커 제어 소켓(docker.sock) 연결
+id: 26b72495-78f8-53f6-aaa8-1faa84dca1ff
+status: experimental
+description: docker run 으로 /var/run/docker.sock 을 컨테이너에 연결했다. 그 컨테이너가 뚫리면 호스트의 도커
+  전체를 조종할 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1611
+- attack.t1610
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|re: (?:^|/|\s)(?:docker|podman|nerdctl)(?:\s+container)?\s+(?:run|create)\s
+    CommandLine|contains:
+    - '/var/run/docker.sock:'
+    - '/run/docker.sock:'
+    - src=/var/run/docker.sock
+    - source=/var/run/docker.sock
+    - src=/run/docker.sock
+    - source=/run/docker.sock
+  condition: sel
+falsepositives:
+- Portainer·Traefik·Watchtower 같은 관리 컨테이너
+level: medium
+license: SelS 자체 작성 규칙

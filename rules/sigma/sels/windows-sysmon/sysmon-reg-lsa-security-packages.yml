@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: LSA 보안 패키지(Security Packages) 목록 변경
+id: 4a7bf23d-a065-5ebb-821d-91d6eb33a3c7
+status: experimental
+description: LSA 보안 패키지에 새 DLL 이 추가되면 lsass 프로세스 안에서 실행돼 로그인 비밀번호를 볼 수 있다. 자격 증명 탈취와
+  지속성을 동시에 노리는 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.005
+- attack.credential_access
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith:
+    - \Control\Lsa\Security Packages
+    - \Control\Lsa\OSConfig\Security Packages
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: mmc 로 다운로드·임시 폴더의 콘솔 파일(.msc) 열기
+id: e68dbc91-5555-56a4-b1a8-3c6d1e4ac487
+status: experimental
+description: 관리 콘솔 mmc 로 Downloads·Temp·Public 의 .msc 파일을 연다. 조작된 .msc 파일은 열기만 해도
+  스크립트를 실행할 수 있어 피싱에 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.014
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \mmc.exe
+  - OriginalFileName: MMC.exe
+  sel_msc:
+    CommandLine|contains: .msc
+  sel_path:
+    CommandLine|contains:
+    - \Downloads\
+    - \AppData\Local\Temp\
+    - \Users\Public\
+    - \Content.Outlook\
+    - \INetCache\
+    - \Desktop\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

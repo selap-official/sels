@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Office 시작 시 DLL 을 불러오는 숨은 키(Office test) 등록
+id: 7c5bcab9-de83-5b74-803d-bf1fa343a87e
+status: experimental
+description: Office test\Special\Perf 키에 DLL 을 지정하면 Office 프로그램이 켜질 때마다 그 DLL 이 실행된다.
+  정상 소프트웨어는 쓰지 않는 키로 악성 지속성의 강한 신호이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.persistence
+- attack.t1137.002
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Software\Microsoft\Office test\Special\Perf
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

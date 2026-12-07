@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 도커 소켓으로 API 직접 호출
+id: 8a6c28cf-1e5a-5ac3-8fea-ecfe05b4c180
+status: experimental
+description: curl --unix-socket 으로 /var/run/docker.sock 에 직접 요청해 컨테이너를 만들거나 명령을 실행했다.
+  컨테이너 안에서 호스트 도커를 조종해 탈출하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.privilege_escalation
+- attack.t1610
+- attack.t1611
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: docker.sock
+  sel_a:
+    CommandLine|contains:
+    - /containers/create
+    - /exec
+    - Privileged
+    - '"Binds"'
+    - /start
+  condition: sel and sel_a
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

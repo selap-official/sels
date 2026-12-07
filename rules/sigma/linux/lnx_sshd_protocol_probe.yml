@@ -1,0 +1,22 @@
+title: SSH 서비스 배너/프로토콜 탐색
+id: 2afe1724-0edb-4033-b044-932f8c90f5a4
+status: experimental
+description: SSH 식별 문자열 없이 접속을 끊거나 잘못된 프로토콜로 접속. 포트 스캐너·배너 수집의 흔적.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.reconnaissance
+- attack.t1595
+logsource:
+  product: linux
+  service: sshd
+detection:
+  keywords:
+  - Did not receive identification string
+  - Bad protocol version identification
+  - invalid format
+  - kex_exchange_identification
+  condition: keywords
+falsepositives:
+- 모니터링 시스템의 포트 체크
+level: low

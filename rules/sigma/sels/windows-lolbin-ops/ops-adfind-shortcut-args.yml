@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: AdFind 특유의 단축 옵션(-sc) 사용 (이름을 바꾼 경우 포함)
+id: 3e07ea8d-1bb1-5f5b-b3f6-87989105e416
+status: experimental
+description: AdFind 의 -sc trustdmp, -sc dcmodes 같은 단축 조회 옵션이 명령줄에 보였다. 실행 파일 이름을 바꿔
+  숨겨도 이 옵션으로 찾을 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1482
+- attack.t1087.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - -sc trustdmp
+    - -sc dcmodes
+    - -sc adinfo
+    - -sc dclist
+    - -sc domainlist
+    - -sc admincountdmp
+    - -sc computers_pwdnotreqd
+    - -sc exchaddresses
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

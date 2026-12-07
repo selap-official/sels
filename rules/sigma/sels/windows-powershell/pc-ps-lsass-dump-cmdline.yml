@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령줄에서 LSASS 메모리 덤프·계정 탈취 도구 실행
+id: b76a6422-0325-5335-bb8c-de2b624b5ac8
+status: experimental
+description: powershell 명령줄에 comsvcs MiniDump, 계정 탈취 도구 명령(sekurlsa 등), Invoke-Mimikatz
+  가 보이는 경우. 로그인 비밀번호·해시를 훔치는 행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.credential_access
+- attack.t1003.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel_dump:
+    CommandLine|re: (?i)comsvcs[^\r\n]*minidump|minidump[^\r\n]*comsvcs
+  sel_tool:
+    CommandLine|contains:
+    - 'sekurlsa::'
+    - 'lsadump::'
+    - Invoke-Mimikatz
+    - Out-Minidump
+  condition: sel_img and (sel_dump or sel_tool)
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 감사 서비스(auditd) 기록 공간 부족
+id: a0c81057-6fcd-59aa-a439-9299afa9c77a
+status: experimental
+description: auditd 가 감사 기록을 저장할 디스크 공간이 부족하다고 경고했다. 기록이 멈추면 침입 흔적이 남지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.012
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: auditd
+    message|contains:
+    - is low on disk space for logging
+    - has no space left on logging partition
+    - Audit daemon is suspending logging
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

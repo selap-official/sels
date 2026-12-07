@@ -1,0 +1,54 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 파일 공유·텍스트 공유 서비스에서 받은 실행 파일
+id: e7da550c-278a-5cb8-b998-42e34be69569
+status: experimental
+description: 출처 정보(Zone.Identifier)에 디스코드 저장소·익명 파일 공유·paste 사이트 주소가 남은 파일이 저장됐다.
+  피싱·악성코드 배포에 자주 쓰이는 호스팅에서 받은 파일이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.initial_access
+- attack.t1105
+- attack.t1566.002
+logsource:
+  product: windows
+  category: create_stream_hash
+detection:
+  sel:
+    TargetFilename|endswith: :Zone.Identifier
+    Contents|contains:
+    - cdn.discordapp.com
+    - transfer.sh
+    - file.io
+    - gofile.io
+    - anonfiles
+    - pastebin.com
+    - temp.sh
+    - 0x0.st
+    - catbox.moe
+    - ngrok
+    - trycloudflare.com
+    - raw.githubusercontent.com
+  sel_ext:
+    TargetFilename|contains:
+    - '.exe:'
+    - '.dll:'
+    - '.scr:'
+    - '.js:'
+    - '.vbs:'
+    - '.hta:'
+    - '.lnk:'
+    - '.iso:'
+    - '.img:'
+    - '.msi:'
+    - '.bat:'
+    - '.ps1:'
+    - '.zip:'
+    - '.rar:'
+    - '.7z:'
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 환경 변수에 숨긴 코드를 꺼내 실행
+id: 2e31138f-0ad6-5da7-a4f0-fe0a7dfd5b46
+status: experimental
+description: 환경 변수에 저장된 문자열을 바로 Invoke-Expression 으로 실행하는 행위. 명령줄에 악성 코드가 드러나지 않게
+  하는 우회 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1027
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)(\biex\b|invoke-expression)\s*\(?\s*(\$env:|\[environment\]::getenvironmentvariable|\(get-item\s+env:|\(gci\s+env:)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

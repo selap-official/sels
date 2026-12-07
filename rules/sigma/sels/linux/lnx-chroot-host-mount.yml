@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 호스트 루트를 연결한 폴더로 chroot
+id: bb5edf92-3422-53c9-b2a6-f09b461e6153
+status: experimental
+description: chroot /host, /mnt/host 처럼 컨테이너에 연결된 호스트 루트로 들어갔다. 컨테이너 탈출 후 호스트에서 명령을
+  실행하는 단계다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1611
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|re: ^(?:\S*/)?(?:chroot)(?=\s|$)\s+/(?:host|hostfs|host-root|rootfs|mnt/host|mnt/root|mnt)/?(?:\s|$)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

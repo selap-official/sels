@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SelS 계정 관리</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/auth.css">
+</head>
+<body>
+<header>
+  <div class="hud-top">
+    <div class="hud-left">
+      <span class="brand-badge"><span class="pulse-dot"></span>SECURITY AUTH</span>
+    </div>
+
+    <a href="/" class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+      </span>
+      <span>SelS</span>
+      <span class="sub">계정 관리</span>
+    </a>
+
+    <div class="user-bar">
+      <span id="me-info" class="muted small"></span>
+      <button id="logout-btn" class="ghost small" type="button">로그아웃</button>
+    </div>
+  </div>
+
+  <div class="hud-nav-row">
+    <nav class="nav" aria-label="주 메뉴">
+      <a href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+        통합 관제 대시보드
+      </a>
+      <a href="/soc">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="3" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="21"/><line x1="3" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="21" y2="12"/></svg>
+        위협 관제
+      </a>
+      <a href="/soc/wall" class="nav-wall">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        3D 상황판
+      </a>
+      <a href="/stats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-7"/></svg>
+        보안 통계
+      </a>
+      <a href="/search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        로그 검색
+      </a>
+      <a href="/report">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        보고서
+      </a>
+      <a href="/ops">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        운영 관리
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div id="pw-notice" class="card notice-banner hidden">비밀번호를 먼저 변경해야 다른 기능을 쓸 수 있습니다.</div>
+  <div class="acct">
+    <section class="panel">
+      <div class="panel-head"><h2>비밀번호 변경</h2></div>
+      <form id="pw-form" class="form" autocomplete="off">
+        <label>현재 비밀번호 <input id="pw-cur" type="password" autocomplete="current-password" required maxlength="256"></label>
+        <label>새 비밀번호 <input id="pw-new" type="password" autocomplete="new-password" required minlength="10" maxlength="256"></label>
+        <label>새 비밀번호 확인 <input id="pw-new2" type="password" autocomplete="new-password" required minlength="10" maxlength="256"></label>
+        <div class="note">10자 이상, 영문/숫자/특수문자 중 두 종류 이상. 변경하면 다른 곳의 로그인은 모두 끊깁니다.</div>
+        <button type="submit">변경</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>2단계 인증 (OTP)</h2></div>
+      <p id="totp-status" class="muted"></p>
+      <div id="totp-off" class="hidden">
+        <div class="form">
+          <label>현재 비밀번호 <input id="totp-pw" type="password" autocomplete="current-password" maxlength="256"></label>
+        </div>
+        <button id="totp-setup-btn" type="button">2단계 인증 설정 시작</button>
+        <div id="totp-setup" class="form hidden">
+          <div class="note">QR 코드는 제공하지 않습니다. Google Authenticator 등 OTP 앱에서 "설정 키 입력"을 선택하고 아래 키를 직접 입력하세요. (계정 이름: SelS, 시간 기준, 6자리)</div>
+          <div class="secret" id="totp-secret"></div>
+          <div class="note">또는 아래 URI 를 지원하는 앱에 붙여 넣으세요.</div>
+          <div class="secret small" id="totp-uri"></div>
+          <label>앱에 표시된 6자리 코드 <input id="totp-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+          <button id="totp-enable-btn" type="button">확인 후 켜기</button>
+        </div>
+      </div>
+      <div id="totp-codes" class="hidden">
+        <strong>복구 코드 (지금 한 번만 표시됩니다)</strong>
+        <div class="note">휴대폰을 잃어버렸을 때 OTP 대신 한 번씩 쓸 수 있습니다. 안전한 곳에 적어 두세요.</div>
+        <div id="codes-list" class="codes"></div>
+      </div>
+      <form id="totp-disable" class="form hidden" autocomplete="off">
+        <div class="note">2단계 인증을 끄려면 비밀번호와 현재 OTP 코드(또는 복구 코드)가 필요합니다.</div>
+        <label>비밀번호 <input id="td-pw" type="password" autocomplete="current-password" required maxlength="256"></label>
+        <label>OTP 코드 / 복구 코드 <input id="td-code" autocomplete="one-time-code" required maxlength="16"></label>
+        <button type="submit" class="danger">2단계 인증 끄기</button>
+      </form>
+    </section>
+  </div>
+
+  <div id="admin-area" class="hidden">
+    <section class="panel">
+      <div class="panel-head"><h2>사용자 관리</h2></div>
+      <form id="user-form" class="row-form" autocomplete="off">
+        <input id="nu-name" placeholder="새 아이디" required maxlength="32">
+        <input id="nu-pw" type="password" placeholder="임시 비밀번호 (10자 이상)" autocomplete="new-password" required maxlength="256">
+        <select id="nu-role" aria-label="역할">
+          <option value="viewer">조회자 (읽기 전용)</option>
+          <option value="analyst">분석가</option>
+          <option value="admin">관리자</option>
+        </select>
+        <button type="submit">사용자 추가</button>
+        <span class="note">새 사용자는 첫 로그인 때 비밀번호를 바꿔야 합니다.</span>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>아이디</th><th>역할</th><th>상태</th><th>2단계</th><th>세션</th><th>마지막 로그인</th><th>생성</th><th>작업</th></tr></thead>
+          <tbody id="user-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>감사 로그</h2>
+        <form id="audit-filter" class="row-form">
+          <input id="af-user" placeholder="사용자" maxlength="64">
+          <input id="af-action" placeholder="작업 (예: login)" maxlength="64">
+          <select id="af-ok" aria-label="결과 필터">
+            <option value="">전체 결과</option>
+            <option value="true">성공</option>
+            <option value="false">실패</option>
+          </select>
+          <button type="submit" class="ghost">조회</button>
+        </form>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>시각</th><th>사용자</th><th>IP</th><th>작업</th><th>대상</th><th>결과</th><th>상세</th></tr></thead>
+          <tbody id="audit-rows"></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <span id="audit-page" class="muted small"></span>
+        <button id="audit-prev" class="ghost" type="button">이전</button>
+        <button id="audit-next" class="ghost" type="button">다음</button>
+      </div>
+    </section>
+  </div>
+</main>
+<div id="toast" class="toast hidden"></div>
+<script src="/static/account.js"></script>
+</body>
+</html>

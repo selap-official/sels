@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Hikvision 카메라 webLanguage 경로 PUT 요청 (CVE-2021-36260 대상)
+id: 83ec122d-10b9-5033-bbfe-9c9319001597
+status: experimental
+description: Hikvision 카메라의 /SDK/webLanguage 에 PUT 하는 요청은 CVE-2021-36260 명령 실행 공격의
+  특징이다. 카메라가 인터넷에 열려 있다면 바로 펌웨어를 갱신해야 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2021-36260
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /SDK/webLanguage
+  sel_method:
+    cs-method: PUT
+  condition: sel and sel_method
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

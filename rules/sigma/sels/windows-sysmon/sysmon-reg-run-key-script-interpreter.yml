@@ -1,0 +1,45 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 시작 프로그램(Run) 등록 값에 PowerShell·스크립트 실행기 명령이 들어감
+id: e91d50fe-292f-5f24-8016-8803b0f85050
+status: experimental
+description: Run/RunOnce 키에 PowerShell, wscript, mshta 등 스크립트 실행 명령이 등록됐다. 파일 없이 명령만으로
+  매 로그인 시 악성 스크립트를 실행하는 지속성 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.001
+- attack.t1059
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_key:
+    TargetObject|contains:
+    - \Microsoft\Windows\CurrentVersion\Run\
+    - \Microsoft\Windows\CurrentVersion\RunOnce\
+  sel_val:
+    Details|contains:
+    - powershell
+    - pwsh.exe
+    - wscript
+    - cscript
+    - mshta
+    - 'javascript:'
+    - 'vbscript:'
+  filter_pf:
+    Image|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  condition: all of sel_* and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

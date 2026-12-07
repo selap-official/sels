@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령 프롬프트 자동 실행 명령(Command Processor AutoRun) 등록
+id: a0f656e5-2e1e-51ef-9094-963f5dcf1b88
+status: experimental
+description: AutoRun 값을 설정하면 cmd.exe 가 실행될 때마다 지정한 명령이 먼저 실행된다. 관리 스크립트·설치 프로그램이 cmd
+  를 쓸 때마다 악성 명령이 따라 실행된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Microsoft\Command Processor\
+    TargetObject|endswith: \AutoRun
+  filter_conda:
+    Details|contains:
+    - conda
+    - clink
+  filter_empty:
+    Details:
+    - (Empty)
+    - ''
+  condition: sel and not 1 of filter_*
+falsepositives:
+- Anaconda(conda init) 등 개발 도구 설정
+level: medium
+license: SelS 자체 작성 규칙

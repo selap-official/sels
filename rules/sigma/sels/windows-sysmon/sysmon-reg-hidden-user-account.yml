@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그인 화면에서 사용자 계정 숨기기(SpecialAccounts\UserList)
+id: d82d4e7e-0f16-559c-ae1f-4460f122f37f
+status: experimental
+description: SpecialAccounts\UserList 에 계정을 0 으로 등록하면 로그인 화면에 그 계정이 보이지 않는다. 공격자가
+  만든 백도어 계정을 숨기는 방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1564.002
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Winlogon\SpecialAccounts\UserList\
+    Details: DWORD (0x00000000)
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

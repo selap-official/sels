@@ -1,0 +1,43 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 알약 백신 서비스를 중지하려 함 (sc·net stop)
+id: 6d4ae709-7bca-5c46-a592-9879019f0c86
+status: experimental
+description: sc stop 이나 net stop 으로 알약 서비스를 멈추려 했다. 실시간 감시를 끄려는 악성코드의 준비 동작이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- sels.korea
+- attack.t1562.001
+- attack.impact
+- attack.t1489
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \sc.exe
+    - \net.exe
+    - \net1.exe
+  - OriginalFileName:
+    - sc.exe
+    - net.exe
+    - net1.exe
+  sel_verb:
+    CommandLine|contains: ' stop '
+  sel_name:
+    CommandLine|contains:
+    - ALYac
+    - AYAgent
+    - AYCAgent
+    - AYRTSrv
+    - AYUpdSrv
+    - AYCUpdSrv
+    - ESTsoft
+    - ESTsecurity
+  condition: all of sel_*
+falsepositives:
+- 알약 재설치·문제 해결 중인 IT 담당자
+level: high
+license: SelS 자체 작성 규칙

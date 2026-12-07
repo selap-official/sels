@@ -1,0 +1,52 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 국산 프로그램 이름을 흉내 낸 예약 작업이 사용자 폴더의 파일을 실행하도록 등록됨
+id: 11a1a1d9-c79a-5e52-a33d-5e922564560f
+status: experimental
+description: schtasks 로 Hnc·AhnLab·V3·ALYac·Kakao 같은 이름의 예약 작업을 만들었는데, 실행 대상이 AppData·Temp·Public
+  또는 스크립트 실행기다. 정상 업데이트 작업처럼 보이게 위장한 지속 실행 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.persistence
+- attack.t1053.005
+- attack.defense_evasion
+- attack.t1036.004
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \schtasks.exe
+  - OriginalFileName: schtasks.exe
+  sel_create:
+    CommandLine|contains: /create
+  sel_name:
+    CommandLine|contains:
+    - Hnc
+    - Hancom
+    - Hwp
+    - AhnLab
+    - V3
+    - ALYac
+    - ESTsoft
+    - Kakao
+    - Naver
+    - Wizvera
+    - Veraport
+    - nProtect
+  sel_target:
+    CommandLine|contains:
+    - \AppData\
+    - \Temp\
+    - \Users\Public\
+    - wscript
+    - mshta
+    - powershell
+    - rundll32
+    - regsvr32
+  condition: all of sel_*
+falsepositives:
+- 사용자 폴더에 설치되는 일부 국산 프로그램 업데이트
+level: high
+license: SelS 자체 작성 규칙

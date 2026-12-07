@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 외부에서 F5 BIG-IP 관리 화면(TMUI) 접근
+id: 3ee74aa1-a320-5517-bad8-40c1790afc2a
+status: experimental
+description: BIG-IP 설정 화면(/tmui/)을 외부 IP 가 요청했다. TMUI 는 CVE-2020-5902 원격 코드 실행이 있던
+  화면이라 인터넷 노출을 막아야 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /tmui/
+  filter_internal:
+    c-ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - ::1/128
+    - fc00::/7
+  condition: sel and not filter_internal
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: UTF-8 과잉 인코딩(%c0%ae 등)을 이용한 필터 우회
+id: 72f9a492-b439-56b0-9ef4-e1aaa48ceac5
+status: experimental
+description: 점(.)이나 슬래시(/)를 %c0%ae, %c0%af 같은 비정상 UTF-8 로 표현해 오래된 서버의 검사를 피하는 기법.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.discovery
+- attack.t1083
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri-raw|re: (?i)%c0%(ae|af|2e|2f|5c)|%c1%(9c|1c|af|pc)|%e0%80%(ae|af)|%f0%80%80%(ae|af)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

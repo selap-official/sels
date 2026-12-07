@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: net 명령으로 도메인 관리자 그룹 구성원 조회
+id: a376daf8-237c-54d8-8470-0d90e9391412
+status: experimental
+description: net group 으로 Domain Admins, Enterprise Admins 같은 최고 권한 그룹 구성원을 조회했다.
+  공격자가 탈취할 관리자 계정을 찾는 첫 단계다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1069.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \net.exe
+    - \net1.exe
+  - OriginalFileName:
+    - net.exe
+    - net1.exe
+  sel_cmd:
+    CommandLine|contains:
+    - ' group'
+  sel_grp:
+    CommandLine|contains:
+    - domain admins
+    - enterprise admins
+    - schema admins
+    - domain controllers"
+  condition: all of sel*
+falsepositives:
+- IT 관리자가 그룹 구성을 확인하는 경우
+level: medium
+license: SelS 자체 작성 규칙

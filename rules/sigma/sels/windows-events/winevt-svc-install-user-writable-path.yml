@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자 폴더·임시 폴더의 프로그램이 서비스로 설치됨
+id: 97a292c4-ec6a-5466-af7a-bfda019978a6
+status: experimental
+description: AppData·Temp·공용 폴더처럼 누구나 쓸 수 있는 위치의 프로그램이 Windows 서비스로 등록됐다. 정상 프로그램은
+  보통 Program Files 에 설치되므로 악성코드 지속 실행을 의심해야 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1543.003
+- attack.privilege_escalation
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    EventID: 7045
+    ImagePath|re: (?i)^("[^"]*|[^" ]*)(\\AppData\\|\\Temp\\|\\Users\\Public\\|\\PerfLogs\\|\\Downloads\\|\\\$Recycle\.Bin\\)
+  condition: selection
+falsepositives:
+- 일부 업데이트 프로그램의 임시 서비스
+level: medium
+license: SelS 자체 작성 규칙

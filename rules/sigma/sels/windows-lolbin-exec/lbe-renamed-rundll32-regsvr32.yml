@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 이름을 바꾼 rundll32/regsvr32 실행
+id: 03ebf57f-af7b-548d-bf8c-a9952368b04b
+status: experimental
+description: 파일 내부 정보로는 rundll32 나 regsvr32 인데 다른 이름으로 실행됐다. DLL 실행 도구를 이름만 바꿔 탐지를
+  피하려는 시도다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1036.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    OriginalFileName:
+    - RUNDLL32.EXE
+    - REGSVR32.EXE
+  filter:
+    Image|endswith:
+    - \rundll32.exe
+    - \regsvr32.exe
+  condition: sel and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

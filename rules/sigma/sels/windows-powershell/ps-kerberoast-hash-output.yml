@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 크래킹용 Kerberos 티켓 해시 형식($krb5tgs$/$krb5asrep$) 출력
+id: d52de2d0-cff3-5367-81c2-506745225ea7
+status: experimental
+description: 스크립트가 $krb5tgs$ 나 $krb5asrep$ 형식의 문자열을 만드는 행위. 비밀번호 크래킹 도구에 넣을 해시를 뽑는
+  공격 도구의 특징이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1558.003
+- attack.t1558.004
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|contains:
+    - $krb5tgs$
+    - $krb5asrep$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

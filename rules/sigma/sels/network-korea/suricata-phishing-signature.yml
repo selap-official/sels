@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Suricata 가 피싱(가짜 로그인) 페이지 접속을 탐지함
+id: e1a6f0f3-55c4-58d1-a2c9-3821f44c0515
+status: experimental
+description: 직원이 계정·금융정보를 훔치는 가짜 로그인 페이지에 접속했거나 입력값을 보냈다. 해당 계정의 비밀번호 변경을 확인하자.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1566.002
+- attack.credential_access
+- attack.t1056.003
+logsource:
+  product: suricata
+  category: ids
+detection:
+  sel_type:
+    event_type: alert
+  sel_sig:
+    signature|contains:
+    - Phishing
+    - PHISHING
+    - Credential Harvest
+  condition: all of sel_*
+falsepositives:
+- 보안 교육용 모의 피싱 훈련
+level: medium
+license: SelS 자체 작성 규칙

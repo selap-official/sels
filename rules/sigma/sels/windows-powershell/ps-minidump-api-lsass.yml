@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 에서 메모리 덤프 API 로 LSASS 덤프
+id: 6b916d51-5d98-55e8-b07e-d72ab4aaf8b7
+status: experimental
+description: dbghelp 의 MiniDumpWriteDump 를 리플렉션/Add-Type 으로 불러 로그인 정보가 있는 lsass 프로세스를
+  덤프하는 행위. 비밀번호·해시 탈취 직전 단계다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1003.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_api:
+    ScriptBlockText|contains: MiniDumpWriteDump
+  sel_tgt:
+    ScriptBlockText|contains: lsass
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

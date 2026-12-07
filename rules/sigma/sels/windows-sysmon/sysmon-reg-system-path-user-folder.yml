@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 시스템 PATH 환경 변수에 사용자 쓰기 가능 폴더 추가
+id: ec0d2a89-6986-5da1-8170-219210ddd979
+status: experimental
+description: 시스템 전체 PATH 앞쪽에 임시·공용 폴더가 들어가면, 시스템 프로그램이 같은 이름의 악성 실행 파일·DLL 을 먼저 찾게
+  된다(경로 가로채기).
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1574.007
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_key:
+    TargetObject|endswith: \Control\Session Manager\Environment\Path
+  sel_val:
+    Details|contains:
+    - \AppData\Local\Temp
+    - \Windows\Temp
+    - \Users\Public
+    - C:\PerfLogs
+    - \Downloads
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

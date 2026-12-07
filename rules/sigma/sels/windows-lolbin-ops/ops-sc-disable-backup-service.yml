@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: sc 명령으로 백업·스냅샷 서비스 비활성화
+id: fc23cee8-ad9c-5918-a69b-c22b6f1c40b2
+status: experimental
+description: sc config 로 백업 관련 서비스를 "사용 안 함"으로 바꿨다. 재부팅 후에도 백업이 동작하지 않게 하는 랜섬웨어 준비
+  단계다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1489
+- attack.t1490
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \sc.exe
+  - OriginalFileName:
+    - sc.exe
+  sel_op:
+    CommandLine|contains|all:
+    - config
+    - disabled
+  sel_svc:
+    CommandLine|contains:
+    - veeam
+    - backupexec
+    - acronis
+    - wbengine
+    - sqlwriter
+    - '"volume shadow copy"'
+    - ' vss'
+    - shadowprotect
+    - veritas
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

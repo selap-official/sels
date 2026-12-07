@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: root 와 같은 효과의 그룹(lxd/disk/shadow)에 계정 추가
+id: 679d3148-3627-5543-ab57-db45f373813b
+status: experimental
+description: lxd·disk 그룹은 구성원이 사실상 root 권한을, shadow 그룹은 비밀번호 해시 읽기 권한을 얻는다. 이 그룹에
+  계정이 추가됐다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1098
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel_usermod:
+    program:
+    - usermod
+    - gpasswd
+    group:
+    - lxd
+    - disk
+    - shadow
+  sel_gpasswd:
+    program: gpasswd
+    message|re: added by \S+ to group (lxd|disk|shadow)$
+  condition: 1 of sel_*
+falsepositives:
+- 컨테이너(lxd) 관리자 지정
+level: medium
+license: SelS 자체 작성 규칙

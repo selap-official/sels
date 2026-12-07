@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: COM 개체를 스크립트 파일(scrobj.dll·ScriptletURL)로 등록
+id: 401a0c9a-4606-5751-960a-2e7e5dc92124
+status: experimental
+description: COM 개체가 scrobj.dll 이나 ScriptletURL 로 원격·로컬 스크립트를 실행하도록 등록됐다. 정상 소프트웨어에서는
+  매우 드물며 파일 없는 지속성 공격에 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546.015
+- attack.t1218.010
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_dll:
+    TargetObject|contains: \CLSID\
+    TargetObject|endswith: \InprocServer32\(Default)
+    Details|endswith: \scrobj.dll
+  sel_url:
+    TargetObject|contains: \CLSID\
+    TargetObject|endswith: \ScriptletURL
+  filter_sys:
+    Image|endswith:
+    - \TiWorker.exe
+    - \TrustedInstaller.exe
+  condition: 1 of sel_* and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

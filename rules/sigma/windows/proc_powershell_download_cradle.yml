@@ -1,0 +1,36 @@
+title: PowerShell 원격 스크립트 다운로드 후 실행
+id: 4f5631f7-3d8c-4a7d-975a-c3d592a888ce
+status: experimental
+description: 명령줄에서 원격 코드를 내려받아 메모리에서 바로 실행하는 PowerShell 패턴.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.command-and-control
+- attack.t1105
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_dl:
+    CommandLine|contains:
+    - DownloadString
+    - DownloadData
+    - Net.WebClient
+    - Invoke-WebRequest
+    - 'iwr '
+    - Invoke-RestMethod
+    - 'irm '
+    - Start-BitsTransfer
+  selection_exec:
+    CommandLine|contains:
+    - IEX
+    - Invoke-Expression
+    - '| iex'
+    - .Invoke(
+    - -ExecutionPolicy Bypass
+  condition: selection_dl and selection_exec
+falsepositives:
+- 알려진 오탐 없음
+level: high

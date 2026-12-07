@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 자바 직렬화 매직값(aced0005)을 담은 요청
+id: 9288a9b3-7954-588b-9a62-f15c9a397492
+status: experimental
+description: aced0005 는 자바 직렬화 데이터의 첫 바이트를 16진수로 쓴 것이다. 파라미터에 이를 넣어 역직렬화 취약점을 노리는
+  시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri-raw|re: (?i)(^|[=&/?])(%ac%ed%00%05|aced0005[0-9a-f]{4})
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

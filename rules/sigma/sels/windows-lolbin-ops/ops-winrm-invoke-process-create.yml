@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: winrm invoke 로 원격 PC에 프로세스 생성
+id: 26ef7462-6007-5c07-b9ac-05aaa81b0cda
+status: experimental
+description: winrm invoke Create 로 Win32_Process 를 호출해 다른 PC에서 프로그램을 실행했다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1021.006
+- attack.t1047
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_cmd:
+    CommandLine|contains|all:
+    - winrm
+    - invoke
+    - create
+    - win32_process
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

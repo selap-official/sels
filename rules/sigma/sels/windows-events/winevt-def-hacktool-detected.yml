@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Defender 가 해킹 도구(HackTool) 탐지
+id: 0233f293-128a-57d9-9342-bce3d248f115
+status: experimental
+description: 암호 탈취·원격 장악 등에 쓰이는 해킹 도구가 발견됐다. 공격자가 이미 내부에 들어와 도구를 내려받았을 가능성이 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1588.002
+- attack.resource_development
+logsource:
+  product: windows
+  service: windefend
+detection:
+  selection:
+    EventID: 1116
+    Threat Name|startswith: 'HackTool:'
+  condition: selection
+falsepositives:
+- 허가된 보안 점검 도구
+level: high
+license: SelS 자체 작성 규칙

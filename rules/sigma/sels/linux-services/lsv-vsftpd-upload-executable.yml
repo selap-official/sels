@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: FTP 로 실행 파일·셸 스크립트 업로드
+id: 54c297fc-b190-514e-b760-d065ae32ee4d
+status: experimental
+description: FTP 로 리눅스 실행 파일·셸 스크립트·윈도 실행 파일이 올라왔다. 서버에 악성 프로그램을 들여오는 단계일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: vsftpd
+    message|contains: OK UPLOAD
+  sel_ext:
+    message|contains:
+    - .sh"
+    - .elf"
+    - .bin"
+    - .exe"
+    - .dll"
+    - .so"
+    - .py"
+    - .pl"
+    - .bat"
+    - .ps1"
+  condition: sel and sel_ext
+falsepositives:
+- FTP 로 배포 스크립트를 올리는 개발 작업
+level: medium
+license: SelS 자체 작성 규칙

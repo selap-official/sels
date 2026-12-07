@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 요청 속도 제한 초과 급증 (접속 폭주)
+id: df89a574-b829-55dc-a5f7-7ae85c0ffb15
+status: experimental
+description: 속도 제한에 걸린 요청이 짧은 시간에 매우 많다. 홈페이지를 마비시키려는 대량 요청(디도스)이나 무차별 크롤링일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1499.002
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: nginx
+    message|contains: 'limiting requests, excess:'
+  timeframe: 1m
+  condition: sel | count() by hostname > 200
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

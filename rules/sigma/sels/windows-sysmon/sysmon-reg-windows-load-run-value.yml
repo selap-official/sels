@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 오래된 자동 실행 위치(Windows\Load·Run 값) 사용
+id: 98d12cad-e742-55bc-9f38-fd303a639808
+status: experimental
+description: Windows NT\CurrentVersion\Windows 의 Load 또는 Run 값은 예전 방식의 자동 실행 위치로,
+  요즘 정상 프로그램은 쓰지 않는다. 값이 설정되면 숨은 악성 자동 실행으로 본다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith:
+    - \Microsoft\Windows NT\CurrentVersion\Windows\Load
+    - \Microsoft\Windows NT\CurrentVersion\Windows\Run
+  filter_empty:
+    Details:
+    - (Empty)
+    - ''
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

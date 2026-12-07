@@ -1,0 +1,54 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 문서·스크립트 프로그램이 Defender 예외 등록 명령을 실행
+id: f45c2b7d-af1f-5696-81ea-73c4449ae063
+status: experimental
+description: 문서나 스크립트 실행기에서 띄운 명령이 Defender 검사 예외(Add-MpPreference -Exclusion...)를
+  추가했다. 악성코드가 자기 폴더를 검사 대상에서 빼려는 행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_cmd:
+    CommandLine|contains:
+    - add-mppreference
+    - set-mppreference
+  sel_ex:
+    CommandLine|contains:
+    - -exclusionpath
+    - -exclusionprocess
+    - -exclusionextension
+  sel_parent:
+    ParentImage|endswith:
+    - \winword.exe
+    - \excel.exe
+    - \powerpnt.exe
+    - \outlook.exe
+    - \msaccess.exe
+    - \mspub.exe
+    - \onenote.exe
+    - \visio.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \w3wp.exe
+    - \httpd.exe
+    - \nginx.exe
+    - \php-cgi.exe
+    - \php.exe
+    - \tomcat8.exe
+    - \tomcat9.exe
+    - \tomcat10.exe
+    - \UMWorkerProcess.exe
+    - \sqlservr.exe
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

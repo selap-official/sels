@@ -1,0 +1,30 @@
+title: 사용자를 sudo/wheel/root 그룹에 추가
+id: 32530896-8ce8-44e9-bf3a-8272cb9bf729
+status: experimental
+description: usermod -aG / gpasswd -a 등으로 관리자 권한 그룹에 사용자를 추가.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1098
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_tool:
+    Image|endswith:
+    - /usermod
+    - /gpasswd
+    - /useradd
+    - /adduser
+    - usermod
+    - gpasswd
+  selection_grp:
+    # 그룹을 지정하는 자리에 있을 때만 (-G/-aG/-g/--groups, gpasswd -a 사용자 그룹, adduser 사용자 그룹).
+    # 'usermod -L root'(계정 잠금), 'useradd -m admin'(계정 이름) 은 그룹 추가가 아니다.
+    CommandLine|re: (\s-{1,2}(a?G|Ga|g|groups|gid|ingroup)[=\s]\s*(\S*,)?|gpasswd\s+(-a|--add|-M|--members)\s+\S+\s+|adduser\s+[^-\s]\S*\s+)(sudo|wheel|root|admin|adm|docker)(,|\s|$)
+  condition: all of selection_*
+falsepositives:
+- 정상적인 관리자 권한 부여
+level: high

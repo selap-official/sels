@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령줄에서 WebClient 로 원격 파일·스크립트 내려받기
+id: 66b06cfb-b5d9-56bf-b9e0-b49dfd20c407
+status: experimental
+description: powershell 명령줄에 Net.WebClient 와 DownloadString/DownloadFile 이 함께 있는 경우.
+  악성 스크립트나 실행 파일을 받아 오는 가장 흔한 방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel_wc:
+    CommandLine|contains: WebClient
+  sel_dl:
+    CommandLine|contains:
+    - DownloadString
+    - DownloadFile
+    - DownloadData
+    - OpenRead
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

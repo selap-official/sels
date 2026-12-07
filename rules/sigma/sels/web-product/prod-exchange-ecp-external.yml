@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 외부에서 Exchange 관리 센터(ECP) 접근
+id: cf0a8b0a-e78f-5de7-a25b-c520dd998b14
+status: experimental
+description: Exchange 관리 센터(/ecp/)를 외부 IP 가 요청했다. 일반 메일 사용(OWA)과 달리 관리 기능이 있어, Microsoft
+  도 외부 차단을 권장한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /ecp/
+  filter_internal:
+    c-ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - ::1/128
+    - fc00::/7
+  condition: sel and not filter_internal
+falsepositives:
+- 외부에서 메일 옵션 화면을 여는 사용자
+level: low
+license: SelS 자체 작성 규칙

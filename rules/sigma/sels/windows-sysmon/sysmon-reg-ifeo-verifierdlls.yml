@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 응용 프로그램 검증 DLL(VerifierDlls) 등록으로 DLL 주입
+id: d8cd36b2-83c8-5ddf-b0a8-83bd6cc55e0f
+status: experimental
+description: IFEO 의 VerifierDlls 값으로 원하는 DLL 을 대상 프로그램 시작 시 가장 먼저 불러오게 할 수 있다. 개발용
+  기능이라 업무 PC 에서 설정되면 의심스럽다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546.012
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Image File Execution Options\
+    TargetObject|endswith: \VerifierDlls
+  filter_appverif:
+    Image|endswith: \appverif.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

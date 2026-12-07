@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: root 계정 SSH 인증 시도 횟수 초과
+id: 55487b40-6e99-5aa7-a380-f0a021861a84
+status: experimental
+description: 한 연결에서 root 비밀번호를 여러 번 틀려 sshd 가 연결을 끊었다. 자동화된 비밀번호 대입 공격의 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110.001
+logsource:
+  product: linux
+  service: sshd
+detection:
+  sel:
+    program: sshd
+    message|contains: maximum authentication attempts exceeded for root
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: WebDAV 원격 경로의 스크립트를 PowerShell 로 실행
+id: 042b7955-284a-5fbd-9065-47cfb8338373
+status: experimental
+description: \\서버@SSL\DavWWWRoot 같은 WebDAV 경로에서 스크립트를 바로 실행하는 행위. 다운로드 감시를 피해 인터넷의
+  악성 스크립트를 실행하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel:
+    CommandLine|contains:
+    - DavWWWRoot
+    - '@SSL\'
+    - '@80\'
+    - '@8080\'
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

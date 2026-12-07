@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: UFW 방화벽 끄기
+id: 6296f386-0681-59ee-a614-73599e6d4793
+status: experimental
+description: ufw disable 로 서버 방화벽을 껐다. 외부에서 서버의 모든 포트에 접근할 수 있게 되며, 백도어 포트를 열기 전에
+  하는 경우가 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: ufw disable
+  condition: sel
+falsepositives:
+- 관리자의 일시적인 방화벽 문제 해결
+level: medium
+license: SelS 자체 작성 규칙

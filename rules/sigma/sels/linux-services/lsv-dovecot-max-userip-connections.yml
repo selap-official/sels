@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한 메일 계정에 같은 주소에서 접속이 너무 많음
+id: 4f844c0a-7660-5ea1-833a-3c539f33a539
+status: experimental
+description: 한 계정·한 주소에서 허용 개수를 넘는 메일함 접속이 열렸다. 탈취된 계정을 자동 프로그램이 대량으로 쓰는 신호일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1078
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program|startswith: dovecot
+    message|contains: Maximum number of connections from user+IP exceeded
+  condition: sel
+falsepositives:
+- 여러 기기에서 같은 공유기로 접속하는 사무실
+level: low
+license: SelS 자체 작성 규칙

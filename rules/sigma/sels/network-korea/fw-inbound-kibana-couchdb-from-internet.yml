@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 Kibana(5601)·CouchDB(5984) 관리 화면 접속이 허용됨
+id: 5c2b2ae8-8cb9-5741-83b2-5432bc5a2fe9
+status: experimental
+description: 외부 주소가 로그 분석·문서 DB 관리 화면 포트에 접속했다. 인증 없이 열려 있으면 데이터 열람과 원격 코드 실행 취약점
+  악용이 가능하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port:
+    - 5601
+    - 5984
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and not src_internal and not blocked
+falsepositives:
+- 인증 프록시 뒤에 둔 공개 대시보드
+level: medium
+license: SelS 자체 작성 규칙

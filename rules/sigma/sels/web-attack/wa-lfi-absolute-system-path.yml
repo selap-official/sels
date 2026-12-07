@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 파일 파라미터에 시스템 절대 경로를 직접 넣는 시도
+id: 443970d2-8cbc-511d-9568-2d4897ee5d8e
+status: experimental
+description: file=, path= 같은 파라미터에 /etc/, /root/, C:\Windows 같은 절대 경로를 넣어 임의 파일을 읽으려는
+  시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.discovery
+- attack.t1083
+- attack.collection
+- attack.t1005
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-query|re: (?i)(^|&)[\w.-]*(file|path|page|filename|doc|template|include|load|download|src|name)[\w.-]*=\s*(/(etc|proc|root|var|usr|home|boot|sys|opt)/|[a-z]:[\\/]+(windows|winnt|boot|inetpub|users|programdata)|\\\\)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

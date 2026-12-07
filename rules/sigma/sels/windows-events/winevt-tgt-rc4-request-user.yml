@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자 계정의 Kerberos 로그인 티켓을 RC4 암호로 요청
+id: 6af46849-e608-54f5-9af6-0fa6e9aed9d6
+status: experimental
+description: 최신 환경에서는 AES 를 쓰는데, 사용자 로그인 티켓(TGT)이 구식 RC4 로 발급됐다. 탈취한 NTLM 해시로 티켓을
+  받는 'Overpass-the-Hash' 공격에서 흔히 보인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1550.002
+- attack.t1558
+- attack.lateral_movement
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4768
+    TicketEncryptionType: '0x17'
+    Status: '0x0'
+  filter_machine:
+    TargetUserName|endswith: $
+  condition: selection and not filter_machine
+falsepositives:
+- AES 를 지원하지 않는 오래된 장비·계정
+level: low
+license: SelS 자체 작성 규칙

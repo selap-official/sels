@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 우리 메일 서버가 스팸 차단 목록에 올라 발송 거부됨
+id: 28c4b033-946b-5c6d-873c-d155f7a709d3
+status: experimental
+description: 상대 메일 서버가 '스팸 차단 목록에 올라 있다'는 이유로 우리 메일을 거부했다. 서버나 계정이 탈취되어 스팸을 보냈을 가능성이
+  있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1496
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program|startswith: postfix/smtp
+    message|contains: 'said: 5'
+  sel_list:
+    message|contains:
+    - blocked using
+    - blacklisted
+    - blocklisted
+    - on our block list
+    - listed at
+    - Spamhaus
+  condition: sel and sel_list
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,45 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한 계정이 2분 안에 여러 가지 시스템 정찰 명령 실행
+id: a7ec2cbe-ab8f-54b0-93cc-7fcf14ab1f42
+status: experimental
+description: 같은 계정이 2분 안에 id, uname, ifconfig, netstat, w, last 같은 서로 다른 정찰 명령을 7가지
+  넘게 실행했다. 침입 직후 서버를 훑어보는 전형적인 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1082
+- attack.t1033
+- attack.t1016
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /id
+    - /whoami
+    - /uname
+    - /hostname
+    - /hostnamectl
+    - /ifconfig
+    - /ip
+    - /netstat
+    - /ss
+    - /w
+    - /who
+    - /last
+    - /getent
+    - /arp
+    - /route
+    - /lscpu
+    - /groups
+    - /ps
+    - /lsmod
+    - /dmesg
+  timeframe: 2m
+  condition: sel | count(Image) by User > 6
+falsepositives:
+- 관리자의 장애 점검
+level: medium
+license: SelS 자체 작성 규칙

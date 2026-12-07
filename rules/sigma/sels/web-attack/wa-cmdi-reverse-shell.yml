@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령 주입 파라미터 안의 리버스 셸 명령
+id: 3747a3c9-0f37-54e1-86d9-954875bdfc68
+status: experimental
+description: /dev/tcp/, nc -e, bash -i, mkfifo 같은 문구로 서버가 공격자에게 원격 셸을 열어 주게 하려는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059.004
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)(/dev/(tcp|udp)/\d|\bnc(at)?\s+(-\w+\s+)*-[a-z]*e\s|\bbash\s+-i\s*[<>&]|\bsh\s+-i\s*[<>&|]|mkfifo\s+/tmp/|socket\.socket\s*\(|\bsocat\s+(exec|tcp))
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

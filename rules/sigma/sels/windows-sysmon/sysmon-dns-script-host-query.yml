@@ -1,0 +1,44 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스크립트 실행기·rundll32 가 외부 도메인을 조회
+id: 2f890d8f-6247-53e4-889b-dc86225bf30f
+status: experimental
+description: wscript·cscript·mshta·rundll32·regsvr32 가 인터넷 도메인을 조회했다. 이 도구들이 직접 통신하는
+  것은 악성 스크립트·DLL 의 다운로드·명령 서버 접속인 경우가 많다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1071.001
+- attack.t1218
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  sel:
+    Image|endswith:
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+  filter_ms:
+    QueryName|endswith:
+    - .microsoft.com
+    - .windowsupdate.com
+    - .windows.com
+    - .msftncsi.com
+    - .msftconnecttest.com
+    - .digicert.com
+    - .verisign.com
+    - .office.com
+    - .live.com
+    - localhost
+    - .local
+    - .lan
+  filter_short:
+    QueryName|re: ^[^.]+$
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

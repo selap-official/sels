@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령줄에서 원격 PC 에 명령 실행 (WMI·Invoke-Command)
+id: 70dc4057-e30b-5cca-a1fd-b61d8e4f7a28
+status: experimental
+description: powershell 명령줄로 Win32_Process Create 를 원격 호출하거나 Invoke-Command 로 다른 PC
+  에서 다운로드·인코딩 코드를 실행하는 행위. 내부 확산 시도다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.lateral_movement
+- attack.t1047
+- attack.t1021.006
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel_wmi:
+    CommandLine|re: (?i)(invoke-wmimethod|invoke-cimmethod)[^\r\n]*win32_process[^\r\n]*create[^\r\n]*-computername|(invoke-wmimethod|invoke-cimmethod)[^\r\n]*-computername[^\r\n]*win32_process
+  sel_icm:
+    CommandLine|re: (?i)(invoke-command|\bicm\b)[^\r\n]*-computername[^\r\n]*(downloadstring|\biex\b|frombase64string|invoke-webrequest|\birm\b)
+  condition: sel_img and (sel_wmi or sel_icm)
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

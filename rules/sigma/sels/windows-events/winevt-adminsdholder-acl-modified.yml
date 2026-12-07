@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: AdminSDHolder 개체의 권한(ACL) 변경
+id: 01305f33-b3ae-5f2a-9874-c2d96a59fd83
+status: experimental
+description: 관리자 계정들의 권한 원본인 AdminSDHolder 의 보안 설정이 바뀌었다. 여기에 자기 권한을 넣어 두면 지워도 1시간마다
+  되살아나는 지속 공격이 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1098
+- attack.privilege_escalation
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5136
+    ObjectDN|contains: CN=AdminSDHolder,CN=System
+    AttributeLDAPDisplayName: nTSecurityDescriptor
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

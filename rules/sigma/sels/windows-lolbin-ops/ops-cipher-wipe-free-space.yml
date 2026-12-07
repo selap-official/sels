@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: cipher /w 로 디스크 빈 공간 덮어쓰기
+id: c966ac54-0fe8-5793-a1d6-3e9d90bad9d6
+status: experimental
+description: cipher /w 는 디스크의 빈 공간을 덮어써서 지운 파일을 복구하지 못하게 한다. 랜섬웨어가 원본 파일 복구를 막거나 흔적을
+  지울 때 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1485
+- attack.t1070.004
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \cipher.exe
+  - OriginalFileName:
+    - CIPHER.EXE
+  sel_cmd:
+    CommandLine|re|i: \s/w(:|\s|$)
+  condition: all of sel*
+falsepositives:
+- 폐기 전 디스크 정리 작업
+level: medium
+license: SelS 자체 작성 규칙

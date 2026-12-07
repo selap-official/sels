@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 FTP(21) 접속이 허용됨
+id: 3106739d-4b31-5200-80f8-103223a2ca0a
+status: experimental
+description: 외부 주소가 FTP 서버에 접속했다. FTP 는 계정과 파일을 암호화 없이 보내므로 웹 서버 소스 탈취·웹셸 업로드 경로가
+  되기 쉽다. 정상 사용 여부를 확인하자.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1133
+- attack.credential_access
+- attack.t1110
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port: 21
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and not src_internal and not blocked
+falsepositives:
+- 거래처와 파일을 주고받는 FTP 서버 (SFTP 전환 권장)
+level: low
+license: SelS 자체 작성 규칙

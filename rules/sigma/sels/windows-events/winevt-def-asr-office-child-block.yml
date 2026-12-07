@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 공격 표면 축소 규칙이 Office 의 하위 프로그램 실행 차단
+id: c4d7cf40-a85e-59d8-a577-fcedb4e29625
+status: experimental
+description: 워드·엑셀 문서가 다른 프로그램(cmd, powershell 등)을 실행하려다 막혔다. 매크로가 든 악성 첨부 문서를 열었을
+  가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1566.001
+- attack.t1204.002
+- attack.initial_access
+logsource:
+  product: windows
+  service: windefend
+detection:
+  selection:
+    EventID: 1121
+    ID|contains: d4f940ab-401b-4efc-aadc-ad5f3c50688a
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,46 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PAM 인증 모듈(.so) 파일 생성·교체
+id: c22fdb4d-c87d-511f-acc0-c7908f4f2798
+status: experimental
+description: 로그인 인증에 쓰이는 PAM 모듈 폴더의 .so 파일을 패키지 관리자가 아닌 프로그램이 썼다. pam_unix.so 를 바꿔치기해
+  모든 로그인을 가로채는 백도어 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.defense_evasion
+- attack.t1556.003
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+    TargetFilename|startswith:
+    - /lib/x86_64-linux-gnu/security/
+    - /usr/lib/x86_64-linux-gnu/security/
+    - /lib64/security/
+    - /usr/lib64/security/
+    - /lib/security/
+    - /usr/lib/security/
+    - /lib/aarch64-linux-gnu/security/
+    - /usr/lib/aarch64-linux-gnu/security/
+    TargetFilename|endswith: .so
+  filter:
+    Image|endswith:
+    - /dpkg
+    - /rpm
+    - /apt
+    - /apt-get
+    - /yum
+    - /dnf
+    - /zypper
+    - /unattended-upgrade
+    - /packagekitd
+    - /snapd
+    - /microdnf
+    - /pacman
+  condition: sel and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

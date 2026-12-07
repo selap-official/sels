@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 레지스트리 정책으로 Defender 끄기
+id: 84d84c35-1552-5fa3-a31c-ba858956a4ac
+status: experimental
+description: Policies\Microsoft\Windows Defender 아래 DisableAntiSpyware·DisableRealtimeMonitoring
+  등을 1로 만드는 행위. 재부팅 후에도 백신이 꺼진 상태로 남는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+- attack.t1112
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_key:
+    ScriptBlockText|contains: Policies\Microsoft\Windows Defender
+  sel_val:
+    ScriptBlockText|contains:
+    - DisableAntiSpyware
+    - DisableAntiVirus
+    - DisableRealtimeMonitoring
+    - DisableBehaviorMonitoring
+    - DisableOnAccessProtection
+    - DisableScanOnRealtimeEnable
+  sel_set:
+    ScriptBlockText|re: (?i)(set-itemproperty|new-itemproperty|reg(\.exe)?\s+add)[^\r\n]*(-value\s+1\b|/d\s+1\b)
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

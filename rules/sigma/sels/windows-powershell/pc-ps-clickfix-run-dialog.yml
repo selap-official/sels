@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 실행 창(Win+R)에 붙여 넣은 숨김 PowerShell 다운로드 명령 (ClickFix 유형)
+id: 513217ac-d28b-5f45-8f3d-486304c77b77
+status: experimental
+description: 가짜 '사람 확인' 페이지가 사용자에게 Win+R 에 명령을 붙여 넣게 해 숨김 PowerShell 로 악성 코드를 받는 수법.
+  탐색기가 부모이고 숨김 창과 다운로드가 함께 보인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.t1204.004
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel_par:
+    ParentImage|endswith: \explorer.exe
+  sel_hid:
+    CommandLine|re: (?i)\s[-/\u2013\u2014]w[a-z]*\s+(h[a-z]*|1|min[a-z]*)\b
+  sel_dl:
+    CommandLine|re: (?i)\b(iwr|irm|invoke-webrequest|invoke-restmethod|curl|wget|mshta|downloadstring|start-bitstransfer)\b
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

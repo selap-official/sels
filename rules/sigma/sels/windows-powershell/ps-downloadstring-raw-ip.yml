@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: IP 주소에서 직접 스크립트 문자열 내려받기
+id: 50026408-a4c7-56db-9b40-0af722bed99b
+status: experimental
+description: 도메인 없이 IP 주소의 HTTP 서버에서 DownloadString 으로 내용을 받는 행위. 공격자가 임시로 띄운 서버에서
+  다음 단계 코드를 받는 정황일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)download(string|data|file)\w*\(\s*['"]https?://\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}
+  filter_private:
+    ScriptBlockText|re: (?i)https?://(10\.|192\.168\.|127\.)
+  condition: sel and not filter_private
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

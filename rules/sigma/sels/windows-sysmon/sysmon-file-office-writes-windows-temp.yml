@@ -1,0 +1,49 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Office 프로그램이 C:\Windows\Temp·ProgramData·공용 폴더에 파일 생성
+id: 7ec5d941-6c12-54de-bedd-c7b95bdd345c
+status: experimental
+description: Office 프로그램은 보통 사용자 임시 폴더만 쓴다. C:\Windows\Temp, ProgramData, 공용 폴더에 파일을
+  만들었다면 매크로가 악성 파일을 숨겨 두는 모습일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1204.002
+- attack.t1105
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel_img:
+    Image|endswith:
+    - \winword.exe
+    - \excel.exe
+    - \powerpnt.exe
+    - \outlook.exe
+    - \mspub.exe
+    - \msaccess.exe
+    - \onenote.exe
+    - \visio.exe
+  sel_dir:
+    TargetFilename|startswith:
+    - C:\Windows\Temp\
+    - C:\Users\Public\
+    - C:\PerfLogs\
+    TargetFilename|endswith:
+    - .exe
+    - .dll
+    - .ps1
+    - .vbs
+    - .js
+    - .bat
+    - .cmd
+    - .hta
+    - .txt
+    - .dat
+    - .bin
+    - .tmp
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

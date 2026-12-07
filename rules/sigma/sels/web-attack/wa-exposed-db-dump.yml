@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 루트의 DB 덤프 파일(.sql, .db 등) 요청
+id: 095a9602-7ebf-54d4-9c64-b357b96a4e8a
+status: experimental
+description: /backup.sql, /db.sqlite 같은 DB 덤프 파일을 찾는 요청. 실제로 있으면 회원정보 전체가 유출될 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.credential_access
+- attack.t1552.001
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)^/(?:[\w.-]+/)?[\w.-]+\.(sql|sql\.gz|sql\.zip|sql\.bz2|sql\.tar\.gz|dump|sqlite3?|db|mdb|accdb|dmp)$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

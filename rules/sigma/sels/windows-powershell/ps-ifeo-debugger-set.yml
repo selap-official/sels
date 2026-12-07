@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 실행 가로채기(IFEO Debugger) 레지스트리 설정
+id: 0d9182b4-5b1b-5a7c-914e-1983d3984c4d
+status: experimental
+description: Image File Execution Options 에 Debugger 값을 넣어 특정 프로그램(예 sethc.exe)이 실행될
+  때 다른 프로그램이 대신 실행되게 하는 행위. 로그인 화면 백도어에 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.persistence
+- attack.t1546.012
+- attack.t1546.008
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_key:
+    ScriptBlockText|contains: Image File Execution Options
+  sel_val:
+    ScriptBlockText|re: (?i)(set-itemproperty|new-itemproperty|reg(\.exe)?\s+add)[^\r\n]*\bdebugger\b
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

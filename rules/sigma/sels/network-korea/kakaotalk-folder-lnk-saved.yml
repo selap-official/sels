@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 카카오톡 받은 파일 폴더에 바로가기(LNK) 파일이 저장됨
+id: ccb81a6c-deae-516d-a0bb-64334499e234
+status: experimental
+description: PC 의 '카카오톡 받은 파일' 폴더에 .lnk 바로가기 파일이 생겼다. 문서 아이콘을 단 바로가기로 PowerShell 을
+  실행시키는 악성 LNK 가 메신저로 많이 유포된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.execution
+- attack.t1204.002
+- attack.initial_access
+- attack.t1566.003
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel_path:
+    TargetFilename|contains: \카카오톡 받은 파일\
+  sel_ext:
+    TargetFilename|endswith: .lnk
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 거의 없음 (정상적으로 바로가기를 주고받는 일은 드묾)
+level: medium
+license: SelS 자체 작성 규칙

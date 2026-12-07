@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한글(HWP) 문서가 mshta(HTA 실행기)를 실행함
+id: 04024d91-990a-58b6-b528-68e65cc154cf
+status: experimental
+description: 한글 프로그램이 mshta.exe 를 실행했다. 인터넷의 HTA 스크립트를 받아 실행하는 방식으로, 한글 문서 기반 표적 공격에서
+  자주 보인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1566.001
+- sels.korea
+- attack.defense_evasion
+- attack.t1218.005
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \Hwp.exe
+    - \HwpViewer.exe
+    - \Hword.exe
+  sel_child:
+  - Image|endswith: \mshta.exe
+  - OriginalFileName: MSHTA.EXE
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음
+level: high
+license: SelS 자체 작성 규칙

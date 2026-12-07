@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SSH 포트를 두드리고 끊는 접속 급증
+id: 6dd5f51a-722f-544b-a58d-3d970c91307c
+status: experimental
+description: SSH 서버에 접속만 하고 아무 말 없이 끊는 연결이 짧은 시간에 많다. 열린 SSH 포트를 찾는 포트 스캐너의 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.001
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: sshd
+    message|contains:
+    - Did not receive identification string from
+    - 'kex_exchange_identification: Connection closed by remote host'
+  timeframe: 10m
+  condition: sel | count() by hostname > 20
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

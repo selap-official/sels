@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 이동식 디스크의 NPKI 인증서 폴더를 복사·압축함
+id: b399a058-eff5-5c92-aad0-4bdbb3bb22f2
+status: experimental
+description: USB 같은 다른 드라이브의 \NPKI 폴더가 복사·압축 명령에 쓰였다. USB 에 보관한 인증서를 꽂는 순간 몰래 복사해
+  가는 악성코드의 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1552.004
+- sels.korea
+- attack.collection
+- attack.t1025
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_path:
+    CommandLine|re: (?i)\b[D-Z]:\\NPKI
+  sel_cmd:
+    CommandLine|contains:
+    - copy
+    - Copy-Item
+    - robocopy
+    - ' a '
+    - Compress-Archive
+    - move
+  condition: all of sel_*
+falsepositives:
+- 사용자가 직접 USB 인증서를 백업하는 경우
+level: high
+license: SelS 자체 작성 규칙

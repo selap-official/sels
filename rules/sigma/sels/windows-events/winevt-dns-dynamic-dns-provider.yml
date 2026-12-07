@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 무료 동적 DNS 주소 조회 (duckdns, no-ip 등)
+id: c15a57f2-30dc-5ccf-a834-7238bb6652b2
+status: experimental
+description: 누구나 무료로 만들 수 있는 동적 DNS 도메인을 조회했다. 원격 조종 악성코드(RAT)가 공격자 서버 주소로 자주 쓰는 서비스다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1568
+- attack.t1071.004
+logsource:
+  product: windows
+  service: dns-client
+detection:
+  selection:
+    EventID: 3008
+    QueryName|endswith:
+    - .duckdns.org
+    - .no-ip.org
+    - .no-ip.biz
+    - .ddns.net
+    - .hopto.org
+    - .zapto.org
+    - .sytes.net
+    - .serveftp.com
+    - .dynu.net
+    - .freedns.afraid.org
+    - .chickenkiller.com
+    - .myftp.biz
+  condition: selection
+falsepositives:
+- 집·지점의 NAS·CCTV 에 동적 DNS 로 접속하는 경우
+level: low
+license: SelS 자체 작성 규칙

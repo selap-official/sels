@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: rundll32 zipfldr.dll RouteTheCall 로 프로그램 실행
+id: 1f98274e-c339-53df-a20d-97144404ec11
+status: experimental
+description: 압축 폴더 DLL 의 RouteTheCall 함수로 다른 프로그램을 실행한다. 정상 프로그램은 이런 방식으로 실행하지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.011
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \rundll32.exe
+  - OriginalFileName: RUNDLL32.EXE
+  sel_cmd:
+    CommandLine|contains|all:
+    - zipfldr
+    - RouteTheCall
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

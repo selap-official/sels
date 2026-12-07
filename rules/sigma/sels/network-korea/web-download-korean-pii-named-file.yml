@@ -1,0 +1,46 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 고객·회원·개인정보 이름이 붙은 파일이 웹에서 내려받아짐
+id: 35d8dfd6-1f8e-5721-aefa-9e129e3d0b63
+status: experimental
+description: 이름에 '회원', '고객', '개인정보', '주민' 이 들어간 엑셀·CSV·SQL·압축 파일이 웹으로 성공적으로 내려받아졌다.
+  웹 폴더에 남겨 둔 개인정보 파일이 유출되는 정황일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.collection
+- attack.t1213
+- attack.exfiltration
+- attack.t1567
+logsource:
+  category: webserver
+detection:
+  sel_name:
+    cs-uri-stem|contains:
+    - 회원
+    - 고객
+    - 개인정보
+    - 주민
+    - 명단
+  sel_ext:
+    cs-uri-stem|endswith:
+    - .xls
+    - .xlsx
+    - .csv
+    - .sql
+    - .zip
+    - .7z
+    - .tar.gz
+    - .txt
+    - .db
+    - .bak
+    - .cell
+  sel_ok:
+    sc-status:
+    - 200
+    - 206
+  condition: all of sel_*
+falsepositives:
+- 관리자 화면의 정상 엑셀 내보내기 (관리자 IP 확인)
+level: medium
+license: SelS 자체 작성 규칙

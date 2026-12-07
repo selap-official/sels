@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 취약한 LM·NTLMv1 인증 허용(LmCompatibilityLevel 낮춤)
+id: 06b68ff6-b8da-5557-96b8-1e6f1cb0a975
+status: experimental
+description: 인증 수준을 0~2 로 낮추면 쉽게 해독되는 LM/NTLMv1 응답이 오가게 된다. 네트워크에서 비밀번호 해시를 가로채 크랙하려는
+  공격 준비일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1112
+- attack.t1557
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Control\Lsa\LmCompatibilityLevel
+    Details:
+    - DWORD (0x00000000)
+    - DWORD (0x00000001)
+    - DWORD (0x00000002)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

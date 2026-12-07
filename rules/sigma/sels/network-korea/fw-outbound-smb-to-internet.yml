@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 내부 PC 가 인터넷으로 파일 공유(SMB 445) 연결을 시도함
+id: b8e4d763-9346-5561-af23-e34d45b59abf
+status: experimental
+description: 사내 PC 가 외부 주소의 445 포트로 연결하려 했다. 악성 문서·바로가기가 공격자 서버로 Windows 로그인 해시를 보내게
+  하거나, 웜이 외부로 퍼질 때 나타난다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1187
+- attack.lateral_movement
+- attack.t1210
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port: 445
+  src_internal:
+    src_ip|cidr: &id001
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  dst_internal:
+    dst_ip|cidr: *id001
+  condition: sel and src_internal and not dst_internal
+falsepositives:
+- Azure Files 등 인터넷 SMB 저장소를 쓰는 경우
+level: medium
+license: SelS 자체 작성 규칙

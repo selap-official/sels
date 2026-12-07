@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 요청에 영카트 주문 테이블 이름(g5_shop_order)이 들어 있음
+id: 3795c75c-6105-5825-93d9-0eac5f4344ee
+status: experimental
+description: 주소나 파라미터에 주문 정보 테이블 이름(g5_shop_order 등)이 들어 있다. 주문자 이름·주소·연락처를 빼내려는 SQL
+  인젝션 시도다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.initial_access
+- attack.t1190
+- attack.collection
+- attack.t1213
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri|contains:
+    - g5_shop_order
+    - g4_shop_order
+    - g5_shop_cart
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음
+level: high
+license: SelS 자체 작성 규칙

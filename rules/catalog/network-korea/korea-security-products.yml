@@ -1,0 +1,347 @@
+# 국산 백신·보안 제품 무력화 규칙
+# 제품별 확실한 이름만 쓴다. 서비스·프로세스 이름이 버전마다 다를 수 있어 설치 폴더 이름
+# (AhnLab, ESTsoft\ALYac, HAURI\ViRobot) 과 대표 실행 파일 이름(V3Lite, V3LSvc, V3Svc, ASDSvc, AYAgent/AYCAgent, ViRobot) 을 함께 본다.
+area: network-korea
+x_ahnlab: &ahnlab ['AhnLab', 'V3Lite', 'V3LSvc', 'V3Svc', 'V3 Lite', 'V3 Service', 'ASDSvc', 'V3UI', 'V3Tray']
+x_alyac: &alyac ['ALYac', 'AYAgent', 'AYCAgent', 'AYRTSrv', 'AYUpdSrv', 'AYCUpdSrv', 'ESTsoft', 'ESTsecurity']
+x_hauri: &hauri ['ViRobot', 'HAURI']
+x_allav: &allav ['AhnLab', 'V3Lite', 'V3LSvc', 'V3Svc', 'V3 Lite', 'ASDSvc', 'ALYac', 'AYAgent', 'AYCAgent', 'AYRTSrv', 'ESTsoft', 'ViRobot', 'HAURI']
+defaults:
+  logsource: {product: windows, category: process_creation}
+  tags: [attack.defense_evasion, sels.korea]
+rules:
+  # ---------------------------------------------------------------- 프로세스 강제 종료
+  - key: kr-av-taskkill-ahnlab
+    title: 안랩 V3 백신 프로그램을 강제 종료하려 함 (taskkill)
+    description: taskkill 로 안랩 V3·세이프 트랜잭션 프로세스를 강제로 끄려 했다. 랜섬웨어와 해킹 도구가 실행 전에 백신부터 끄는 전형적인 준비 동작이다.
+    level: high
+    tags: [attack.t1562.001, attack.impact, attack.t1489]
+    falsepositives: [IT 담당자가 V3 오류 해결을 위해 수동 종료 (드묾)]
+    detection:
+      sel_img:
+        - Image|endswith: '\taskkill.exe'
+        - OriginalFileName: taskkill.exe
+      sel_name: {CommandLine|contains: *ahnlab}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\taskkill.exe', CommandLine: 'taskkill /f /im V3Lite.exe /im V3LSvc.exe', ParentImage: 'C:\Windows\System32\cmd.exe'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\taskkill.exe', CommandLine: 'taskkill /f /im Hwp.exe', ParentImage: 'C:\Windows\System32\cmd.exe'}}
+
+  - key: kr-av-taskkill-alyac
+    title: 이스트시큐리티 알약 백신 프로그램을 강제 종료하려 함 (taskkill)
+    description: taskkill 로 알약 백신 프로세스를 강제로 끄려 했다. 악성코드가 탐지를 피하려고 백신부터 무력화하는 동작이다.
+    level: high
+    tags: [attack.t1562.001, attack.impact, attack.t1489]
+    falsepositives: [IT 담당자의 수동 문제 해결]
+    detection:
+      sel_img:
+        - Image|endswith: '\taskkill.exe'
+        - OriginalFileName: taskkill.exe
+      sel_name: {CommandLine|contains: *alyac}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\taskkill.exe', CommandLine: 'taskkill /F /IM AYCAgent.exe', ParentImage: 'C:\Users\Public\run.exe'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\taskkill.exe', CommandLine: 'taskkill /IM notepad.exe', ParentImage: 'C:\Windows\System32\cmd.exe'}}
+
+  - key: kr-av-taskkill-hauri
+    title: 하우리 바이로봇 백신 프로그램을 강제 종료하려 함 (taskkill)
+    description: taskkill 로 하우리 바이로봇(ViRobot) 백신 프로세스를 끄려 했다. 공공기관·기업용 백신을 노린 무력화 시도다.
+    level: high
+    tags: [attack.t1562.001, attack.impact, attack.t1489]
+    falsepositives: [IT 담당자의 수동 문제 해결]
+    detection:
+      sel_img:
+        - Image|endswith: '\taskkill.exe'
+        - OriginalFileName: taskkill.exe
+      sel_name: {CommandLine|contains: *hauri}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\taskkill.exe', CommandLine: 'taskkill /f /t /im ViRobot.exe'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\taskkill.exe', CommandLine: 'taskkill /f /im chrome.exe'}}
+
+  - key: kr-av-process-kill-wmic-powershell
+    title: PowerShell·wmic 으로 국산 백신 프로세스를 종료하려 함
+    description: Stop-Process 나 wmic process delete 로 V3·알약·바이로봇 프로세스를 끄려 했다. taskkill 탐지를 피하려는 변형 수법이다.
+    level: high
+    tags: [attack.t1562.001]
+    falsepositives: [알려진 오탐 거의 없음]
+    detection:
+      sel_tool:
+        - CommandLine|contains|all: ['Stop-Process', '-Name']
+        - CommandLine|contains|all: ['Stop-Process', 'Get-Process']
+        - CommandLine|contains|all: ['spps ', '-n']
+        - CommandLine|contains|all: ['wmic', 'process', 'delete']
+        - CommandLine|contains|all: ['wmic', 'process', 'call terminate']
+      sel_name: {CommandLine|contains: *allav}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', CommandLine: 'powershell Stop-Process -Name V3Lite,AYCAgent -Force'}}
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wbem\WMIC.exe', CommandLine: 'wmic process where "name like ''%ViRobot%''" delete'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', CommandLine: 'powershell Get-Process -Name V3Lite | Select-Object CPU'}}
+
+  # ---------------------------------------------------------------- 서비스 중지·비활성화·삭제
+  - key: kr-av-service-stop-ahnlab
+    title: 안랩 V3 백신 서비스를 중지하려 함 (sc·net stop)
+    description: sc stop 이나 net stop 으로 안랩 서비스(V3·세이프 트랜잭션)를 멈추려 했다. 실시간 감시를 꺼서 악성코드를 마음대로 실행하려는 준비 단계다.
+    level: high
+    tags: [attack.t1562.001, attack.impact, attack.t1489]
+    falsepositives: [V3 재설치·문제 해결 중인 IT 담당자]
+    detection:
+      sel_img:
+        - Image|endswith: ['\sc.exe', '\net.exe', '\net1.exe']
+        - OriginalFileName: [sc.exe, net.exe, net1.exe]
+      sel_verb: {CommandLine|contains: ' stop '}
+      sel_name: {CommandLine|contains: *ahnlab}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: 'net stop "AhnLab V3 Lite Service" /y'}}
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\sc.exe', CommandLine: 'sc stop ASDSvc'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\sc.exe', CommandLine: 'sc query "AhnLab V3 Lite Service"'}}
+
+  - key: kr-av-service-stop-alyac
+    title: 알약 백신 서비스를 중지하려 함 (sc·net stop)
+    description: sc stop 이나 net stop 으로 알약 서비스를 멈추려 했다. 실시간 감시를 끄려는 악성코드의 준비 동작이다.
+    level: high
+    tags: [attack.t1562.001, attack.impact, attack.t1489]
+    falsepositives: [알약 재설치·문제 해결 중인 IT 담당자]
+    detection:
+      sel_img:
+        - Image|endswith: ['\sc.exe', '\net.exe', '\net1.exe']
+        - OriginalFileName: [sc.exe, net.exe, net1.exe]
+      sel_verb: {CommandLine|contains: ' stop '}
+      sel_name: {CommandLine|contains: *alyac}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net1.exe', CommandLine: 'net1 stop "ALYac Update Service"'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net1.exe', CommandLine: 'net1 start "ALYac Update Service"'}}
+
+  - key: kr-av-service-stop-hauri
+    title: 하우리 바이로봇 백신 서비스를 중지하려 함 (sc·net stop)
+    description: sc stop 이나 net stop 으로 바이로봇 관련 서비스를 멈추려 했다.
+    level: high
+    tags: [attack.t1562.001, attack.impact, attack.t1489]
+    falsepositives: [바이로봇 재설치·문제 해결]
+    detection:
+      sel_img:
+        - Image|endswith: ['\sc.exe', '\net.exe', '\net1.exe']
+        - OriginalFileName: [sc.exe, net.exe, net1.exe]
+      sel_verb: {CommandLine|contains: ' stop '}
+      sel_name: {CommandLine|contains: *hauri}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\sc.exe', CommandLine: 'sc.exe stop ViRobotService'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\sc.exe', CommandLine: 'sc.exe stop Spooler'}}
+
+  - key: kr-av-service-disable-or-delete
+    title: 국산 백신 서비스를 '사용 안 함'으로 바꾸거나 삭제하려 함
+    description: sc config start= disabled 또는 sc delete 로 V3·알약·바이로봇 서비스를 영구히 끄거나 지우려 했다. 재부팅 뒤에도 백신이 동작하지 않게 만드는 공격이다.
+    level: critical
+    tags: [attack.t1562.001]
+    falsepositives: [백신 교체 작업 중 IT 담당자의 수동 정리]
+    detection:
+      sel_img:
+        - Image|endswith: '\sc.exe'
+        - OriginalFileName: sc.exe
+      sel_verb:
+        - CommandLine|contains|all: ['config', 'disabled']
+        - CommandLine|contains: ' delete '
+      sel_name: {CommandLine|contains: *allav}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\sc.exe', CommandLine: 'sc config "AhnLab V3 Lite Service" start= disabled'}}
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\sc.exe', CommandLine: 'sc delete AYRTSrv'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\sc.exe', CommandLine: 'sc config "AhnLab V3 Lite Service" start= auto'}}
+
+  - key: kr-av-powershell-service-disable
+    title: PowerShell 로 국산 백신 서비스를 중지·비활성화하려 함
+    description: Stop-Service·Set-Service 로 V3·알약·바이로봇 서비스를 멈추거나 시작 유형을 '사용 안 함'으로 바꾸려 했다.
+    level: high
+    tags: [attack.t1562.001, attack.execution, attack.t1059.001]
+    falsepositives: [백신 교체 스크립트]
+    detection:
+      sel_cmd:
+        - CommandLine|contains: 'Stop-Service'
+        - CommandLine|contains|all: ['Set-Service', 'Disabled']
+      sel_name: {CommandLine|contains: *allav}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', CommandLine: 'powershell -c "Get-Service *AhnLab* | Stop-Service -Force"'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', CommandLine: 'powershell -c "Get-Service *AhnLab* | Select Status"'}}
+
+  - key: kr-av-registry-service-start-disabled
+    title: 레지스트리에서 국산 백신 서비스 시작 유형이 '사용 안 함'으로 바뀜
+    description: 서비스 설정 레지스트리(Start 값)가 4(사용 안 함)로 바뀌었고 대상이 V3·알약·바이로봇 서비스다. 도구를 쓰지 않고 레지스트리를 직접 고쳐 백신을 끄는 수법이다.
+    level: high
+    logsource: {product: windows, category: registry_set}
+    tags: [attack.t1562.001, attack.t1112]
+    falsepositives: [백신 제거 프로그램 실행 중의 정상 변경 (변경한 프로세스 확인)]
+    detection:
+      sel_key:
+        TargetObject|contains: '\Services\'
+        TargetObject|endswith: '\Start'
+      sel_name: {TargetObject|contains: *allav}
+      sel_val: {Details: 'DWORD (0x00000004)'}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\regedit.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\V3LSvc\Start', Details: 'DWORD (0x00000004)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\AhnLab\V3Lite40\V3LiteUp.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\V3LSvc\Start', Details: 'DWORD (0x00000002)'}}
+
+  - key: kr-av-program-files-deleted
+    title: 백신 프로그램 폴더의 실행 파일이 다른 프로그램에 의해 삭제됨
+    description: 안랩·알약·바이로봇 설치 폴더의 실행 파일·드라이버를 그 제품이 아닌 프로세스가 지웠다. 백신을 망가뜨려 다시 켜지지 않게 하려는 공격일 수 있다.
+    level: high
+    logsource: {product: windows, category: file_delete}
+    tags: [attack.t1562.001, attack.t1070.004]
+    falsepositives: [Windows 설치 관리자(msiexec)로 백신을 정상 제거하는 경우]
+    detection:
+      sel_path:
+        TargetFilename|contains: ['\AhnLab\', '\ESTsoft\ALYac\', '\HAURI\', '\ViRobot']
+      sel_ext:
+        TargetFilename|endswith: ['.exe', '.dll', '.sys', '.aye']
+      filter_vendor:
+        Image|contains: ['\AhnLab\', '\ESTsoft\', '\HAURI\', '\ViRobot']
+      filter_msi:
+        Image|endswith: ['\msiexec.exe', '\TrustedInstaller.exe']
+      condition: all of sel_* and not filter_vendor and not filter_msi
+    tests:
+      match:
+        - win: {EventID: 23, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', TargetFilename: 'C:\Program Files\AhnLab\V3Lite40\V3LSvc.exe'}}
+      nomatch:
+        - win: {EventID: 23, Channel: sysmon, Data: {Image: 'C:\Program Files\AhnLab\V3Lite40\V3LiteUp.exe', TargetFilename: 'C:\Program Files\AhnLab\V3Lite40\Update\V3LEng_old.dll'}}
+
+  - key: kr-av-uninstaller-from-script
+    title: 스크립트·명령창에서 국산 백신 제거 프로그램이 실행됨
+    description: cmd·PowerShell·스크립트가 V3·알약·바이로봇의 제거(uninstall) 프로그램을 실행했다. 사용자가 제어판에서 지우는 정상 경로와 달리, 악성코드가 백신을 몰래 지우는 정황일 수 있다.
+    level: high
+    tags: [attack.t1562.001]
+    falsepositives: [IT 담당자의 백신 일괄 교체 스크립트]
+    detection:
+      sel_parent:
+        ParentImage|endswith: ['\cmd.exe', '\powershell.exe', '\pwsh.exe', '\wscript.exe', '\cscript.exe', '\mshta.exe', '\rundll32.exe']
+      sel_vendor:
+        Image|contains: ['\AhnLab\', '\ESTsoft\', '\HAURI\', '\ViRobot']
+      sel_uninst:
+        Image|contains: ['uninst', 'Uninst', 'Remove', 'remove']
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\System32\cmd.exe', Image: 'C:\Program Files\AhnLab\V3Lite40\Uninst.exe', CommandLine: '"C:\Program Files\AhnLab\V3Lite40\Uninst.exe" /S'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\System32\svchost.exe', Image: 'C:\Program Files\AhnLab\V3Lite40\V3LiteUp.exe', CommandLine: '"C:\Program Files\AhnLab\V3Lite40\V3LiteUp.exe" /auto'}}
+
+  - key: kr-av-update-blocked-hosts-file
+    title: hosts 파일로 국산 백신 업데이트 서버를 막으려 함
+    description: 명령줄로 hosts 파일에 안랩·알약·하우리 도메인을 추가하려 했다. 백신이 최신 엔진을 받지 못하게 만들어 탐지를 피하는 수법이다.
+    level: high
+    tags: [attack.t1562.001, attack.t1565.001]
+    falsepositives: [알려진 오탐 거의 없음]
+    detection:
+      sel_hosts: {CommandLine|contains: '\drivers\etc\hosts'}
+      sel_domain:
+        CommandLine|contains: ['ahnlab.com', 'alyac.co.kr', 'alyac.com', 'estsecurity.com', 'estsoft.com', 'hauri.co.kr', 'hauri.net']
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', CommandLine: 'cmd /c echo 127.0.0.1 update.ahnlab.com >> C:\Windows\System32\drivers\etc\hosts'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\notepad.exe', CommandLine: 'notepad.exe C:\Windows\System32\drivers\etc\hosts'}}
+
+  - key: kr-av-firewall-block-rule
+    title: 방화벽 규칙으로 국산 백신 프로그램의 통신을 차단하려 함
+    description: netsh·PowerShell 로 V3·알약·바이로봇 프로그램의 네트워크를 막는 방화벽 규칙을 만들었다. 백신 업데이트·클라우드 진단을 끊어 탐지를 피하려는 수법이다.
+    level: high
+    tags: [attack.t1562.004, attack.t1562.001]
+    falsepositives: [알려진 오탐 거의 없음]
+    detection:
+      sel_cmd:
+        - CommandLine|contains|all: ['advfirewall', 'add rule', 'action=block']
+        - CommandLine|contains|all: ['New-NetFirewallRule', 'Block']
+      sel_name: {CommandLine|contains: *allav}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\netsh.exe', CommandLine: 'netsh advfirewall firewall add rule name=x dir=out action=block program="C:\Program Files\AhnLab\V3Lite40\V3LiteUp.exe"'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\netsh.exe', CommandLine: 'netsh advfirewall firewall add rule name=V3 dir=in action=allow program="C:\Program Files\AhnLab\V3Lite40\V3Lite.exe"'}}
+
+  - key: kr-drm-agent-tampering
+    title: 문서보안(DRM) 에이전트를 강제 종료·중지하려 함
+    description: taskkill·sc·net 으로 국내 기업이 많이 쓰는 문서보안(DRM) 제품(파수 Fasoo, 소프트캠프 SoftCamp, 마크애니 MarkAny) 에이전트를 끄려 했다. 암호화된 사내 문서를 풀어 빼돌리려는 내부 유출 정황일 수 있다.
+    level: medium
+    tags: [attack.t1562.001, attack.exfiltration, attack.t1048]
+    falsepositives: [DRM 에이전트 업데이트·재설치 중 IT 담당자]
+    detection:
+      sel_img:
+        - Image|endswith: ['\taskkill.exe', '\sc.exe', '\net.exe', '\net1.exe']
+        - OriginalFileName: [taskkill.exe, sc.exe, net.exe, net1.exe]
+      sel_verb:
+        CommandLine|contains: ['/im', '/IM', ' stop ', ' delete ', 'disabled', '/pid', '/PID']
+      sel_name:
+        CommandLine|contains: ['Fasoo', 'SoftCamp', 'Softcamp', 'MarkAny', 'Markany']
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\sc.exe', CommandLine: 'sc stop "Fasoo DRM Service"'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\sc.exe', CommandLine: 'sc query "Fasoo DRM Service"'}}
+
+  - key: kr-av-masquerade-ahnlab-binary
+    title: 안랩 V3 프로그램 이름을 흉내 낸 실행 파일이 사용자 폴더에서 실행됨
+    description: V3Lite·V3LSvc·ASDSvc 등 안랩 프로그램 이름의 파일이 AhnLab 설치 폴더가 아닌 AppData·Temp·Public 에서 실행됐다. 백신으로 위장해 의심을 피하려는 악성코드다.
+    level: high
+    tags: [attack.t1036.005]
+    falsepositives: [알려진 오탐 없음]
+    detection:
+      sel_name:
+        Image|endswith: ['\V3Lite.exe', '\V3LSvc.exe', '\V3LTray.exe', '\V3Svc.exe', '\V3UI.exe', '\ASDSvc.exe', '\V3LiteUp.exe', '\AhnLabUpdate.exe', '\AhnUpdate.exe']
+      sel_path:
+        Image|contains: ['\AppData\', '\Temp\', '\Users\Public\', '\ProgramData\', '\Downloads\']
+      filter_vendor:
+        Image|contains: '\AhnLab\'
+      condition: all of sel_* and not filter_vendor
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Users\kim\AppData\Roaming\Microsoft\V3LSvc.exe', CommandLine: 'V3LSvc.exe -k', ParentImage: 'C:\Windows\explorer.exe'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Program Files\AhnLab\V3Lite40\V3LSvc.exe', CommandLine: '"C:\Program Files\AhnLab\V3Lite40\V3LSvc.exe"', ParentImage: 'C:\Windows\System32\services.exe'}}
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\ProgramData\AhnLab\Update\V3LiteUp.exe', CommandLine: 'V3LiteUp.exe /auto', ParentImage: 'C:\Windows\System32\svchost.exe'}}
+
+  - key: kr-av-masquerade-alyac-binary
+    title: 알약 프로그램 이름을 흉내 낸 실행 파일이 사용자 폴더에서 실행됨
+    description: 알약(ALYac·AYAgent·AYCAgent 등) 이름의 파일이 ESTsoft 설치 폴더가 아닌 AppData·Temp·Public 에서 실행됐다. 백신으로 위장한 악성코드일 가능성이 높다.
+    level: high
+    tags: [attack.t1036.005]
+    falsepositives: [알려진 오탐 없음]
+    detection:
+      sel_name:
+        Image|endswith: ['\ALYac.exe', '\AYAgent.exe', '\AYAgent.aye', '\AYCAgent.exe', '\AYCUpdate.exe', '\AYUpdate.exe', '\AYRTSrv.exe', '\AYCUpdSrv.exe']
+      sel_path:
+        Image|contains: ['\AppData\', '\Temp\', '\Users\Public\', '\ProgramData\', '\Downloads\']
+      filter_vendor:
+        Image|contains: ['\ESTsoft\', '\ESTsecurity\']
+      condition: all of sel_* and not filter_vendor
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Users\Public\Libraries\AYCUpdate.exe', CommandLine: 'AYCUpdate.exe', ParentImage: 'C:\Windows\System32\wscript.exe'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Program Files\ESTsoft\ALYac\AYCUpdate.exe', CommandLine: '"C:\Program Files\ESTsoft\ALYac\AYCUpdate.exe" /silent /schedule', ParentImage: 'C:\Windows\System32\svchost.exe'}}

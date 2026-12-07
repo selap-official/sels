@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 원격 데스크톱 연결 허용(fDenyTSConnections=0)
+id: e244b436-c3db-52fc-bbf8-02882c53bf87
+status: experimental
+description: 꺼져 있던 원격 데스크톱 접속이 허용됐다. 시스템 설정 화면이 아닌 명령·스크립트로 켜졌다면 공격자가 원격 접속 경로를 여는
+  것일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.lateral_movement
+- attack.t1021.001
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Terminal Server\fDenyTSConnections
+    Details: DWORD (0x00000000)
+  filter_ui:
+    Image|endswith:
+    - \SystemPropertiesRemote.exe
+    - \SystemSettings.exe
+    - \SystemSettingsAdminFlows.exe
+    - \svchost.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 관리자가 명령으로 원격 데스크톱을 켜는 경우
+level: medium
+license: SelS 자체 작성 규칙

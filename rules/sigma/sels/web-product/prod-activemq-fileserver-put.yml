@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ActiveMQ fileserver 경로에 파일 업로드 (CVE-2016-3088 대상)
+id: 4284636e-37b8-5ca2-b700-a14b6c78b401
+status: experimental
+description: 옛 ActiveMQ 의 /fileserver 경로에 PUT/MOVE 로 파일을 올리는 요청이다. CVE-2016-3088 로
+  웹셸 설치에 쓰였다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2016-3088
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /fileserver/
+  sel_method:
+    cs-method:
+    - PUT
+    - MOVE
+  condition: sel and sel_method
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

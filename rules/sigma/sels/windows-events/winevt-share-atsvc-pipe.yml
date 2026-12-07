@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 원격 작업 스케줄러 파이프(atsvc) 접근
+id: f3b9524f-0481-5960-88ac-edee6cd1c379
+status: experimental
+description: 네트워크로 다른 PC 의 작업 스케줄러에 연결했다. 원격 예약 작업으로 명령을 실행하는 측면 이동 도구(atexec 등)가
+  이 통로를 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1053.005
+- attack.lateral_movement
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5145
+    ShareName|endswith: \IPC$
+    RelativeTargetName: atsvc
+  condition: selection
+falsepositives:
+- 원격으로 예약 작업을 관리하는 IT 도구
+level: medium
+license: SelS 자체 작성 규칙

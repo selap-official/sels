@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 NetBIOS(137~139) 접속이 허용됨
+id: 298207bd-8866-508e-bead-4e446f8ca443
+status: experimental
+description: 외부 주소가 NetBIOS 이름·세션 서비스 포트에 접속했다. 컴퓨터 이름·공유 목록 노출과 구형 파일 공유 공격으로 이어질
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1135
+- attack.lateral_movement
+- attack.t1021.002
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port|gte: 137
+  sel2:
+    dst_port|lte: 139
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and sel2 and not src_internal and not blocked
+falsepositives:
+- 방화벽 정책 오류
+level: medium
+license: SelS 자체 작성 규칙

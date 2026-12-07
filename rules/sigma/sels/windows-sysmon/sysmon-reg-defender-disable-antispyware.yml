@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Microsoft Defender 백신 전체 끄기(DisableAntiSpyware·DisableAntiVirus)
+id: 4527b79d-37de-5f58-9dfc-cc793704b4d6
+status: experimental
+description: 레지스트리로 Defender 백신 기능 자체를 끄는 값이 설정됐다. 랜섬웨어·악성코드가 실행 전에 백신을 무력화할 때 가장
+  먼저 하는 작업이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Windows Defender\
+    TargetObject|endswith:
+    - \DisableAntiSpyware
+    - \DisableAntiVirus
+    Details: DWORD (0x00000001)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

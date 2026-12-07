@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SELinux 가 DB 프로그램의 쓰기·실행을 막음
+id: 049bf1ee-9819-5e89-9d37-288bb6af6635
+status: experimental
+description: SELinux 가 데이터베이스 권한(mysqld_t/postgresql_t)으로 허용되지 않은 파일 쓰기나 실행을 막았다.
+  DB 를 통한 파일 쓰기·명령 실행 공격일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: kernel
+    message|contains: 'avc:  denied'
+  sel_ctx:
+    message|contains:
+    - system_r:mysqld_t
+    - system_r:postgresql_t
+    - system_r:redis_t
+    - system_r:mongod_t
+  sel_perm:
+    message|contains:
+    - '{ write }'
+    - '{ create }'
+    - '{ execute }'
+    - '{ execute_no_trans }'
+  condition: sel and sel_ctx and sel_perm
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

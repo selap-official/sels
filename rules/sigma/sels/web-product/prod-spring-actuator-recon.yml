@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Spring Boot actuator 내부 정보 경로 조회
+id: 4c227ab3-8045-5253-ae9d-7f934af395c6
+status: experimental
+description: mappings, beans, configprops, conditions, httptrace, logfile 같은 actuator
+  경로는 서버 구조와 기록을 보여 준다. 외부에서 조회되면 정찰 단계로 본다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.002
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|endswith:
+    - /actuator/mappings
+    - /actuator/beans
+    - /actuator/configprops
+    - /actuator/conditions
+    - /actuator/httptrace
+    - /actuator/trace
+    - /actuator/logfile
+    - /actuator/sessions
+    - /actuator/scheduledtasks
+    - /actuator/caches
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

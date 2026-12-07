@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 공용·로그 폴더에서 실행 파일 실행
+id: 3e6a9516-b529-512a-bc0a-50e04eb7f1ae
+status: experimental
+description: C:\Users\Public 이나 C:\PerfLogs 같은 곳의 실행 파일이 실행됐다. 누구나 쓸 수 있는 폴더라 악성코드가
+  자주 파일을 떨어뜨리는 위치다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    Image|contains:
+    - \Users\Public\
+    - C:\PerfLogs\
+  filter_shortcuts:
+    Image|contains: \Users\Public\Desktop\
+  condition: sel and not filter_shortcuts
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

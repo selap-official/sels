@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 서명 없는 커널 모듈 적재
+id: 1307d7eb-123c-5a98-b94f-35771a028366
+status: experimental
+description: 서명 검증을 통과하지 못한 커널 모듈이 올라갔다. 커널 루트킷이 이렇게 들어오며, 일부 그래픽·가상화 드라이버도 같은 기록을
+  남긴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.006
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel:
+    program: kernel
+    message|contains:
+    - 'module verification failed: signature and/or required key missing'
+    - loading out-of-tree module taints kernel
+  filter_known:
+    message|contains:
+    - nvidia
+    - vboxdrv
+    - vboxnet
+    - 'zfs:'
+    - 'spl:'
+    - wireguard
+    - v4l2loopback
+    - vmmon
+    - vmnet
+    - falcon
+    - lkrg
+  condition: sel and not filter_known
+falsepositives:
+- 직접 빌드한 장치 드라이버(DKMS)
+level: medium
+license: SelS 자체 작성 규칙

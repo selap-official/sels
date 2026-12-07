@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 내부 DTD 를 포함한 DOCTYPE 선언 주입
+id: 7d487d5d-4132-5b75-822c-3757fdd4826e
+status: experimental
+description: <!DOCTYPE x [ ... ]> 처럼 문서 안에 DTD 를 직접 넣는 형태는 XXE·엔티티 폭탄(Billion Laughs)
+  공격의 출발점이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)<!doctype\s+[\w:.-]+\s*(\[|(system|public)\s)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

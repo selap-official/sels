@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 시스템·웹 폴더 파일의 시간을 임의 날짜로 변경
+id: 1d2af0c6-73b1-560e-8e2d-44bbf8370986
+status: experimental
+description: touch -t/-d 로 시스템 프로그램이나 웹 폴더 파일의 시간을 특정 날짜로 바꿨다. 침입 후 바꾼 파일을 감추려는 시간
+  위조일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070.006
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /touch
+    CommandLine|re: \s(?:-[acm]*[td]|--date)[\s=]
+  sel_p:
+    CommandLine|contains:
+    - /bin/
+    - /sbin/
+    - /lib/
+    - /lib64/
+    - /var/www/
+    - /etc/
+  condition: sel and sel_p
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

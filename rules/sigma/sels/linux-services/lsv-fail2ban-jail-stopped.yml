@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: fail2ban 감시 항목(jail) 중지
+id: dd2548cf-ee9f-5e61-b7a2-0a82f4bc0c8e
+status: experimental
+description: fail2ban 의 감시 항목이 멈췄다. 공격자가 차단을 피하려고 끈 것일 수 있다 (설정 재적용 때도 잠깐 나타남).
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program|startswith: fail2ban
+    message|contains: Jail '
+    message|re: Jail '[^']+' stopped
+  condition: sel
+falsepositives:
+- 관리자의 fail2ban 재시작
+level: low
+license: SelS 자체 작성 규칙

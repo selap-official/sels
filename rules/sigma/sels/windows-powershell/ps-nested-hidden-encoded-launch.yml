@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스크립트 안에서 숨김 창 + 인코딩 PowerShell 을 또 실행
+id: 5bca0cbd-b60d-519b-ac6f-8c089b458dbd
+status: experimental
+description: 스크립트가 다시 powershell 을 숨김 창과 -EncodedCommand 로 띄우는 행위. 공격 도구의 다단계 실행에서
+  자주 보인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1027
+- attack.t1564.003
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_ps:
+    ScriptBlockText|contains:
+    - powershell
+    - pwsh
+  sel_hidden:
+    ScriptBlockText|re: (?i)\s-w(indowstyle)?\s+h(idden)?\b
+  sel_enc:
+    ScriptBlockText|re: (?i)\s-e(nc|ncodedcommand|c)?\s+[a-z0-9+/=]{40,}
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

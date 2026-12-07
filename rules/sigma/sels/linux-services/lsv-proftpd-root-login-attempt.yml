@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ProFTPD 에 root 계정 로그인 시도 (보안 위반)
+id: d61976e6-c6da-5267-a3cc-ef576ed0dbf8
+status: experimental
+description: ProFTPD 가 root 계정 로그인 시도를 '보안 위반'으로 기록했다. 관리자 계정을 노린 비밀번호 대입 공격의 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110.001
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: proftpd
+    message|contains: 'SECURITY VIOLATION: Root login attempted'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

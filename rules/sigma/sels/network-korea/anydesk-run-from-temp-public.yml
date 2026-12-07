@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: AnyDesk 가 임시·공용 폴더에서 실행됨
+id: d666bc0f-1a12-539d-a152-d9b7ae09d9d5
+status: experimental
+description: AnyDesk 실행 파일이 Temp·Public·ProgramData 같은 폴더에서 실행됐다. 공격자가 몰래 떨어뜨린 원격제어
+  도구일 가능성이 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.command_and_control
+- attack.t1219
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \AnyDesk.exe
+  - OriginalFileName: AnyDesk.exe
+  sel_path:
+    Image|contains:
+    - \AppData\Local\Temp\
+    - \Windows\Temp\
+    - \Users\Public\
+    - \ProgramData\
+    - \PerfLogs\
+  filter_install:
+    Image|contains: \ProgramData\AnyDesk\
+  condition: all of sel_* and not filter_install
+falsepositives:
+- 원격지원 업체가 안내한 임시 실행
+level: medium
+license: SelS 자체 작성 규칙

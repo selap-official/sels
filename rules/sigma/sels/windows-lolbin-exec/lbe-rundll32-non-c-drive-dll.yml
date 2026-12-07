@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: rundll32 가 다른 드라이브(ISO·USB 등) 최상위의 DLL 실행
+id: 0d50d02d-9366-5427-b2c7-68b85a6dd74b
+status: experimental
+description: 'rundll32 로 D:·E: 같은 다른 드라이브 맨 위에 있는 DLL 을 실행한다. ISO/IMG 파일을 열면 생기는 가상
+  드라이브에서 악성 DLL 을 실행하는 피싱 수법에서 흔히 보인다.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.011
+- attack.t1553.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \rundll32.exe
+  - OriginalFileName: RUNDLL32.EXE
+  sel_drive:
+    CommandLine|re: (?i)rundll32(\.exe)?"?\s+"?[D-Z]:\\[^\\,"]+,
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

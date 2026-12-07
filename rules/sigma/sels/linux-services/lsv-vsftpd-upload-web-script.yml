@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: FTP 로 웹 실행 파일(.php/.jsp 등) 업로드
+id: 29b55493-31d4-56cf-857a-af1d6bd66d30
+status: experimental
+description: FTP 로 웹 서버가 실행할 수 있는 스크립트 파일이 올라왔다. 탈취한 FTP 계정으로 홈페이지에 웹셸(원격 조종 파일)을
+  심는 대표적인 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1505.003
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: vsftpd
+    message|contains: OK UPLOAD
+  sel_ext:
+    message|contains:
+    - .php"
+    - .phtml"
+    - .php5"
+    - .php7"
+    - .phar"
+    - .jsp"
+    - .jspx"
+    - .asp"
+    - .aspx"
+    - .cgi"
+  condition: sel and sel_ext
+falsepositives:
+- FTP 로 홈페이지 소스를 올리는 웹 업체·담당자
+level: medium
+license: SelS 자체 작성 규칙

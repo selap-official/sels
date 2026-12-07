@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 네트워크 카드가 모든 패킷 수신(무차별) 모드로 전환
+id: 23e1e100-b005-51b9-9d31-570c5553de60
+status: experimental
+description: 실제 네트워크 장치가 남의 통신까지 받는 무차별 모드가 됐다. tcpdump 같은 도청 도구로 비밀번호를 가로채려는 것일 수
+  있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1040
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel:
+    program: kernel
+    message|contains: entered promiscuous mode
+  filter_virt:
+    message|contains:
+    - veth
+    - docker
+    - ' br-'
+    - virbr
+    - vnet
+    - cni
+    - flannel
+    - cali
+    - tap
+    - lxc
+  condition: sel and not filter_virt
+falsepositives:
+- 네트워크 장애 분석
+level: medium
+license: SelS 자체 작성 규칙

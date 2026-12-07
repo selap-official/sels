@@ -1,0 +1,45 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Tor 네트워크 기본 포트로 외부 연결
+id: c76238fd-3fa6-570f-ac29-dbe5d9d53075
+status: experimental
+description: Tor 중계 서버가 주로 쓰는 9001/9030 이나 Tor 클라이언트 포트 9050/9150 으로 연결했다. 익명 통신망으로
+  명령을 받거나 데이터를 빼내는 악성코드일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1090.003
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  sel:
+    DestinationPort:
+    - 9001
+    - 9030
+    - 9040
+    - 9050
+    - 9051
+    - 9150
+    - 9151
+    Initiated: 'true'
+  filter_priv:
+    DestinationIp|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - 0.0.0.0/32
+    - 224.0.0.0/4
+    - 255.255.255.255/32
+    - ::1/128
+    - fe80::/10
+    - fc00::/7
+    - ff00::/8
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 사용자가 직접 설치한 Tor 브라우저
+level: medium
+license: SelS 자체 작성 규칙

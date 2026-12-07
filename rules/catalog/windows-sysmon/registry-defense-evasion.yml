@@ -1,0 +1,817 @@
+# Sysmon 레지스트리 이벤트 - 보안 기능 끄기, UAC 우회, 원격 데스크톱 열기, 자격 증명 노출 설정
+area: windows-sysmon
+anchors:
+  f_pf: &f_pf {Image|startswith: ['C:\Program Files\', 'C:\Program Files (x86)\']}
+  f_setup: &f_setup {Image|endswith: ['\msiexec.exe', '\TrustedInstaller.exe', '\TiWorker.exe', '\DismHost.exe', '\poqexec.exe']}
+  f_defender: &f_defender {Image|endswith: ['\MsMpEng.exe', '\MpCmdRun.exe', '\SecurityHealthService.exe', '\MsMpEngCP.exe', '\NisSrv.exe']}
+  dw0: &dw0 'DWORD (0x00000000)'
+  dw1: &dw1 'DWORD (0x00000001)'
+defaults:
+  logsource: {product: windows, category: registry_set}
+  tags: [attack.defense_evasion]
+rules:
+  # ---------------------------------------------------------------- Microsoft Defender
+  - key: sysmon-reg-defender-disable-antispyware
+    title: Microsoft Defender 백신 전체 끄기(DisableAntiSpyware·DisableAntiVirus)
+    description: 레지스트리로 Defender 백신 기능 자체를 끄는 값이 설정됐다. 랜섬웨어·악성코드가 실행 전에 백신을 무력화할 때 가장 먼저 하는 작업이다.
+    level: high
+    tags: [attack.t1562.001]
+    detection:
+      sel: {TargetObject|contains: '\Windows Defender\', TargetObject|endswith: ['\DisableAntiSpyware', '\DisableAntiVirus'], Details: *dw1}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\DisableAntiSpyware', Details: 'DWORD (0x00000001)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\DisableAntiSpyware', Details: 'DWORD (0x00000000)'}}
+
+  - key: sysmon-reg-defender-realtime-off
+    title: Defender 실시간 보호 끄기(DisableRealtimeMonitoring)
+    description: 파일을 열거나 실행할 때 검사하는 실시간 보호가 꺼졌다. 악성 파일을 내려받아 실행하기 직전에 공격자가 자주 하는 설정이다.
+    level: high
+    tags: [attack.t1562.001]
+    detection:
+      sel: {TargetObject|contains: '\Windows Defender\', TargetObject|endswith: '\Real-Time Protection\DisableRealtimeMonitoring', Details: *dw1}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection\DisableRealtimeMonitoring', Details: 'DWORD (0x00000001)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.2306.1-0\MsMpEng.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection\DisableRealtimeMonitoring', Details: 'DWORD (0x00000000)'}}
+
+  - key: sysmon-reg-defender-protection-components-off
+    title: Defender 세부 보호 기능(행위 감시·다운로드 검사·스크립트 검사) 끄기
+    description: 행위 감시, 파일 접근 검사, 다운로드 파일 검사, 스크립트 검사 같은 Defender 세부 기능이 꺼졌다. 백신을 완전히 끄지 않고 탐지만 피하려는 설정이다.
+    level: high
+    tags: [attack.t1562.001]
+    detection:
+      sel: {TargetObject|contains: '\Windows Defender\', TargetObject|endswith: ['\DisableBehaviorMonitoring', '\DisableOnAccessProtection', '\DisableIOAVProtection', '\DisableScriptScanning', '\DisableScanOnRealtimeEnable', '\DisableBlockAtFirstSeen'], Details: *dw1}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection\DisableBehaviorMonitoring', Details: 'DWORD (0x00000001)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection\DisableBehaviorMonitoring', Details: 'DWORD (0x00000000)'}}
+
+  - key: sysmon-reg-defender-cloud-sample-off
+    title: Defender 클라우드 보호·샘플 제출 끄기
+    description: Defender 의 클라우드 판정(MAPS)이나 의심 파일 자동 제출이 꺼졌다. 새로운 악성코드를 클라우드에서 바로 잡아내는 기능을 무력화하는 설정이다.
+    level: medium
+    tags: [attack.t1562.001]
+    detection:
+      sel_maps: {TargetObject|contains: '\Windows Defender\Spynet\', TargetObject|endswith: '\SpynetReporting', Details: *dw0}
+      sel_sample: {TargetObject|contains: '\Windows Defender\Spynet\', TargetObject|endswith: '\SubmitSamplesConsent', Details: 'DWORD (0x00000002)'}
+      condition: 1 of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet\SpynetReporting', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet\SpynetReporting', Details: 'DWORD (0x00000002)'}}
+
+  - key: sysmon-reg-defender-exclusion-user-folder
+    title: Defender 검사 제외 목록에 임시·공용·사용자 폴더 추가
+    description: 백신 검사 제외 경로에 임시·다운로드·공용·AppData 폴더가 추가됐다. 공격자가 악성 파일을 둘 곳을 백신이 보지 못하게 만드는 전형적인 방법이다.
+    level: high
+    tags: [attack.t1562.001]
+    detection:
+      sel: {TargetObject|contains: '\Windows Defender\Exclusions\Paths\'}
+      sel_path: {TargetObject|contains: ['\AppData\', '\Temp', '\Users\Public', '\Downloads', 'C:\PerfLogs', '\ProgramData\', '\Desktop']}
+      condition: all of sel*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.2306.1-0\MsMpEng.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths\C:\Users\kim\AppData\Local\Temp', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.2306.1-0\MsMpEng.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths\D:\SQLData', Details: 'DWORD (0x00000000)'}}
+
+  - key: sysmon-reg-defender-exclusion-drive-root
+    title: Defender 검사 제외 목록에 드라이브 전체(C:\ 등) 추가
+    description: 백신 검사 제외 경로로 드라이브 전체가 지정됐다. 사실상 백신을 끄는 것과 같아 정상 관리에서는 거의 하지 않는 설정이다.
+    level: high
+    tags: [attack.t1562.001]
+    detection:
+      sel: {TargetObject|contains: '\Windows Defender\Exclusions\Paths\', TargetObject|endswith: [':\', ':']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.2306.1-0\MsMpEng.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths\C:\', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.2306.1-0\MsMpEng.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths\D:\Backup\Veeam', Details: 'DWORD (0x00000000)'}}
+
+  - key: sysmon-reg-defender-exclusion-extension
+    title: Defender 검사 제외 목록에 실행 파일·스크립트 확장자 추가
+    description: .exe·.dll·.ps1 같은 실행 가능한 확장자를 검사에서 빼는 설정이다. 이런 확장자를 제외하는 정상 이유는 거의 없어 악성 행위로 본다.
+    level: high
+    tags: [attack.t1562.001]
+    detection:
+      sel: {TargetObject|contains: '\Windows Defender\Exclusions\Extensions\', TargetObject|endswith: ['\exe', '\.exe', '\dll', '\.dll', '\ps1', '\.ps1', '\bat', '\.bat', '\vbs', '\.vbs', '\js', '\.js', '\scr', '\.scr', '\hta', '\.hta']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.2306.1-0\MsMpEng.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Extensions\.exe', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.2306.1-0\MsMpEng.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Extensions\.mdf', Details: 'DWORD (0x00000000)'}}
+
+  - key: sysmon-reg-defender-exclusion-lolbin-process
+    title: Defender 검사 제외 프로세스에 PowerShell·cmd 등 기본 도구 추가
+    description: powershell.exe·cmd.exe·rundll32.exe 처럼 공격에 자주 쓰이는 기본 도구를 검사 제외 프로세스로 지정했다. 이 도구들이 하는 일을 백신이 보지 못하게 된다.
+    level: high
+    tags: [attack.t1562.001]
+    detection:
+      sel: {TargetObject|contains: '\Windows Defender\Exclusions\Processes\', TargetObject|endswith: ['powershell.exe', 'pwsh.exe', 'cmd.exe', 'rundll32.exe', 'regsvr32.exe', 'mshta.exe', 'wscript.exe', 'cscript.exe', 'msbuild.exe', 'certutil.exe']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.2306.1-0\MsMpEng.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Processes\powershell.exe', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.2306.1-0\MsMpEng.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Processes\sqlservr.exe', Details: 'DWORD (0x00000000)'}}
+
+  - key: sysmon-reg-defender-tamper-protection-off
+    title: Defender 변조 방지(Tamper Protection) 해제 시도
+    description: 백신 설정을 함부로 바꾸지 못하게 막는 변조 방지 값을 Defender 가 아닌 프로그램이 바꿨다. 이후 백신을 끄기 위한 사전 작업이다.
+    level: high
+    tags: [attack.t1562.001]
+    detection:
+      sel: {TargetObject|endswith: '\Windows Defender\Features\TamperProtection'}
+      filter_defender: *f_defender
+      filter_on: {Details: 'DWORD (0x00000005)'}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Users\kim\AppData\Local\Temp\dc.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection', Details: 'DWORD (0x00000004)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.2306.1-0\MsMpEng.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection', Details: 'DWORD (0x00000004)'}}
+
+  - key: sysmon-reg-security-service-disabled
+    title: 백신·방화벽 관련 서비스 시작 유형을 '사용 안 함'으로 변경
+    description: Defender, 보안 센터, 방화벽 서비스의 시작 유형이 '사용 안 함(4)'으로 바뀌었다. 재부팅 후 보안 기능이 켜지지 않게 만드는 공격 준비 단계이다.
+    level: high
+    tags: [attack.t1562.001]
+    detection:
+      sel: {TargetObject|endswith: ['\Services\WinDefend\Start', '\Services\WdFilter\Start', '\Services\WdNisSvc\Start', '\Services\WdNisDrv\Start', '\Services\WdBoot\Start', '\Services\Sense\Start', '\Services\SecurityHealthService\Start', '\Services\wscsvc\Start', '\Services\MpsSvc\Start', '\Services\BFE\Start', '\Services\mpssvc\Start'], Details: 'DWORD (0x00000004)'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\WinDefend\Start', Details: 'DWORD (0x00000004)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\services.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\WinDefend\Start', Details: 'DWORD (0x00000002)'}}
+
+  - key: sysmon-reg-security-center-notifications-off
+    title: Windows 보안 센터 알림 끄기
+    description: Windows 보안 센터의 알림이나 화면을 숨기는 정책이 설정됐다. 백신이 꺼져도 사용자가 경고를 보지 못하게 하려는 설정이다.
+    level: medium
+    tags: [attack.t1562.001]
+    detection:
+      sel: {TargetObject|contains: '\Windows Defender Security Center\', TargetObject|endswith: ['\DisableNotifications', '\DisableEnhancedNotifications', '\UILockdown'], Details: *dw1}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications\DisableNotifications', Details: 'DWORD (0x00000001)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications\DisableNotifications', Details: 'DWORD (0x00000000)'}}
+
+  # ---------------------------------------------------------------- UAC / LSA / 자격 증명
+  - key: sysmon-reg-uac-disabled-enablelua
+    title: 사용자 계정 컨트롤(UAC) 끄기(EnableLUA=0)
+    description: UAC 를 완전히 끄는 값이 설정됐다. 이후 모든 프로그램이 관리자 권한으로 바로 실행될 수 있어 악성코드가 권한을 얻기 쉬워진다.
+    level: high
+    tags: [attack.t1548.002, attack.privilege_escalation]
+    detection:
+      sel: {TargetObject|endswith: '\Policies\System\EnableLUA', Details: *dw0}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\EnableLUA', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\EnableLUA', Details: 'DWORD (0x00000001)'}}
+
+  - key: sysmon-reg-uac-consent-prompt-off
+    title: 관리자 권한 확인 창 없이 자동 승인(ConsentPromptBehaviorAdmin=0)
+    description: 관리자 계정이 권한 상승을 할 때 묻는 확인 창을 없앴다. 악성 프로그램이 사용자 모르게 관리자 권한을 얻을 수 있게 된다.
+    level: medium
+    tags: [attack.t1548.002]
+    detection:
+      sel: {TargetObject|endswith: '\Policies\System\ConsentPromptBehaviorAdmin', Details: *dw0}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\ConsentPromptBehaviorAdmin', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\UserAccountControlSettings.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\ConsentPromptBehaviorAdmin', Details: 'DWORD (0x00000005)'}}
+
+  - key: sysmon-reg-uac-secure-desktop-off
+    title: UAC 확인 창의 보안 데스크톱 끄기(PromptOnSecureDesktop=0)
+    description: UAC 확인 창이 일반 화면에 뜨게 바꾸면 악성 프로그램이 확인 버튼을 대신 누를 수 있다. 공격자가 UAC 를 약하게 만드는 설정이다.
+    level: medium
+    tags: [attack.t1548.002]
+    detection:
+      sel: {TargetObject|endswith: '\Policies\System\PromptOnSecureDesktop', Details: *dw0}
+      filter_ui: {Image|endswith: '\UserAccountControlSettings.exe'}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\PromptOnSecureDesktop', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\UserAccountControlSettings.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\PromptOnSecureDesktop', Details: 'DWORD (0x00000000)'}}
+
+  - key: sysmon-reg-local-account-token-filter
+    title: 원격 관리자 권한 제한 해제(LocalAccountTokenFilterPolicy=1)
+    description: 로컬 관리자 계정으로 원격 접속할 때 전체 관리자 권한을 주도록 바꿨다. 탈취한 비밀번호·해시로 다른 PC 를 원격 장악하는 측면 이동에 쓰인다.
+    level: high
+    tags: [attack.t1112, attack.lateral_movement, attack.t1550.002]
+    detection:
+      sel: {TargetObject|endswith: '\Policies\System\LocalAccountTokenFilterPolicy', Details: *dw1}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\LocalAccountTokenFilterPolicy', Details: 'DWORD (0x00000001)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\LocalAccountTokenFilterPolicy', Details: 'DWORD (0x00000000)'}}
+
+  - key: sysmon-reg-wdigest-uselogoncredential
+    title: 메모리에 평문 비밀번호 저장 켜기(WDigest UseLogonCredential=1)
+    description: WDigest 설정을 켜면 로그인한 사용자의 비밀번호가 메모리에 평문으로 남는다. mimikatz 같은 도구로 비밀번호를 그대로 빼내기 위한 준비 작업이다.
+    level: high
+    tags: [attack.t1112, attack.credential_access, attack.t1003.001]
+    detection:
+      sel: {TargetObject|endswith: '\SecurityProviders\WDigest\UseLogonCredential', Details: *dw1}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\SecurityProviders\WDigest\UseLogonCredential', Details: 'DWORD (0x00000001)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\SecurityProviders\WDigest\UseLogonCredential', Details: 'DWORD (0x00000000)'}}
+
+  - key: sysmon-reg-lsa-runasppl-disabled
+    title: lsass 보호 모드(RunAsPPL) 해제
+    description: 비밀번호를 다루는 lsass 프로세스를 보호하는 RunAsPPL 이 꺼졌다. 이후 메모리 덤프 도구로 자격 증명을 쉽게 빼낼 수 있다.
+    level: high
+    tags: [attack.t1562.001, attack.credential_access]
+    detection:
+      sel: {TargetObject|endswith: ['\Control\Lsa\RunAsPPL', '\Control\Lsa\RunAsPPLBoot'], Details: *dw0}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Lsa\RunAsPPL', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Lsa\RunAsPPL', Details: 'DWORD (0x00000001)'}}
+
+  - key: sysmon-reg-credential-guard-disabled
+    title: Credential Guard·가상화 기반 보안 끄기
+    description: 자격 증명을 격리해 보호하는 Credential Guard(LsaCfgFlags) 또는 가상화 기반 보안이 꺼졌다. 비밀번호 해시 탈취를 쉽게 하려는 설정일 수 있다.
+    level: medium
+    tags: [attack.t1562.001]
+    detection:
+      sel: {TargetObject|endswith: ['\Control\Lsa\LsaCfgFlags', '\Control\DeviceGuard\EnableVirtualizationBasedSecurity', '\DeviceGuard\LsaCfgFlags'], Details: *dw0}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Lsa\LsaCfgFlags', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Lsa\LsaCfgFlags', Details: 'DWORD (0x00000001)'}}
+
+  - key: sysmon-reg-restricted-admin-enabled
+    title: 원격 데스크톱 제한된 관리 모드 켜기(DisableRestrictedAdmin=0)
+    description: 제한된 관리(Restricted Admin) 모드를 켜면 비밀번호 대신 해시만으로 원격 데스크톱 접속이 가능해진다(Pass-the-Hash). 공격자가 측면 이동을 위해 켜는 경우가 있다.
+    level: medium
+    tags: [attack.t1112, attack.t1550.002]
+    detection:
+      sel: {TargetObject|endswith: '\Control\Lsa\DisableRestrictedAdmin', Details: *dw0}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Lsa\DisableRestrictedAdmin', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Lsa\DisableRestrictedAdmin', Details: 'DWORD (0x00000001)'}}
+
+  - key: sysmon-reg-lm-auth-downgrade
+    title: 취약한 LM·NTLMv1 인증 허용(LmCompatibilityLevel 낮춤)
+    description: 인증 수준을 0~2 로 낮추면 쉽게 해독되는 LM/NTLMv1 응답이 오가게 된다. 네트워크에서 비밀번호 해시를 가로채 크랙하려는 공격 준비일 수 있다.
+    level: medium
+    tags: [attack.t1112, attack.t1557]
+    detection:
+      sel: {TargetObject|endswith: '\Control\Lsa\LmCompatibilityLevel', Details: ['DWORD (0x00000000)', 'DWORD (0x00000001)', 'DWORD (0x00000002)']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Lsa\LmCompatibilityLevel', Details: 'DWORD (0x00000002)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Lsa\LmCompatibilityLevel', Details: 'DWORD (0x00000005)'}}
+
+  - key: sysmon-reg-blank-password-network-allowed
+    title: 빈 비밀번호 계정의 네트워크 로그인 허용(LimitBlankPasswordUse=0)
+    description: 비밀번호가 없는 계정도 원격에서 로그인할 수 있게 바뀌었다. 공격자가 만든 빈 비밀번호 계정으로 원격 접속하려는 설정일 수 있다.
+    level: medium
+    tags: [attack.t1112, attack.t1078]
+    detection:
+      sel: {TargetObject|endswith: '\Control\Lsa\LimitBlankPasswordUse', Details: *dw0}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Lsa\LimitBlankPasswordUse', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Lsa\LimitBlankPasswordUse', Details: 'DWORD (0x00000001)'}}
+
+  - key: sysmon-reg-autologon-default-password
+    title: 자동 로그인용 평문 비밀번호(DefaultPassword) 저장
+    description: Winlogon 의 DefaultPassword 에 비밀번호가 평문으로 기록됐다. 누구나 레지스트리에서 비밀번호를 읽을 수 있게 되므로 위험하며, 공격자가 자동 로그인 백도어로도 쓴다.
+    level: medium
+    tags: [attack.t1552.002, attack.credential_access]
+    falsepositives: [키오스크·무인 PC 자동 로그인 설정]
+    detection:
+      sel: {TargetObject|endswith: '\Microsoft\Windows NT\CurrentVersion\Winlogon\DefaultPassword'}
+      filter_empty: {Details: ['(Empty)', '']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\DefaultPassword', Details: 'P@ssw0rd!'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\netplwiz.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\DefaultPassword', Details: '(Empty)'}}
+
+  - key: sysmon-reg-hidden-user-account
+    title: 로그인 화면에서 사용자 계정 숨기기(SpecialAccounts\UserList)
+    description: SpecialAccounts\UserList 에 계정을 0 으로 등록하면 로그인 화면에 그 계정이 보이지 않는다. 공격자가 만든 백도어 계정을 숨기는 방법이다.
+    level: high
+    tags: [attack.t1564.002]
+    detection:
+      sel: {TargetObject|contains: '\Winlogon\SpecialAccounts\UserList\', Details: *dw0}
+      filter_setup: *f_setup
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList\support$', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList\support', Details: 'DWORD (0x00000001)'}}
+
+  # ---------------------------------------------------------------- 안전 모드 / 방화벽 / 로그 / AMSI / ETW
+  - key: sysmon-reg-safeboot-service-added
+    title: 안전 모드에서도 실행되도록 서비스 등록(SafeBoot)
+    description: SafeBoot 키에 서비스가 추가되면 안전 모드로 부팅해도 그 서비스가 실행된다. 랜섬웨어가 백신이 꺼지는 안전 모드에서 암호화하려고 쓰는 수법이다.
+    level: high
+    tags: [attack.t1562.009]
+    detection:
+      sel: {TargetObject|contains: ['\Control\SafeBoot\Minimal\', '\Control\SafeBoot\Network\']}
+      filter_setup: *f_setup
+      filter_pf: *f_pf
+      filter_sys: {Image|endswith: ['\services.exe', '\drvinst.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\SafeBoot\Minimal\lockersvc\(Default)', Details: 'Service'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\Vendor AV\setup.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\SafeBoot\Minimal\VendorAV\(Default)', Details: 'Service'}}
+
+  - key: sysmon-reg-firewall-profile-disabled
+    title: Windows 방화벽 끄기(EnableFirewall=0)
+    description: 도메인·개인·공용 네트워크 중 하나 이상의 방화벽이 꺼졌다. 원격 접속 도구나 악성코드가 외부 연결을 받기 위해 방화벽을 끄는 경우가 많다.
+    level: high
+    tags: [attack.t1562.004]
+    detection:
+      sel: {TargetObject|contains: ['\FirewallPolicy\', '\WindowsFirewall\'], TargetObject|endswith: '\EnableFirewall', Details: *dw0}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\PublicProfile\EnableFirewall', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\PublicProfile\EnableFirewall', Details: 'DWORD (0x00000001)'}}
+
+  - key: sysmon-reg-firewall-rule-allow-temp-program
+    title: 임시·공용 폴더 프로그램에 대한 방화벽 허용 규칙 추가
+    description: 임시·공용 폴더에 있는 프로그램이 외부 연결을 받을 수 있도록 방화벽 허용 규칙이 생겼다. 백도어가 접속을 기다리려고 스스로 규칙을 만드는 모습이다.
+    level: high
+    tags: [attack.t1562.004]
+    detection:
+      sel_key: {TargetObject|contains: '\FirewallPolicy\FirewallRules\'}
+      sel_allow: {Details|contains: 'Action=Allow'}
+      sel_path: {Details|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', 'C:\PerfLogs\', '\Downloads\', '\$Recycle.Bin\']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules\{11111111-0000-0000-0000-000000000001}', Details: 'v2.30|Action=Allow|Active=TRUE|Dir=In|Protocol=6|App=C:\Users\Public\svc.exe|Name=svc|'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules\{11111111-0000-0000-0000-000000000002}', Details: 'v2.30|Action=Allow|Active=TRUE|Dir=In|Protocol=6|App=C:\Program Files\Vendor\server.exe|Name=Vendor|'}}
+
+  - key: sysmon-reg-eventlog-channel-disabled
+    title: 이벤트 로그 채널 끄기(WINEVT Channels Enabled=0)
+    description: Sysmon·PowerShell·보안 관련 이벤트 로그 채널이 꺼졌다. 공격 흔적이 기록되지 않게 하려는 로그 무력화 행위이다.
+    level: high
+    tags: [attack.t1562.002]
+    detection:
+      sel: {TargetObject|contains: '\Microsoft\Windows\CurrentVersion\WINEVT\Channels\', TargetObject|endswith: '\Enabled', Details: *dw0}
+      filter_setup: *f_setup
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\wevtutil.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WINEVT\Channels\Microsoft-Windows-PowerShell/Operational\Enabled', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\wevtutil.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WINEVT\Channels\Microsoft-Windows-PowerShell/Operational\Enabled', Details: 'DWORD (0x00000001)'}}
+
+  - key: sysmon-reg-eventlog-service-disabled
+    title: 이벤트 로그 서비스 사용 안 함으로 변경
+    description: Windows 이벤트 로그 서비스의 시작 유형이 '사용 안 함'으로 바뀌었다. 재부팅 후 모든 로그 기록이 멈추게 되는 심각한 로그 무력화이다.
+    level: high
+    tags: [attack.t1562.002]
+    detection:
+      sel: {TargetObject|endswith: '\Services\EventLog\Start', Details: 'DWORD (0x00000004)'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\EventLog\Start', Details: 'DWORD (0x00000004)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\services.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\EventLog\Start', Details: 'DWORD (0x00000002)'}}
+
+  - key: sysmon-reg-etw-autologger-disabled
+    title: 보안 이벤트 추적 세션(WMI Autologger) 끄기
+    description: Defender·보안 로그가 쓰는 ETW 자동 추적 세션이 꺼졌다. 보안 제품이 이벤트를 받지 못하게 만드는 탐지 회피 기법이다.
+    level: high
+    tags: [attack.t1562.006]
+    detection:
+      sel: {TargetObject|contains: '\Control\WMI\Autologger\', TargetObject|endswith: ['\Start', '\Enabled'], Details: *dw0}
+      filter_setup: *f_setup
+      filter_sys: {Image|endswith: ['\svchost.exe', '\services.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\WMI\Autologger\DefenderApiLogger\Start', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\WMI\Autologger\Diagtrack-Listener\Start', Details: 'DWORD (0x00000000)'}}
+
+  - key: sysmon-reg-dotnet-etw-disabled
+    title: .NET 실행 추적(ETW) 끄기(ETWEnabled=0)
+    description: .NET 프로그램의 실행 정보를 보안 제품에 알려 주는 ETW 를 끄는 값이 설정됐다. 메모리에서 .NET 악성코드를 실행할 때 탐지를 피하려는 행위이다.
+    level: high
+    tags: [attack.t1562.006]
+    detection:
+      sel_fw: {TargetObject|endswith: '\Microsoft\.NETFramework\ETWEnabled', Details: *dw0}
+      sel_env: {TargetObject|contains: '\Environment\', TargetObject|endswith: ['\COMPlus_ETWEnabled', '\DOTNET_ETWEnabled'], Details: ['0', 'DWORD (0x00000000)']}
+      condition: 1 of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Environment\COMPlus_ETWEnabled', Details: '0'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Environment\COMPlus_ETWEnabled', Details: '1'}}
+
+  - key: sysmon-reg-amsi-provider-removed
+    title: 악성 스크립트 검사 기능(AMSI) 공급자 삭제
+    description: 백신이 PowerShell·스크립트 내용을 검사하도록 연결해 주는 AMSI 공급자 등록이 지워졌다. 스크립트 기반 공격이 검사 없이 실행되게 하는 회피 기법이다.
+    level: high
+    tags: [attack.t1562.001]
+    logsource: {product: windows, category: registry_delete}
+    detection:
+      sel: {EventType: [DeleteKey, DeleteValue], TargetObject|contains: '\Microsoft\AMSI\Providers\'}
+      filter_setup: *f_setup
+      filter_defender: *f_defender
+      filter_pf: *f_pf
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 12, Channel: sysmon, Data: {EventType: DeleteKey, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\AMSI\Providers\{2781761E-28E0-4109-99FE-B9D127C57AFE}'}}
+      nomatch:
+        - win: {EventID: 12, Channel: sysmon, Data: {EventType: DeleteKey, Image: 'C:\Program Files\Vendor AV\uninstall.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\AMSI\Providers\{AAAAAAAA-28E0-4109-99FE-B9D127C57AFE}'}}
+
+  - key: sysmon-reg-amsi-script-disabled
+    title: Windows Script Host 의 AMSI 검사 끄기(AmsiEnable=0)
+    description: VBScript·JScript 실행 시 백신 검사를 하지 않도록 AmsiEnable 값을 0 으로 바꿨다. 악성 스크립트 파일을 탐지 없이 실행하려는 준비이다.
+    level: high
+    tags: [attack.t1562.001]
+    detection:
+      sel: {TargetObject|endswith: '\Microsoft\Windows Script\Settings\AmsiEnable', Details: *dw0}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows Script\Settings\AmsiEnable', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows Script\Settings\AmsiEnable', Details: 'DWORD (0x00000001)'}}
+
+  - key: sysmon-reg-powershell-scriptblock-logging-off
+    title: PowerShell 스크립트 블록 기록 끄기
+    description: PowerShell 이 실행한 명령 내용을 남기는 스크립트 블록 로깅이 꺼졌다. 공격자가 실행할 명령을 기록에 남기지 않으려는 행위이다.
+    level: high
+    tags: [attack.t1562.002]
+    detection:
+      sel: {TargetObject|contains: '\PowerShell\ScriptBlockLogging\', TargetObject|endswith: '\EnableScriptBlockLogging', Details: *dw0}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging\EnableScriptBlockLogging', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging\EnableScriptBlockLogging', Details: 'DWORD (0x00000001)'}}
+
+  - key: sysmon-reg-powershell-execution-policy-bypass
+    title: PowerShell 실행 정책을 Bypass·Unrestricted 로 영구 변경
+    description: 서명되지 않은 스크립트도 경고 없이 실행되도록 실행 정책을 레지스트리에서 바꿨다. 악성 스크립트를 반복 실행하기 쉽게 만드는 설정이다.
+    level: medium
+    tags: [attack.t1059.001]
+    detection:
+      sel: {TargetObject|contains: ['\ShellIds\Microsoft.PowerShell\', '\Microsoft\Windows\PowerShell\'], TargetObject|endswith: '\ExecutionPolicy', Details: ['Bypass', 'Unrestricted']}
+      filter_pf: *f_pf
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell\ExecutionPolicy', Details: 'Bypass'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell\ExecutionPolicy', Details: 'RemoteSigned'}}
+
+  - key: sysmon-reg-sysmon-driver-tampered
+    title: Sysmon 드라이버 설정(SysmonDrv) 변경
+    description: Sysmon 드라이버의 서비스 설정(필터 순서·시작 유형 등)을 Sysmon 이 아닌 프로그램이 바꿨다. 보안 로그 수집을 몰래 멈추게 하려는 시도일 수 있다.
+    level: high
+    tags: [attack.t1562.001]
+    detection:
+      sel: {TargetObject|contains: '\Services\SysmonDrv\'}
+      filter_sysmon: {Image|endswith: ['\Sysmon.exe', '\Sysmon64.exe', '\Sysmon64a.exe', '\services.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\SysmonDrv\Instances\Sysmon Instance\Altitude', Details: '1337'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\Sysmon64.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\SysmonDrv\Parameters\HashingAlgorithm', Details: 'DWORD (0x00000002)'}}
+
+  # ---------------------------------------------------------------- SmartScreen / 탐색기 숨김 / 관리 도구 차단
+  - key: sysmon-reg-smartscreen-disabled
+    title: SmartScreen 끄기(정책·탐색기 설정)
+    description: 인터넷에서 받은 파일을 실행할 때 경고하는 SmartScreen 이 꺼졌다. 사용자가 악성 파일을 경고 없이 실행하게 만드는 설정이다.
+    level: medium
+    tags: [attack.t1562.001]
+    detection:
+      sel_policy: {TargetObject|endswith: '\Policies\Microsoft\Windows\System\EnableSmartScreen', Details: *dw0}
+      sel_explorer: {TargetObject|endswith: '\Microsoft\Windows\CurrentVersion\Explorer\SmartScreenEnabled', Details: 'Off'}
+      condition: 1 of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SmartScreenEnabled', Details: 'Off'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\SecHealthUI.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SmartScreenEnabled', Details: 'Warn'}}
+
+  - key: sysmon-reg-motw-save-zone-off
+    title: 다운로드 파일의 인터넷 출처 표시(MOTW) 저장 끄기
+    description: SaveZoneInformation 을 1 로 하면 인터넷에서 받은 파일에 '인터넷에서 받음' 표시가 남지 않는다. 그러면 Office 보호 보기·SmartScreen 경고가 동작하지 않는다.
+    level: medium
+    tags: [attack.t1553.005]
+    detection:
+      sel: {TargetObject|endswith: '\Policies\Attachments\SaveZoneInformation', Details: *dw1}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Policies\Attachments\SaveZoneInformation', Details: 'DWORD (0x00000001)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Policies\Attachments\SaveZoneInformation', Details: 'DWORD (0x00000002)'}}
+
+  - key: sysmon-reg-hidden-files-toggle-non-explorer
+    title: 탐색기 숨김 파일 표시 설정을 탐색기가 아닌 프로그램이 변경
+    description: 숨김 파일·보호된 시스템 파일을 보이지 않게 하는 설정을 탐색기·설정 앱이 아닌 프로그램이 바꿨다. 악성 파일을 숨기려고 악성코드가 직접 바꾸는 경우가 많다.
+    level: medium
+    tags: [attack.t1564.001]
+    detection:
+      sel_hidden: {TargetObject|endswith: '\Explorer\Advanced\Hidden', Details: 'DWORD (0x00000002)'}
+      sel_super: {TargetObject|endswith: '\Explorer\Advanced\ShowSuperHidden', Details: *dw0}
+      filter_ui: {Image|endswith: ['\explorer.exe', '\SystemSettings.exe', '\SystemSettingsAdminFlows.exe', '\rundll32.exe']}
+      condition: 1 of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Users\kim\AppData\Roaming\svc\svc.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\Hidden', Details: 'DWORD (0x00000002)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\explorer.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\Hidden', Details: 'DWORD (0x00000002)'}}
+
+  - key: sysmon-reg-hide-file-extension-non-explorer
+    title: 파일 확장자 숨기기 설정을 탐색기가 아닌 프로그램이 변경
+    description: 확장자 숨기기(HideFileExt)를 탐색기가 아닌 프로그램이 켰다. 'invoice.pdf.exe' 같은 위장 파일을 문서처럼 보이게 하려는 악성코드 동작일 수 있다.
+    level: medium
+    tags: [attack.t1564.001, attack.t1036.007]
+    detection:
+      sel: {TargetObject|endswith: '\Explorer\Advanced\HideFileExt', Details: *dw1}
+      filter_ui: {Image|endswith: ['\explorer.exe', '\SystemSettings.exe', '\SystemSettingsAdminFlows.exe', '\rundll32.exe', '\svchost.exe']}
+      filter_setup: *f_setup
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\HideFileExt', Details: 'DWORD (0x00000001)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\explorer.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\HideFileExt', Details: 'DWORD (0x00000001)'}}
+
+  - key: sysmon-reg-admin-tools-blocked
+    title: 작업 관리자·레지스트리 편집기·명령 프롬프트 사용 차단
+    description: DisableTaskMgr·DisableRegistryTools·DisableCMD 정책이 켜졌다. 악성코드가 사용자가 자신을 찾아 지우지 못하도록 관리 도구를 막는 전형적인 행동이다.
+    level: high
+    tags: [attack.t1112, attack.t1562]
+    detection:
+      sel: {TargetObject|contains: '\Policies\', TargetObject|endswith: ['\System\DisableTaskMgr', '\System\DisableRegistryTools', '\System\DisableCMD'], Details: ['DWORD (0x00000001)', 'DWORD (0x00000002)']}
+      filter_gp: {Image|endswith: '\svchost.exe'}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Users\kim\AppData\Local\Temp\x.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Policies\System\DisableTaskMgr', Details: 'DWORD (0x00000001)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Policies\Microsoft\Windows\System\DisableCMD', Details: 'DWORD (0x00000002)'}}
+
+  - key: sysmon-reg-windows-update-disabled
+    title: Windows 자동 업데이트 끄기(정책)
+    description: 자동 업데이트를 끄거나 업데이트 접근을 막는 정책이 설정됐다. 보안 패치가 설치되지 않게 하거나 악성코드가 오래 살아남으려는 목적일 수 있다.
+    level: medium
+    tags: [attack.t1562.001]
+    falsepositives: [업데이트를 직접 관리하는 IT 관리 도구]
+    detection:
+      sel: {TargetObject|contains: '\Policies\Microsoft\Windows\WindowsUpdate\', TargetObject|endswith: ['\AU\NoAutoUpdate', '\DisableWindowsUpdateAccess'], Details: *dw1}
+      filter_gp: {Image|endswith: '\svchost.exe'}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU\NoAutoUpdate', Details: 'DWORD (0x00000001)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU\NoAutoUpdate', Details: 'DWORD (0x00000001)'}}
+
+  # ---------------------------------------------------------------- 복구 방해 / 랜섬웨어 준비
+  - key: sysmon-reg-system-restore-disabled
+    title: 시스템 복원 기능 끄기(DisableSR·DisableConfig)
+    description: 시스템 복원 지점 생성을 막는 정책이 설정됐다. 랜섬웨어가 피해자가 이전 상태로 되돌리지 못하도록 미리 하는 작업이다.
+    level: high
+    tags: [attack.impact, attack.t1490]
+    detection:
+      sel: {TargetObject|contains: '\Microsoft\Windows NT\SystemRestore', TargetObject|endswith: ['\DisableSR', '\DisableConfig'], Details: *dw1}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\SystemRestore\DisableSR', Details: 'DWORD (0x00000001)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\SystemRestore\DisableSR', Details: 'DWORD (0x00000000)'}}
+
+  - key: sysmon-reg-backup-services-disabled
+    title: 볼륨 섀도 복사본·백업 서비스 사용 안 함으로 변경
+    description: VSS(섀도 복사본), Windows 백업 엔진 등 복구에 필요한 서비스가 '사용 안 함'으로 바뀌었다. 랜섬웨어가 복구 수단을 없애기 위해 하는 대표적인 준비 작업이다.
+    level: high
+    tags: [attack.impact, attack.t1490]
+    detection:
+      sel: {TargetObject|endswith: ['\Services\VSS\Start', '\Services\wbengine\Start', '\Services\SDRSVC\Start', '\Services\swprv\Start', '\Services\vds\Start'], Details: 'DWORD (0x00000004)'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\sc.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\VSS\Start', Details: 'DWORD (0x00000004)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\services.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\VSS\Start', Details: 'DWORD (0x00000003)'}}
+
+  - key: sysmon-reg-wallpaper-changed-by-user-folder-image
+    title: 임시·사용자 폴더 프로그램이 바탕화면 배경을 변경
+    description: 임시·AppData·공용 폴더에서 실행된 프로그램이 바탕화면 배경 이미지를 바꿨다. 랜섬웨어가 암호화 후 협박 문구 이미지를 배경으로 띄울 때 나타난다.
+    level: medium
+    tags: [attack.impact, attack.t1491.001]
+    detection:
+      sel_key: {TargetObject|endswith: ['\Control Panel\Desktop\Wallpaper', '\Policies\System\Wallpaper']}
+      sel_img: {Image|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', '\AppData\Roaming\', 'C:\PerfLogs\', '\Downloads\']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Users\kim\AppData\Local\Temp\enc.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Control Panel\Desktop\Wallpaper', Details: 'C:\Users\kim\AppData\Local\Temp\ransom.bmp'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\ImmersiveControlPanel\SystemSettings.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Control Panel\Desktop\Wallpaper', Details: 'C:\Users\kim\Pictures\beach.jpg'}}
+
+  - key: sysmon-reg-legal-notice-ransom-text
+    title: 로그인 전 안내문(legalnoticetext)에 협박·복구 안내 문구 설정
+    description: 로그인 화면 전에 보이는 법적 고지 문구가 '암호화', '복구', '비트코인' 같은 내용으로 바뀌었다. 랜섬웨어가 협박 문구를 띄우는 방법 중 하나이다.
+    level: high
+    tags: [attack.impact, attack.t1491.001]
+    detection:
+      sel_key: {TargetObject|endswith: ['\Policies\System\legalnoticetext', '\Policies\System\legalnoticecaption']}
+      sel_val: {Details|contains: ['encrypt', 'decrypt', 'bitcoin', 'ransom', 'recover your', '.onion', 'tox', '암호화', '복구']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\Temp\locker.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\legalnoticetext', Details: 'All your files are encrypted. To decrypt contact us.'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\legalnoticetext', Details: '이 컴퓨터는 회사 업무용입니다. 무단 사용을 금지합니다.'}}
+
+  # ---------------------------------------------------------------- 원격 데스크톱
+  - key: sysmon-reg-rdp-enabled
+    title: 원격 데스크톱 연결 허용(fDenyTSConnections=0)
+    description: 꺼져 있던 원격 데스크톱 접속이 허용됐다. 시스템 설정 화면이 아닌 명령·스크립트로 켜졌다면 공격자가 원격 접속 경로를 여는 것일 수 있다.
+    level: medium
+    tags: [attack.lateral_movement, attack.t1021.001, attack.t1112]
+    falsepositives: [관리자가 명령으로 원격 데스크톱을 켜는 경우]
+    detection:
+      sel: {TargetObject|endswith: '\Terminal Server\fDenyTSConnections', Details: *dw0}
+      filter_ui: {Image|endswith: ['\SystemPropertiesRemote.exe', '\SystemSettings.exe', '\SystemSettingsAdminFlows.exe', '\svchost.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Terminal Server\fDenyTSConnections', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\SystemPropertiesRemote.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Terminal Server\fDenyTSConnections', Details: 'DWORD (0x00000000)'}}
+
+  - key: sysmon-reg-rdp-port-changed
+    title: 원격 데스크톱 포트 번호 변경
+    description: 원격 데스크톱 포트가 기본값 3389 가 아닌 번호로 바뀌었다. 공격자가 탐지를 피하거나 방화벽 규칙을 우회하려고 포트를 바꾸는 경우가 있다.
+    level: medium
+    tags: [attack.t1021.001, attack.t1112]
+    detection:
+      sel: {TargetObject|endswith: '\WinStations\RDP-Tcp\PortNumber'}
+      filter_default: {Details: 'DWORD (0x00000d3d)'}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp\PortNumber', Details: 'DWORD (0x0000d431)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp\PortNumber', Details: 'DWORD (0x00000d3d)'}}
+
+  - key: sysmon-reg-rdp-shadow-no-consent
+    title: 사용자 동의 없이 원격 데스크톱 화면 엿보기·조종 허용(Shadow)
+    description: 원격 데스크톱 섀도 설정이 '사용자 허락 없이 보기/제어'로 바뀌었다. 공격자가 로그인한 사용자의 화면을 몰래 보거나 조작할 수 있게 된다.
+    level: high
+    tags: [attack.t1021.001, attack.collection]
+    detection:
+      sel: {TargetObject|endswith: ['\Terminal Services\Shadow', '\WinStations\RDP-Tcp\Shadow'], Details: ['DWORD (0x00000002)', 'DWORD (0x00000004)']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services\Shadow', Details: 'DWORD (0x00000002)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services\Shadow', Details: 'DWORD (0x00000001)'}}
+
+  - key: sysmon-reg-rdp-multi-session-or-nla-off
+    title: 원격 데스크톱 다중 접속 허용 또는 네트워크 수준 인증(NLA) 끄기
+    description: 한 사용자의 동시 접속을 허용(fSingleSessionPerUser=0)하거나 접속 전 인증(NLA)을 꺼서 원격 접속을 쉽게 만들었다. 공격자가 사용자 몰래 원격 세션을 쓰려 할 때 나타난다.
+    level: medium
+    tags: [attack.t1021.001, attack.t1112]
+    detection:
+      sel: {TargetObject|endswith: ['\Terminal Server\fSingleSessionPerUser', '\WinStations\RDP-Tcp\UserAuthentication', '\Terminal Services\UserAuthentication'], Details: *dw0}
+      filter_ui: {Image|endswith: ['\SystemPropertiesRemote.exe', '\svchost.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Terminal Server\fSingleSessionPerUser', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\SystemPropertiesRemote.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp\UserAuthentication', Details: 'DWORD (0x00000000)'}}
+
+  - key: sysmon-reg-always-install-elevated
+    title: 모든 사용자의 MSI 설치를 관리자 권한으로 실행(AlwaysInstallElevated)
+    description: AlwaysInstallElevated 를 켜면 일반 사용자도 MSI 파일로 관리자 권한 코드를 실행할 수 있다. 잘 알려진 권한 상승 설정이다.
+    level: high
+    tags: [attack.t1548, attack.privilege_escalation]
+    detection:
+      sel: {TargetObject|endswith: '\Policies\Microsoft\Windows\Installer\AlwaysInstallElevated', Details: *dw1}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Installer\AlwaysInstallElevated', Details: 'DWORD (0x00000001)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Installer\AlwaysInstallElevated', Details: 'DWORD (0x00000000)'}}
+
+  - key: sysmon-reg-point-and-print-no-warning
+    title: 프린터 드라이버 설치 경고·권한 확인 끄기(Point and Print)
+    description: 일반 사용자가 프린터 드라이버를 설치할 때 경고·관리자 확인을 생략하게 바꿨다. 프린터 드라이버를 이용한 권한 상승(PrintNightmare 계열)에 악용된다.
+    level: high
+    tags: [attack.t1068, attack.privilege_escalation]
+    detection:
+      sel_warn: {TargetObject|contains: '\Printers\PointAndPrint\', TargetObject|endswith: ['\NoWarningNoElevationOnInstall', '\UpdatePromptSettings'], Details: ['DWORD (0x00000001)', 'DWORD (0x00000002)']}
+      sel_restrict: {TargetObject|contains: '\Printers\PointAndPrint\', TargetObject|endswith: '\RestrictDriverInstallationToAdministrators', Details: *dw0}
+      condition: 1 of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers\PointAndPrint\NoWarningNoElevationOnInstall', Details: 'DWORD (0x00000001)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers\PointAndPrint\RestrictDriverInstallationToAdministrators', Details: 'DWORD (0x00000001)'}}
+
+  - key: sysmon-reg-smb1-or-null-session-enabled
+    title: 오래된 SMBv1 켜기 또는 익명(널 세션) 공유 접근 허용
+    description: 취약한 SMBv1 서버 기능을 켜거나 익명 사용자의 공유 접근 제한을 풀었다. 웜·랜섬웨어 확산이나 정보 수집에 이용될 수 있는 설정 약화이다.
+    level: medium
+    tags: [attack.t1112, attack.lateral_movement, attack.t1021.002]
+    detection:
+      sel_smb1: {TargetObject|endswith: '\Services\LanmanServer\Parameters\SMB1', Details: *dw1}
+      sel_null: {TargetObject|endswith: '\Services\LanmanServer\Parameters\RestrictNullSessAccess', Details: *dw0}
+      sel_anon: {TargetObject|endswith: '\Control\Lsa\RestrictAnonymous', Details: *dw0}
+      filter_setup: *f_setup
+      condition: 1 of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\LanmanServer\Parameters\SMB1', Details: 'DWORD (0x00000001)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\LanmanServer\Parameters\SMB1', Details: 'DWORD (0x00000000)'}}
+
+  - key: sysmon-reg-proxy-set-by-user-folder-image
+    title: 임시·사용자 폴더 프로그램이 인터넷 프록시 설정을 변경
+    description: 브라우저·시스템이 아닌 임시·AppData·공용 폴더 프로그램이 프록시 서버 설정을 바꿨다. 인터넷 통신을 공격자 서버로 거쳐 가게 해 정보를 훔치는 수법이다.
+    level: medium
+    tags: [attack.t1090, attack.credential_access, attack.t1557]
+    detection:
+      sel_key: {TargetObject|contains: '\Microsoft\Windows\CurrentVersion\Internet Settings\', TargetObject|endswith: ['\ProxyServer', '\AutoConfigURL', '\ProxyEnable']}
+      sel_img: {Image|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', '\AppData\Roaming\', 'C:\PerfLogs\', '\Downloads\', '\ProgramData\']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Users\kim\AppData\Roaming\upd\upd.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Internet Settings\ProxyServer', Details: '198.51.100.20:8080'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\ImmersiveControlPanel\SystemSettings.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Internet Settings\ProxyServer', Details: '10.0.0.5:3128'}}
+
+  - key: sysmon-reg-proxy-autoconfig-by-script
+    title: 스크립트·명령 도구가 프록시 자동 설정(PAC) 주소를 등록
+    description: PowerShell·reg·스크립트 실행기가 프록시 자동 설정 주소(AutoConfigURL)를 등록했다. 피싱 악성코드가 웹 통신을 가로채기 위해 자주 쓰는 방법이다.
+    level: medium
+    tags: [attack.t1090, attack.t1557]
+    detection:
+      sel_key: {TargetObject|contains: '\Internet Settings\', TargetObject|endswith: ['\AutoConfigURL', '\ProxyServer']}
+      sel_img: {Image|endswith: ['\reg.exe', '\powershell.exe', '\pwsh.exe', '\wscript.exe', '\cscript.exe', '\mshta.exe', '\rundll32.exe', '\regsvr32.exe', '\cmd.exe']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\wscript.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Internet Settings\AutoConfigURL', Details: 'http://198.51.100.30/proxy.pac'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Internet Settings\AutoConfigURL', Details: 'http://wpad.corp.example.com/wpad.dat'}}
+

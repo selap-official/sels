@@ -1,0 +1,45 @@
+title: 오피스 프로그램이 셸/스크립트 해석기 실행
+id: d43de0e4-3432-481d-8967-4cb9e234b1a0
+status: experimental
+description: Word·Excel·PowerPoint·Outlook 등이 cmd/PowerShell/스크립트 호스트를 자식으로 실행. 악성 매크로 문서의 전형.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.execution
+- attack.t1204.002
+- attack.initial-access
+- attack.t1566.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_parent:
+    ParentImage|endswith:
+    - \WINWORD.EXE
+    - \EXCEL.EXE
+    - \POWERPNT.EXE
+    - \OUTLOOK.EXE
+    - \MSACCESS.EXE
+    - \MSPUB.EXE
+    - \ONENOTE.EXE
+    - \VISIO.EXE
+    - \Hwp.exe
+    - \HwpViewer.exe
+  selection_child:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \regsvr32.exe
+    - \rundll32.exe
+    - \certutil.exe
+    - \bitsadmin.exe
+    - \schtasks.exe
+    - \msiexec.exe
+  condition: selection_parent and selection_child
+falsepositives:
+- 매크로를 사용하는 사내 업무 문서
+level: high

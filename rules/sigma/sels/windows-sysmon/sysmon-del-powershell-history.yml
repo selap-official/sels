@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 명령 기록 파일 삭제
+id: 6bf10ecf-522b-5705-a9b6-3e360e4534c5
+status: experimental
+description: PowerShell 이 입력한 명령을 저장하는 ConsoleHost_history.txt 가 지워졌다. 공격자가 자신이 입력한
+  명령의 흔적을 지우는 행위이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1070.003
+logsource:
+  product: windows
+  category: file_delete
+detection:
+  sel:
+    TargetFilename|endswith: \PSReadLine\ConsoleHost_history.txt
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

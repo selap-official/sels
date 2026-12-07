@@ -1,0 +1,244 @@
+# 원격 제어 도구·터널: 정상 원격 지원 도구를 몰래 설치하거나 터널을 열어 외부에서 들어오는 통로를 만드는 행위
+# SelS 자체 작성 규칙 (공개 제품 문서와 MITRE ATT&CK T1219/T1572 설명 기반)
+area: windows-lolbin-ops
+defaults:
+  logsource: {product: windows, category: process_creation}
+  tags: [attack.command_and_control]
+rules:
+- key: ops-anydesk-silent-install
+  title: AnyDesk 를 사용자 모르게 자동 설치
+  description: AnyDesk 를 --install 과 --silent 로 설치했다. 원격 제어 프로그램을 몰래 깔아 공격자가 언제든 화면으로 들어오려는 수법이다.
+  level: high
+  tags: [attack.command_and_control, attack.t1219]
+  falsepositives: [IT 업체의 원격 지원 프로그램 일괄 배포]
+  detection:
+    sel_img: {Image|endswith: \anydesk.exe}
+    sel_cmd:
+      CommandLine|contains|all: [--install, --silent]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\ProgramData\AnyDesk.exe', CommandLine: 'AnyDesk.exe --install "C:\ProgramData\AnyDesk" --start-with-win --silent', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Program Files (x86)\AnyDesk\AnyDesk.exe', CommandLine: '"AnyDesk.exe"', ParentProcessName: 'C:\Windows\explorer.exe'}}}
+- key: ops-anydesk-set-password-cmd
+  title: AnyDesk 무인 접속 비밀번호를 명령줄로 설정
+  description: echo 비밀번호 | anydesk --set-password 로 무인 접속 비밀번호를 지정했다. 사용자가 없어도 공격자가 원격 접속할 수 있게 된다.
+  level: high
+  tags: [attack.command_and_control, attack.t1219]
+  detection:
+    sel_cmd:
+      CommandLine|contains|all: [anydesk, --set-password]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', CommandLine: 'cmd.exe /c echo P@ss1234 | C:\ProgramData\AnyDesk.exe --set-password', ParentImage: 'C:\Windows\System32\wscript.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\cmd.exe', CommandLine: 'cmd.exe /c "C:\Program Files (x86)\AnyDesk\AnyDesk.exe" --get-id', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-teamviewer-silent-install
+  title: TeamViewer 를 조용히(무인) 설치
+  description: TeamViewer 설치 파일을 /S 나 msiexec /qn 으로 화면 없이 설치했다. 회사가 쓰지 않는 원격 제어 프로그램이라면 공격자의 뒷문일 수 있다.
+  level: medium
+  tags: [attack.command_and_control, attack.t1219]
+  falsepositives: [회사에서 정식으로 TeamViewer 를 배포하는 경우]
+  detection:
+    sel_x:
+    - {Image|contains: teamviewer, CommandLine|windash|contains: ' -s'}
+    - Image|endswith: \msiexec.exe
+      CommandLine|contains: teamviewer
+      CommandLine|windash|contains: [' -qn', ' -quiet']
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Users\Public\TeamViewer_Setup_x64.exe', CommandLine: TeamViewer_Setup_x64.exe /S, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\msiexec.exe', CommandLine: 'msiexec /i C:\Windows\Temp\TeamViewer_Host.msi /qn CUSTOMCONFIGID=abc123', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Program Files\TeamViewer\TeamViewer.exe', CommandLine: '"TeamViewer.exe"', ParentImage: 'C:\Windows\explorer.exe'}}}
+- key: ops-screenconnect-silent-install
+  title: ScreenConnect(ConnectWise) 원격 제어 클라이언트 무인 설치
+  description: ScreenConnect 클라이언트를 msiexec 로 조용히 설치했다. 피싱 메일로 이 원격 제어 도구를 깔게 하는 공격이 많다.
+  level: medium
+  tags: [attack.command_and_control, attack.t1219]
+  falsepositives: [회사의 정식 원격 지원 도구 배포]
+  detection:
+    sel_img:
+    - Image|endswith: [\msiexec.exe]
+    - OriginalFileName: [msiexec.exe]
+    sel_q:
+      CommandLine|windash|contains: [' -qn', ' -quiet', ' -q ', ' -passive']
+    sel_n:
+      CommandLine|contains: [screenconnect, connectwisecontrol]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\msiexec.exe', CommandLine: 'msiexec.exe /i "C:\Users\kim\Downloads\ScreenConnect.ClientSetup.msi" /qn', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\msiexec.exe', CommandLine: 'msiexec.exe /i "C:\Users\kim\Downloads\ScreenConnect.ClientSetup.msi"', ParentImage: 'C:\Windows\explorer.exe'}}}
+- key: ops-atera-agent-silent-install
+  title: Atera 원격 관리 에이전트 무인 설치
+  description: Atera 에이전트를 msiexec 로 조용히 설치했다. 무료 체험 계정으로 피해 PC를 원격 관리하는 공격 사례가 알려져 있다.
+  level: medium
+  tags: [attack.command_and_control, attack.t1219]
+  detection:
+    sel_img:
+    - Image|endswith: [\msiexec.exe]
+    - OriginalFileName: [msiexec.exe]
+    sel_q:
+      CommandLine|windash|contains: [' -qn', ' -quiet', ' -q ', ' -passive']
+    sel_n:
+      CommandLine|contains: [ateraagent, integratorlogin=]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\msiexec.exe', CommandLine: 'msiexec /i C:\Users\Public\setup.msi /qn IntegratorLogin=attacker@example.com CompanyId=1', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\msiexec.exe', CommandLine: 'msiexec /i C:\Installers\office.msi /qn', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-splashtop-silent-install
+  title: Splashtop 원격 제어 무인 설치
+  description: Splashtop Streamer 를 화면 없이 설치했다. 회사가 쓰지 않는다면 공격자가 심은 원격 접속 통로일 수 있다.
+  level: medium
+  tags: [attack.command_and_control, attack.t1219]
+  detection:
+    sel_x:
+    - Image|contains: splashtop
+      CommandLine|windash|contains: [' -s', ' -i:']
+    - Image|endswith: \msiexec.exe
+      CommandLine|contains: splashtop
+      CommandLine|windash|contains: [' -qn', ' -quiet']
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\msiexec.exe', CommandLine: 'msiexec /i C:\Windows\Temp\Splashtop_Streamer.msi /qn USERINFO="dcode=xxxx"', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Program Files (x86)\Splashtop\Splashtop Remote\Client for STP\strwinclt.exe', CommandLine: strwinclt.exe, ParentImage: 'C:\Windows\explorer.exe'}}}
+- key: ops-netsupport-userdir
+  title: 사용자 폴더에서 NetSupport 원격 제어(client32) 실행
+  description: NetSupport Manager 의 client32.exe 가 AppData·ProgramData 같은 사용자 폴더에서 실행됐다. 가짜 업데이트 페이지로 배포되는 원격 제어 악성코드의 전형적인 형태다.
+  level: high
+  tags: [attack.command_and_control, attack.t1219]
+  detection:
+    sel_img: {Image|endswith: \client32.exe}
+    sel_dir:
+      Image|contains: [\AppData\, \Temp\, \Users\Public\, \ProgramData\, \Downloads\, \PerfLogs\, \Windows\Tasks\]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Users\kim\AppData\Roaming\WinUpd\client32.exe', CommandLine: client32.exe, ParentProcessName: 'C:\Windows\System32\wscript.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Program Files (x86)\NetSupport\NetSupport Manager\client32.exe', CommandLine: client32.exe, ParentImage: 'C:\Windows\System32\services.exe'}}}
+- key: ops-rustdesk-silent-or-password
+  title: RustDesk 무인 설치 또는 접속 비밀번호 설정
+  description: RustDesk 를 --silent-install 로 설치하거나 --password 로 무인 접속 비밀번호를 지정했다. 공격자가 원격 접속 통로를 만드는 행위일 수 있다.
+  level: high
+  tags: [attack.command_and_control, attack.t1219]
+  detection:
+    sel_img: {Image|endswith: \rustdesk.exe}
+    sel_cmd:
+      CommandLine|contains: [--silent-install, --password, --config]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Users\Public\rustdesk.exe', CommandLine: rustdesk.exe --silent-install, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Program Files\RustDesk\rustdesk.exe', CommandLine: rustdesk.exe --password P@ss1234, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Program Files\RustDesk\rustdesk.exe', CommandLine: rustdesk.exe --get-id, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-tightvnc-silent-password
+  title: TightVNC 를 비밀번호 지정과 함께 무인 설치
+  description: TightVNC 를 msiexec /quiet 로 설치하면서 접속 비밀번호를 함께 넣었다. 사용자 모르게 원격 접속 서버를 여는 행위다.
+  level: high
+  tags: [attack.command_and_control, attack.t1219]
+  detection:
+    sel_img:
+    - Image|endswith: [\msiexec.exe]
+    - OriginalFileName: [msiexec.exe]
+    sel_q:
+      CommandLine|windash|contains: [' -qn', ' -quiet', ' -q ', ' -passive']
+    sel_n: {CommandLine|contains: tightvnc}
+    sel_p:
+      CommandLine|contains: [set_password, value_of_password, set_useauthentication]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\msiexec.exe', CommandLine: msiexec /i tightvnc-2.8.81-gpl-setup-64bit.msi /quiet SET_USEVNCAUTHENTICATION=1 VALUE_OF_USEVNCAUTHENTICATION=1 SET_PASSWORD=1
+            VALUE_OF_PASSWORD=abc123, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\msiexec.exe', CommandLine: msiexec /i tightvnc-2.8.81-gpl-setup-64bit.msi, ParentProcessName: 'C:\Windows\explorer.exe'}}}
+- key: ops-ngrok-tunnel
+  title: ngrok 으로 PC를 인터넷에 터널로 노출
+  description: ngrok 으로 RDP(3389) 등 내부 포트를 인터넷에 공개하는 터널을 만들었다. 방화벽을 우회해 외부에서 바로 접속할 수 있게 된다.
+  level: high
+  tags: [attack.command_and_control, attack.t1572]
+  detection:
+    sel_img:
+    - {Image|endswith: \ngrok.exe}
+    - {OriginalFileName: ngrok.exe}
+    sel_cmd: {CommandLine|re|i: \s(tcp|http|tls|start|authtoken|config add-authtoken)\s}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Users\Public\ngrok.exe', CommandLine: ngrok.exe tcp 3389, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\ProgramData\ngrok.exe', CommandLine: ngrok authtoken 2abcDEF, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Tools\ngrok.exe', CommandLine: ngrok version, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-chisel-frp-tunnel-client
+  title: chisel·frp 같은 터널 도구 클라이언트 실행
+  description: '역방향 터널 도구(chisel 의 R: 옵션, frp 클라이언트 frpc)가 실행됐다. 공격자가 내부망으로 들어오는 비밀 통로를 만들 때 쓴다.'
+  level: high
+  tags: [attack.command_and_control, attack.t1572, attack.t1090]
+  detection:
+    sel:
+    - CommandLine|contains|all: [' client ', ' r:']
+    - Image|endswith: [\frpc.exe, \chisel.exe]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Users\Public\svc.exe', CommandLine: 'svc.exe client 203.0.113.9:443 R:socks', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\ProgramData\frpc.exe', CommandLine: frpc.exe -c frpc.ini, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Program Files\Git\usr\bin\ssh.exe', CommandLine: ssh.exe git@example.com, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-cloudflared-tunnel-token
+  title: cloudflared 로 토큰 기반 터널 실행
+  description: cloudflared tunnel run --token 으로 이 PC를 외부 터널에 연결했다. 회사가 쓰지 않는다면 공격자가 만든 원격 접속 통로일 수 있다.
+  level: medium
+  tags: [attack.command_and_control, attack.t1572]
+  falsepositives: [회사에서 정식으로 쓰는 Cloudflare Tunnel]
+  detection:
+    sel_img: {Image|endswith: \cloudflared.exe}
+    sel_cmd:
+      CommandLine|contains|all: [tunnel, --token]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Users\Public\cloudflared.exe', CommandLine: cloudflared.exe tunnel run --token eyJhIjoiMTIz, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Program Files\cloudflared\cloudflared.exe', CommandLine: cloudflared.exe --version, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-meshagent-userdir-install
+  title: 사용자 폴더에서 MeshAgent 원격 관리 에이전트 설치
+  description: MeshCentral 의 에이전트가 임시·공용 폴더에서 -fullinstall 로 설치됐다. 공개 원격 관리 도구를 뒷문으로 쓰는 사례가 있다.
+  level: medium
+  tags: [attack.command_and_control, attack.t1219]
+  detection:
+    sel_img: {Image|contains: meshagent}
+    sel_cmd: {CommandLine|windash|contains: -fullinstall}
+    sel_dir:
+      Image|contains: [\AppData\, \Temp\, \Users\Public\, \ProgramData\, \Downloads\, \PerfLogs\, \Windows\Tasks\]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Users\kim\Downloads\meshagent64.exe', CommandLine: meshagent64.exe -fullinstall, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Program Files\Mesh Agent\MeshAgent.exe', CommandLine: MeshAgent.exe, ParentProcessName: 'C:\Windows\System32\services.exe'}}}
+- key: ops-ultravnc-service-install
+  title: UltraVNC 서버를 서비스로 등록
+  description: winvnc -install 로 UltraVNC 서버를 서비스로 등록했다. 재부팅 후에도 원격 접속을 받는 서버가 계속 열려 있게 된다.
+  level: medium
+  tags: [attack.command_and_control, attack.t1219]
+  detection:
+    sel_img: {Image|endswith: \winvnc.exe}
+    sel_cmd: {CommandLine|windash|contains: -install}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\ProgramData\uvnc\winvnc.exe', CommandLine: winvnc.exe -install, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Program Files\uvnc bvba\UltraVNC\winvnc.exe', CommandLine: winvnc.exe -settings, ParentProcessName: 'C:\Windows\explorer.exe'}}}

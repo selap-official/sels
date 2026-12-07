@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: git fsmonitor 에 외부 명령 지정
+id: b725dfcb-6ef4-51f7-98bf-75f1e4f8d973
+status: experimental
+description: git config core.fsmonitor 에 true/false 가 아닌 명령을 지정했다. git status 처럼 평범한
+  명령을 실행할 때마다 그 명령이 몰래 실행된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.execution
+- attack.t1546
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /git
+    CommandLine|contains: core.fsmonitor
+  filter:
+    CommandLine|endswith:
+    - ' true'
+    - ' false'
+    - --unset core.fsmonitor
+    - ' core.fsmonitor'
+  condition: sel and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

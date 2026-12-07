@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령줄에서 포맷 연산자로 명령어를 재조립하는 난독화
+id: 8fd7f00b-8881-597f-b88f-b291c039972a
+status: experimental
+description: '"{1}{0}{2}{3}" -f 처럼 조각난 문자열 순서를 맞춰 명령어를 만드는 행위. 키워드 탐지를 피하는 난독화 방식이다.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1027
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel:
+    CommandLine|re: '["''](\{\d{1,2}\}){4,}["'']\s*-f\s'
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 방화벽(ModSecurity) 차단 급증
+id: ddd6348b-783c-57f6-81de-de42141059dc
+status: experimental
+description: 웹 방화벽이 공격으로 보고 차단한 요청이 짧은 시간에 많다. 자동화된 웹 공격 도구가 홈페이지를 집중적으로 두드리는 중이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - nginx
+    - httpd
+    - apache2
+    message|contains: 'ModSecurity: Access denied'
+  timeframe: 5m
+  condition: sel | count() by hostname > 20
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

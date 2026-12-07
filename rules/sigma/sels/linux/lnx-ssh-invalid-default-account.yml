@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 장비 기본 계정 이름으로 SSH 접속 시도
+id: bc7d2f54-30a7-58a8-a1ed-e616f2ded542
+status: experimental
+description: 존재하지 않는 계정 중 공유기·IoT·DB 기본 계정(ubnt, pi, admin, oracle 등)으로 접속을 시도했다.
+  인터넷 전체를 훑는 자동 공격 도구의 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110.003
+logsource:
+  product: linux
+  service: sshd
+detection:
+  sel:
+    program: sshd
+    action: ssh_invalid
+    user:
+    - ubnt
+    - pi
+    - admin
+    - oracle
+    - test
+    - user
+    - support
+    - guest
+    - ftpuser
+    - hadoop
+    - postgres
+    - git
+    - vagrant
+    - ansible
+    - centos
+    - ubuntu
+    - debian
+    - administrator
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

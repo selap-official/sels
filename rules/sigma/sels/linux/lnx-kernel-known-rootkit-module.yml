@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 알려진 리눅스 커널 루트킷 이름
+id: 75b0eada-2cbc-5be3-946c-89d0b8199790
+status: experimental
+description: 커널 기록에 공개된 루트킷(Diamorphine, Reptile, Suterusu 등) 이름이 나왔다. 프로세스와 파일을 숨기는
+  악성 모듈이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1014
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel:
+    program: kernel
+    message|contains:
+    - diamorphine
+    - reptile_module
+    - 'reptile:'
+    - suterusu
+    - 'rootkit:'
+    - adore-ng
+    - kovid
+    - bdvl
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

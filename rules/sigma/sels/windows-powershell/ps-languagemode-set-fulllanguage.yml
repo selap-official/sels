@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스크립트에서 언어 모드를 FullLanguage 로 바꾸려는 시도
+id: 869602ab-ac5d-5da7-9e56-456d5221bdb2
+status: experimental
+description: $ExecutionContext.SessionState.LanguageMode 를 FullLanguage 로 바꾸는 행위.
+  제한 언어 모드로 막아 둔 기능을 풀려는 우회 시도다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)languagemode\s*=\s*['"]?(\[[^\]]+\]::)?fulllanguage
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

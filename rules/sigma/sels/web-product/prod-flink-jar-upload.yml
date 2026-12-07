@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Apache Flink 대시보드 JAR 업로드 요청
+id: 014bfaac-904c-54f3-a4d8-9a55d0ed87ab
+status: experimental
+description: Flink 웹 대시보드의 /jars/upload 로 프로그램(JAR)을 올리는 요청이다. 인증 없는 Flink 에서는 바로
+  서버 코드 실행으로 이어진다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: ^/(v1/)?jars/(upload|[^/]+/run)$
+  sel_method:
+    cs-method: POST
+  condition: sel and sel_method
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

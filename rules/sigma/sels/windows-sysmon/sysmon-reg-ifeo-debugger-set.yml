@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 프로그램 실행 가로채기(IFEO Debugger) 설정
+id: 0ae350da-f35b-5d54-8ed3-b1ee353464e4
+status: experimental
+description: Image File Execution Options 의 Debugger 값을 설정하면 해당 프로그램을 실행할 때 지정한 다른
+  프로그램이 대신 실행된다. 보안 도구 실행 방해나 지속성에 악용된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546.012
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Image File Execution Options\
+    TargetObject|endswith: \Debugger
+  filter_known:
+    Details|contains:
+    - vsjitdebugger.exe
+    - procexp
+    - \Microsoft Visual Studio\
+    - windbg.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- Process Explorer 로 작업 관리자 대체
+- 개발용 디버거 설정
+level: high
+license: SelS 자체 작성 규칙

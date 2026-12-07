@@ -1,0 +1,40 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한컴오피스 문서가 스크립트·DLL 실행 도구 실행
+id: 58b575d1-1f2a-54f4-bd10-bc7e79f33fcb
+status: experimental
+description: 한글·한셀·한쇼가 wscript·cscript·mshta·rundll32·regsvr32 를 실행했다. HWP 문서 안의 개체나
+  스크립트로 악성코드를 실행하는 국내 표적 공격 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1204.002
+- attack.t1218
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \Hwp.exe
+    - \HCell.exe
+    - \HShow.exe
+    - \HwpViewer.exe
+    - \Hword.exe
+  sel_child:
+    Image|endswith:
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \certutil.exe
+    - \bitsadmin.exe
+    - \curl.exe
+    - \msiexec.exe
+    - \schtasks.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

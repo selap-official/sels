@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 중요 데이터 폴더 파일을 shred 로 영구 삭제
+id: ba51f96a-349f-5380-9377-35655603f838
+status: experimental
+description: shred 로 DB·웹·홈·백업 폴더의 파일을 덮어써서 복구할 수 없게 지웠다. 데이터 파괴 또는 흔적 지우기다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1485
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /shred
+    CommandLine|contains:
+    - /var/lib/mysql
+    - /var/lib/postgresql
+    - /var/www
+    - /home/
+    - /backup
+    - /srv/
+    - /var/backups
+    - /root/
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

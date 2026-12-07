@@ -1,0 +1,428 @@
+# 메신저(카카오톡·텔레그램·라인·네이트온) 경유 악성 파일 실행과 원격제어 도구 무단 사용 규칙
+# 카카오톡 PC 기본 받은 파일 폴더: C:\Users\<사용자>\Documents\카카오톡 받은 파일\
+# 텔레그램 PC 기본 다운로드 폴더: C:\Users\<사용자>\Downloads\Telegram Desktop\
+area: network-korea
+x_shells: &shells ['\cmd.exe', '\powershell.exe', '\pwsh.exe']
+x_scripthosts: &scripthosts ['\wscript.exe', '\cscript.exe', '\mshta.exe']
+x_browsers: &browsers ['\chrome.exe', '\msedge.exe', '\firefox.exe', '\whale.exe', '\iexplore.exe', '\opera.exe', '\brave.exe']
+defaults:
+  logsource: {product: windows, category: process_creation}
+  tags: [sels.korea]
+rules:
+  # ---------------------------------------------------------------- 카카오톡
+  - key: kakaotalk-spawns-shell
+    title: 카카오톡이 명령 프롬프트·PowerShell 을 실행함
+    description: 카카오톡 PC 버전이 cmd·PowerShell 을 직접 띄웠다. 메신저로 받은 악성 바로가기·배치 파일을 연 정황이며, 카카오톡은 정상적으로 명령창을 실행하지 않는다.
+    level: high
+    tags: [attack.execution, attack.t1204.002, attack.t1059, attack.initial_access, attack.t1566.003]
+    falsepositives: [알려진 오탐 거의 없음]
+    detection:
+      sel_parent: {ParentImage|endswith: '\KakaoTalk.exe'}
+      sel_child: {Image|endswith: *shells}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Program Files (x86)\Kakao\KakaoTalk\KakaoTalk.exe', Image: 'C:\Windows\System32\cmd.exe', CommandLine: 'cmd /c "C:\Users\kim\Documents\카카오톡 받은 파일\급여명세서.bat"'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Program Files (x86)\Kakao\KakaoTalk\KakaoTalk.exe', Image: 'C:\Program Files (x86)\Kakao\KakaoTalk\KakaoUpdate.exe', CommandLine: '"C:\Program Files (x86)\Kakao\KakaoTalk\KakaoUpdate.exe" /check'}}
+
+  - key: kakaotalk-spawns-script-host
+    title: 카카오톡에서 받은 스크립트(VBS·JS·HTA)가 실행됨
+    description: 카카오톡이 Windows 스크립트 실행기(wscript·cscript·mshta)를 띄웠다. 지인·거래처를 사칭해 보낸 스크립트 파일을 열어 본 정황이다.
+    level: high
+    tags: [attack.execution, attack.t1204.002, attack.t1059.005, attack.initial_access, attack.t1566.003]
+    falsepositives: [알려진 오탐 거의 없음]
+    detection:
+      sel_parent: {ParentImage|endswith: '\KakaoTalk.exe'}
+      sel_child: {Image|endswith: *scripthosts}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Program Files (x86)\Kakao\KakaoTalk\KakaoTalk.exe', Image: 'C:\Windows\System32\wscript.exe', CommandLine: 'wscript.exe "C:\Users\kim\Documents\카카오톡 받은 파일\청첩장.vbs"'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Program Files (x86)\Kakao\KakaoTalk\KakaoTalk.exe', Image: 'C:\Program Files (x86)\HNC\Office 2022\HOffice120\Bin\Hwp.exe', CommandLine: '"C:\Program Files (x86)\HNC\Office 2022\HOffice120\Bin\Hwp.exe" "C:\Users\kim\Documents\카카오톡 받은 파일\회의록.hwp"'}}
+
+  - key: kakaotalk-folder-executable-run
+    title: 카카오톡 받은 파일 폴더의 실행 파일이 실행됨
+    description: PC 의 '카카오톡 받은 파일' 폴더에 저장된 exe·scr 등 실행 파일이 실행됐다. 메신저로 받은 프로그램은 악성코드일 가능성이 있어 확인이 필요하다.
+    level: medium
+    tags: [attack.execution, attack.t1204.002, attack.initial_access, attack.t1566.003]
+    falsepositives: [거래처가 보내 준 정상 설치 프로그램]
+    detection:
+      sel: {Image|contains: '\카카오톡 받은 파일\'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\explorer.exe', Image: 'C:\Users\kim\Documents\카카오톡 받은 파일\택배조회.exe', CommandLine: '"C:\Users\kim\Documents\카카오톡 받은 파일\택배조회.exe"'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\explorer.exe', Image: 'C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE', CommandLine: '"EXCEL.EXE" "C:\Users\kim\Documents\카카오톡 받은 파일\자료_10.xlsx"'}}
+
+  - key: kakaotalk-folder-script-opened
+    title: 카카오톡 받은 파일 폴더의 스크립트·HTA 파일이 실행됨
+    description: 스크립트 실행기가 '카카오톡 받은 파일' 폴더의 VBS·JS·HTA 파일을 실행했다. 문서로 위장한 스크립트를 보내 PC 를 감염시키는 수법이다.
+    level: high
+    tags: [attack.execution, attack.t1204.002, attack.t1059.005, attack.t1218.005]
+    falsepositives: [알려진 오탐 거의 없음]
+    detection:
+      sel_img: {Image|endswith: *scripthosts}
+      sel_cmd: {CommandLine|contains: '\카카오톡 받은 파일\'}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\explorer.exe', Image: 'C:\Windows\System32\mshta.exe', CommandLine: '"C:\Windows\System32\mshta.exe" "C:\Users\kim\Documents\카카오톡 받은 파일\설문조사.hta"'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\explorer.exe', Image: 'C:\Windows\System32\wscript.exe', CommandLine: 'wscript.exe "\\fs01\netlogon\logon.vbs"'}}
+
+  - key: kakaotalk-folder-chm-opened
+    title: 카카오톡으로 받은 도움말(CHM) 파일이 열림
+    description: hh.exe 가 '카카오톡 받은 파일' 폴더의 CHM 도움말 파일을 열었다. CHM 안에 스크립트를 숨겨 악성코드를 실행시키는 수법이 국내 표적 공격에서 자주 쓰인다.
+    level: high
+    tags: [attack.defense_evasion, attack.t1218.001, attack.execution, attack.t1204.002]
+    falsepositives: [거래처가 보낸 정상 제품 설명서 (CHM 은 요즘 드묾)]
+    detection:
+      sel_img:
+        - Image|endswith: '\hh.exe'
+        - OriginalFileName: HH.exe
+      sel_cmd: {CommandLine|contains: '\카카오톡 받은 파일\'}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\explorer.exe', Image: 'C:\Windows\hh.exe', CommandLine: '"C:\Windows\hh.exe" "C:\Users\kim\Documents\카카오톡 받은 파일\사용설명서.chm"'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\explorer.exe', Image: 'C:\Windows\hh.exe', CommandLine: '"C:\Windows\hh.exe" C:\Windows\Help\mui\0412\mmc.chm'}}
+
+  - key: kakaotalk-folder-lnk-saved
+    title: 카카오톡 받은 파일 폴더에 바로가기(LNK) 파일이 저장됨
+    description: PC 의 '카카오톡 받은 파일' 폴더에 .lnk 바로가기 파일이 생겼다. 문서 아이콘을 단 바로가기로 PowerShell 을 실행시키는 악성 LNK 가 메신저로 많이 유포된다.
+    level: medium
+    logsource: {product: windows, category: file_event}
+    tags: [attack.execution, attack.t1204.002, attack.initial_access, attack.t1566.003]
+    falsepositives: [알려진 오탐 거의 없음 (정상적으로 바로가기를 주고받는 일은 드묾)]
+    detection:
+      sel_path: {TargetFilename|contains: '\카카오톡 받은 파일\'}
+      sel_ext: {TargetFilename|endswith: '.lnk'}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files (x86)\Kakao\KakaoTalk\KakaoTalk.exe', TargetFilename: 'C:\Users\kim\Documents\카카오톡 받은 파일\견적서_최종.pdf.lnk'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files (x86)\Kakao\KakaoTalk\KakaoTalk.exe', TargetFilename: 'C:\Users\kim\Documents\카카오톡 받은 파일\견적서_최종.pdf'}}
+
+  - key: kakaotalk-folder-double-extension
+    title: 카카오톡으로 문서처럼 위장한 실행 파일(이중 확장자)을 받음
+    description: PC 의 '카카오톡 받은 파일' 폴더에 '사진.jpg.exe' 처럼 문서·사진 확장자 뒤에 실행 확장자가 붙은 파일이 저장됐다.
+    level: high
+    logsource: {product: windows, category: file_event}
+    tags: [attack.defense_evasion, attack.t1036.007, attack.initial_access, attack.t1566.003]
+    falsepositives: [알려진 오탐 없음]
+    detection:
+      sel_path: {TargetFilename|contains: '\카카오톡 받은 파일\'}
+      sel_ext:
+        TargetFilename|re: '(?i)\.(pdf|hwp|hwpx|docx?|xlsx?|pptx?|jpe?g|png|gif|zip|txt|mp4)\s*\.(exe|scr|com|pif|bat|cmd|vbs|js|jse|hta|lnk|cpl)$'
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files (x86)\Kakao\KakaoTalk\KakaoTalk.exe', TargetFilename: 'C:\Users\kim\Documents\카카오톡 받은 파일\돌잔치사진.jpg.scr'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files (x86)\Kakao\KakaoTalk\KakaoTalk.exe', TargetFilename: 'C:\Users\kim\Documents\카카오톡 받은 파일\사진_4675.jpg'}}
+
+  - key: kakaotalk-masquerade-path
+    title: 카카오톡으로 위장한 프로그램이 설치 폴더가 아닌 곳에서 실행됨
+    description: 이름이 KakaoTalk.exe 인 프로그램이 정상 설치 폴더(\Kakao\) 밖에서 실행됐다. 익숙한 이름으로 위장해 작업 관리자에서 눈에 띄지 않으려는 악성코드다.
+    level: high
+    tags: [attack.defense_evasion, attack.t1036.005]
+    falsepositives: [알려진 오탐 없음]
+    detection:
+      sel: {Image|endswith: ['\KakaoTalk.exe', '\KakaoUpdate.exe']}
+      filter_path: {Image|contains: '\Kakao\'}
+      condition: sel and not filter_path
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\System32\wscript.exe', Image: 'C:\Users\kim\AppData\Roaming\Microsoft\Windows\KakaoTalk.exe', CommandLine: 'KakaoTalk.exe'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\explorer.exe', Image: 'C:\Program Files (x86)\Kakao\KakaoTalk\KakaoTalk.exe', CommandLine: '"C:\Program Files (x86)\Kakao\KakaoTalk\KakaoTalk.exe"'}}
+
+  # ---------------------------------------------------------------- 텔레그램·라인·네이트온
+  - key: telegram-download-folder-exec
+    title: 텔레그램으로 받은 실행 파일·스크립트가 실행됨
+    description: 텔레그램 PC 다운로드 폴더(Downloads\Telegram Desktop)의 실행 파일이나 스크립트가 실행됐다. 텔레그램은 악성코드·해킹 도구 유포 경로로 자주 쓰인다.
+    level: medium
+    tags: [attack.execution, attack.t1204.002, attack.initial_access, attack.t1566.003]
+    falsepositives: [텔레그램으로 받은 정상 프로그램]
+    detection:
+      sel_img: {Image|contains: '\Downloads\Telegram Desktop\'}
+      sel_cmd:
+        Image|endswith: ['\wscript.exe', '\cscript.exe', '\mshta.exe', '\hh.exe', '\cmd.exe', '\powershell.exe']
+        CommandLine|contains: '\Downloads\Telegram Desktop\'
+      condition: 1 of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\explorer.exe', Image: 'C:\Users\kim\Downloads\Telegram Desktop\crack_setup.exe', CommandLine: '"C:\Users\kim\Downloads\Telegram Desktop\crack_setup.exe"'}}
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\explorer.exe', Image: 'C:\Windows\System32\wscript.exe', CommandLine: 'wscript "C:\Users\kim\Downloads\Telegram Desktop\invoice.js"'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\explorer.exe', Image: 'C:\Users\kim\AppData\Roaming\Telegram Desktop\Telegram.exe', CommandLine: '"C:\Users\kim\AppData\Roaming\Telegram Desktop\Telegram.exe" -autostart'}}
+
+  - key: messenger-spawns-shell-or-script
+    title: 텔레그램·라인·네이트온 메신저가 명령창·스크립트를 실행함
+    description: 메신저 프로그램이 cmd·PowerShell·스크립트 실행기를 직접 띄웠다. 대화방으로 받은 악성 파일을 메신저에서 바로 연 정황이다.
+    level: high
+    tags: [attack.execution, attack.t1204.002, attack.t1059, attack.initial_access, attack.t1566.003]
+    falsepositives: [알려진 오탐 거의 없음]
+    detection:
+      sel_parent: {ParentImage|endswith: ['\Telegram.exe', '\LINE.exe', '\NateOn.exe']}
+      sel_child:
+        Image|endswith: ['\cmd.exe', '\powershell.exe', '\pwsh.exe', '\wscript.exe', '\cscript.exe', '\mshta.exe', '\hh.exe', '\rundll32.exe', '\regsvr32.exe']
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Users\kim\AppData\Roaming\Telegram Desktop\Telegram.exe', Image: 'C:\Windows\System32\cmd.exe', CommandLine: 'cmd /c "C:\Users\kim\Downloads\Telegram Desktop\run.bat"'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Users\kim\AppData\Roaming\Telegram Desktop\Telegram.exe', Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe', CommandLine: 'chrome.exe https://www.example.com/'}}
+
+  # ---------------------------------------------------------------- 원격제어 도구
+  - key: anydesk-silent-install
+    title: AnyDesk 원격제어 프로그램이 조용히(사용자 모르게) 설치됨
+    description: AnyDesk 가 --install 과 --silent 옵션으로 설치됐다. 공격자나 원격지원 사기범이 PC 에 상시 접속 통로를 몰래 만드는 수법이다.
+    level: medium
+    tags: [attack.command_and_control, attack.t1219, attack.persistence, attack.t1543.003]
+    falsepositives: [IT 담당자가 원격지원용으로 일괄 설치하는 경우]
+    detection:
+      sel_img:
+        - Image|endswith: '\AnyDesk.exe'
+        - OriginalFileName: AnyDesk.exe
+        - Description: AnyDesk
+      sel_cmd: {CommandLine|contains|all: ['--install', '--silent']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\System32\cmd.exe', Image: 'C:\Users\Public\AnyDesk.exe', CommandLine: 'AnyDesk.exe --install "C:\Program Files (x86)\AnyDesk" --start-with-win --silent'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\explorer.exe', Image: 'C:\Users\kim\Downloads\AnyDesk.exe', CommandLine: '"C:\Users\kim\Downloads\AnyDesk.exe"'}}
+
+  - key: anydesk-set-password-cli
+    title: 명령줄로 AnyDesk 무인 접속 비밀번호가 설정됨
+    description: AnyDesk 에 --set-password 로 무인 접속 비밀번호를 넣었다. 화면 앞에 사람이 없어도 언제든 원격 접속할 수 있게 만드는 것으로, 침해 사고에서 자주 확인되는 동작이다.
+    level: high
+    tags: [attack.command_and_control, attack.t1219, attack.persistence]
+    falsepositives: [IT 담당자의 원격지원 일괄 설정 스크립트]
+    detection:
+      sel_img:
+        - Image|endswith: '\AnyDesk.exe'
+        - OriginalFileName: AnyDesk.exe
+        - CommandLine|contains: 'AnyDesk'
+      sel_cmd: {CommandLine|contains: '--set-password'}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\System32\cmd.exe', Image: 'C:\Windows\System32\cmd.exe', CommandLine: 'cmd /c echo P@ssw0rd123 | "C:\Program Files (x86)\AnyDesk\AnyDesk.exe" --set-password'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\explorer.exe', Image: 'C:\Program Files (x86)\AnyDesk\AnyDesk.exe', CommandLine: '"C:\Program Files (x86)\AnyDesk\AnyDesk.exe" --control'}}
+
+  - key: anydesk-run-from-temp-public
+    title: AnyDesk 가 임시·공용 폴더에서 실행됨
+    description: AnyDesk 실행 파일이 Temp·Public·ProgramData 같은 폴더에서 실행됐다. 공격자가 몰래 떨어뜨린 원격제어 도구일 가능성이 있다.
+    level: medium
+    tags: [attack.command_and_control, attack.t1219]
+    falsepositives: [원격지원 업체가 안내한 임시 실행]
+    detection:
+      sel_img:
+        - Image|endswith: '\AnyDesk.exe'
+        - OriginalFileName: AnyDesk.exe
+      sel_path:
+        Image|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', '\ProgramData\', '\PerfLogs\']
+      filter_install:
+        Image|contains: '\ProgramData\AnyDesk\'
+      condition: all of sel_* and not filter_install
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', Image: 'C:\Windows\Temp\AnyDesk.exe', CommandLine: 'C:\Windows\Temp\AnyDesk.exe --get-id'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\System32\services.exe', Image: 'C:\Program Files (x86)\AnyDesk\AnyDesk.exe', CommandLine: '"C:\Program Files (x86)\AnyDesk\AnyDesk.exe" --service'}}
+
+  - key: anydesk-config-modified-by-other
+    title: AnyDesk 설정 파일이 다른 프로그램에 의해 수정됨
+    description: AnyDesk 의 system.conf·service.conf 를 AnyDesk 가 아닌 프로그램이 썼다. 무인 접속 비밀번호나 접속 허용 목록을 몰래 심어 두는 수법이다.
+    level: high
+    logsource: {product: windows, category: file_event}
+    tags: [attack.command_and_control, attack.t1219, attack.persistence]
+    falsepositives: [IT 담당자의 설정 배포 스크립트]
+    detection:
+      sel:
+        TargetFilename|endswith: ['\AnyDesk\system.conf', '\AnyDesk\service.conf']
+      filter_self:
+        Image|endswith: '\AnyDesk.exe'
+      condition: sel and not filter_self
+    tests:
+      match:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', TargetFilename: 'C:\ProgramData\AnyDesk\service.conf'}}
+      nomatch:
+        - win: {EventID: 11, Channel: sysmon, Data: {Image: 'C:\Program Files (x86)\AnyDesk\AnyDesk.exe', TargetFilename: 'C:\ProgramData\AnyDesk\service.conf'}}
+
+  - key: teamviewer-silent-install
+    title: TeamViewer 원격제어 프로그램이 조용히 설치됨
+    description: TeamViewer 설치 파일이 /S(무음) 옵션이나 msiexec /qn 으로 설치됐다. 사용자 모르게 상시 원격 접속 통로가 생길 수 있다.
+    level: medium
+    tags: [attack.command_and_control, attack.t1219, attack.persistence]
+    falsepositives: [IT 담당자의 일괄 배포]
+    detection:
+      sel_setup:
+        Image|contains: 'TeamViewer'
+        CommandLine|contains|cased: ' /S'
+      sel_msi:
+        Image|endswith: '\msiexec.exe'
+        CommandLine|contains: 'TeamViewer'
+        CommandLine|contains|cased: ['/qn', '/quiet', '/QN', '/q ']
+      condition: 1 of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\System32\cmd.exe', Image: 'C:\Users\Public\TeamViewer_Setup_x64.exe', CommandLine: 'TeamViewer_Setup_x64.exe /S /norestart'}}
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\System32\cmd.exe', Image: 'C:\Windows\System32\msiexec.exe', CommandLine: 'msiexec /i C:\Windows\Temp\TeamViewer_Host.msi /qn'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\explorer.exe', Image: 'C:\Program Files\TeamViewer\TeamViewer.exe', CommandLine: '"C:\Program Files\TeamViewer\TeamViewer.exe"'}}
+
+  - key: rustdesk-password-or-server-config
+    title: 명령줄로 RustDesk 접속 비밀번호·중계 서버가 설정됨
+    description: RustDesk 에 --password·--config·--option 으로 고정 비밀번호나 자체 중계 서버를 설정했다. 공격자가 자기 서버를 거쳐 몰래 원격 접속하려는 정황이다.
+    level: high
+    tags: [attack.command_and_control, attack.t1219, attack.persistence]
+    falsepositives: [자체 RustDesk 서버를 운영하는 IT 담당자]
+    detection:
+      sel_img:
+        - Image|endswith: '\rustdesk.exe'
+        - OriginalFileName: rustdesk.exe
+      sel_cmd: {CommandLine|contains: ['--password', '--config', '--option']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\System32\cmd.exe', Image: 'C:\Program Files\RustDesk\rustdesk.exe', CommandLine: 'rustdesk.exe --password Qwer1234!'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\explorer.exe', Image: 'C:\Program Files\RustDesk\rustdesk.exe', CommandLine: '"C:\Program Files\RustDesk\rustdesk.exe"'}}
+
+  - key: rustdesk-service-install
+    title: RustDesk 원격제어 프로그램이 서비스로 조용히 설치됨
+    description: RustDesk 가 --silent-install 이나 --install-service 로 설치됐다. 재부팅 후에도 원격 접속이 유지되도록 하는 동작이다.
+    level: medium
+    tags: [attack.command_and_control, attack.t1219, attack.persistence, attack.t1543.003]
+    falsepositives: [IT 담당자의 원격지원 도구 배포]
+    detection:
+      sel_img:
+        - Image|contains: 'rustdesk'
+        - OriginalFileName: rustdesk.exe
+      sel_cmd: {CommandLine|contains: ['--silent-install', '--install-service']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', Image: 'C:\Windows\Temp\rustdesk-1.3.2-x86_64.exe', CommandLine: 'rustdesk-1.3.2-x86_64.exe --silent-install'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\explorer.exe', Image: 'C:\Users\kim\Downloads\rustdesk-1.3.2-x86_64.exe', CommandLine: '"C:\Users\kim\Downloads\rustdesk-1.3.2-x86_64.exe"'}}
+
+  - key: chrome-remote-desktop-host-silent-install
+    title: 크롬 원격 데스크톱 호스트가 조용히 설치·등록됨
+    description: msiexec 무음 설치로 크롬 원격 데스크톱 호스트를 깔거나 명령줄로 호스트를 등록했다. 구글 계정만 있으면 어디서든 PC 를 원격 조종할 수 있게 된다.
+    level: medium
+    tags: [attack.command_and_control, attack.t1219]
+    falsepositives: [재택근무용으로 IT 담당자가 설치하는 경우]
+    detection:
+      sel_msi:
+        Image|endswith: '\msiexec.exe'
+        CommandLine|contains: 'chromeremotedesktophost'
+        CommandLine|contains|cased: ['/qn', '/quiet', '/QN', '/q ']
+      sel_start:
+        Image|endswith: '\remoting_start_host.exe'
+        CommandLine|contains: '--code='
+      condition: 1 of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\System32\cmd.exe', Image: 'C:\Windows\System32\msiexec.exe', CommandLine: 'msiexec /i C:\Windows\Temp\chromeremotedesktophost.msi /qn'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\explorer.exe', Image: 'C:\Windows\System32\msiexec.exe', CommandLine: 'msiexec /i C:\Users\kim\Downloads\chromeremotedesktophost.msi'}}
+
+  - key: kr-remote-support-agent-script-install
+    title: 국산 원격지원 프로그램(RemoteView·RemoteCall·이지헬프)이 스크립트로 실행됨
+    description: 알서포트(RSUPPORT) RemoteView·RemoteCall 이나 이지헬프(ezHelp) 같은 국산 원격지원 프로그램이 cmd·PowerShell·스크립트에서 실행됐다. 사용자가 직접 여는 정상 원격지원과 달리, 몰래 원격 접속 통로를 만드는 정황일 수 있다.
+    level: medium
+    tags: [attack.command_and_control, attack.t1219]
+    falsepositives: [IT 담당자의 원격지원 에이전트 배포 스크립트]
+    detection:
+      sel_parent:
+        ParentImage|endswith: ['\cmd.exe', '\powershell.exe', '\pwsh.exe', '\wscript.exe', '\cscript.exe', '\mshta.exe']
+      sel_img:
+        Image|contains: ['\RSUPPORT\', 'RemoteView', 'RemoteCall', 'ezHelp', 'EzHelp']
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', Image: 'C:\Windows\Temp\RemoteViewAgentSetup.exe', CommandLine: 'RemoteViewAgentSetup.exe /silent'}}
+      nomatch:
+        - win: {EventID: 1, Channel: sysmon, Data: {ParentImage: 'C:\Program Files\Google\Chrome\Application\chrome.exe', Image: 'C:\Users\kim\Downloads\rcclient.exe', CommandLine: '"C:\Users\kim\Downloads\rcclient.exe"'}}
+
+  - key: remote-tool-dns-anydesk
+    title: 브라우저가 아닌 프로그램이 AnyDesk 중계 서버 주소를 조회함
+    description: AnyDesk 접속 중계 서버(anydesk.com) 주소를 브라우저가 아닌 프로그램이 조회했다. PC 에서 AnyDesk 원격제어가 실제로 동작 중이라는 뜻이니, 승인된 사용인지 확인하자.
+    level: low
+    logsource: {product: windows, category: dns_query}
+    tags: [attack.command_and_control, attack.t1219]
+    falsepositives: [회사가 승인한 AnyDesk 원격지원]
+    detection:
+      sel: {QueryName|endswith: 'anydesk.com'}
+      filter_browser: {Image|endswith: *browsers}
+      condition: sel and not filter_browser
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Windows\Temp\AnyDesk.exe', QueryName: 'relay-8b5c1a2f.net.anydesk.com'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe', QueryName: 'anydesk.com'}}
+
+  - key: remote-tool-dns-teamviewer
+    title: 브라우저가 아닌 프로그램이 TeamViewer 서버 주소를 조회함
+    description: TeamViewer 서버(teamviewer.com) 주소를 브라우저가 아닌 프로그램이 조회했다. TeamViewer 원격제어가 동작 중이므로 승인된 사용인지 확인하자.
+    level: low
+    logsource: {product: windows, category: dns_query}
+    tags: [attack.command_and_control, attack.t1219]
+    falsepositives: [회사가 승인한 TeamViewer 원격지원]
+    detection:
+      sel: {QueryName|endswith: 'teamviewer.com'}
+      filter_browser: {Image|endswith: *browsers}
+      condition: sel and not filter_browser
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Program Files\TeamViewer\TeamViewer_Service.exe', QueryName: 'router15.teamviewer.com'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe', QueryName: 'www.teamviewer.com'}}
+
+  - key: remote-tool-dns-rustdesk
+    title: 브라우저가 아닌 프로그램이 RustDesk 공개 서버 주소를 조회함
+    description: RustDesk 공개 중계 서버(rustdesk.com) 주소를 브라우저가 아닌 프로그램이 조회했다. 회사에서 쓰지 않는 원격제어 도구라면 무단 설치를 의심해야 한다.
+    level: low
+    logsource: {product: windows, category: dns_query}
+    tags: [attack.command_and_control, attack.t1219]
+    falsepositives: [개인적으로 RustDesk 를 쓰는 직원]
+    detection:
+      sel: {QueryName|endswith: 'rustdesk.com'}
+      filter_browser: {Image|endswith: *browsers}
+      condition: sel and not filter_browser
+    tests:
+      match:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Program Files\RustDesk\rustdesk.exe', QueryName: 'rs-ny.rustdesk.com'}}
+      nomatch:
+        - win: {EventID: 22, Channel: sysmon, Data: {Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe', QueryName: 'rustdesk.com'}}
+
+  - key: remote-tool-service-unusual-path
+    title: 원격제어 프로그램이 정상 설치 폴더가 아닌 곳에서 서비스로 등록됨
+    description: AnyDesk·TeamViewer·RustDesk 등 원격제어 도구가 Program Files 가 아닌 경로(Temp·Public·AppData 등)의 실행 파일로 서비스 등록됐다. 공격자가 원격 접속을 유지하려고 몰래 설치한 경우가 많다.
+    level: high
+    logsource: {product: windows, service: system}
+    tags: [attack.persistence, attack.t1543.003, attack.command_and_control, attack.t1219]
+    falsepositives: [알려진 오탐 거의 없음]
+    detection:
+      sel_eid: {EventID: 7045}
+      sel_tool:
+        - ServiceName|contains: ['AnyDesk', 'TeamViewer', 'RustDesk', 'ScreenConnect', 'Splashtop', 'RemoteView', 'ezHelp']
+        - ImagePath|contains: ['AnyDesk', 'TeamViewer', 'rustdesk', 'ScreenConnect', 'Splashtop', 'RemoteView', 'ezHelp']
+      filter_pf:
+        ImagePath|contains: ['\Program Files\', '\Program Files (x86)\']
+      condition: sel_eid and sel_tool and not filter_pf
+    tests:
+      match:
+        - win: {EventID: 7045, Channel: system, Provider: Service Control Manager, Data: {ServiceName: AnyDesk, ImagePath: '"C:\Users\Public\AnyDesk.exe" --service', ServiceType: user mode service, StartType: auto start, AccountName: LocalSystem}}
+      nomatch:
+        - win: {EventID: 7045, Channel: system, Provider: Service Control Manager, Data: {ServiceName: AnyDesk, ImagePath: '"C:\Program Files (x86)\AnyDesk\AnyDesk.exe" --service', ServiceType: user mode service, StartType: auto start, AccountName: LocalSystem}}

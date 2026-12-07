@@ -1,0 +1,40 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Invoke-WebRequest 로 실행 파일을 받아 곧바로 실행
+id: 757443d1-16ca-5c3b-a0a6-ed2bf5e8009d
+status: experimental
+description: Invoke-WebRequest -OutFile 로 실행 파일을 사용자 폴더에 저장한 뒤 바로 실행하는 행위. 악성 파일 설치
+  단계에서 흔히 보인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_dl:
+    ScriptBlockText|re: (?i)(invoke-webrequest|\biwr\b|\bcurl\b|\bwget\b)[^\r\n]*-outfile\s+[^\r\n]*\.(exe|dll|scr|com|hta|msi)\b
+  sel_dir:
+    ScriptBlockText|contains:
+    - $env:TEMP
+    - $env:APPDATA
+    - $env:PUBLIC
+    - \AppData\
+    - \Users\Public\
+    - $env:LOCALAPPDATA
+  sel_run:
+    ScriptBlockText|contains:
+    - Start-Process
+    - Invoke-Item
+    - rundll32
+    - regsvr32
+    - msiexec
+    - 'saps '
+  condition: all of sel_*
+falsepositives:
+- 사용자 폴더에 설치하는 일부 업데이트 스크립트
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: AppArmor 보호 프로필 해제
+id: a57a92f2-bacf-5c8d-ba8d-b5f2f49dfb27
+status: experimental
+description: AppArmor 보호 프로필이 커널에서 제거됐다. 공격자가 웹·DB 서버의 보호 장치를 풀어 자유롭게 움직이려는 것일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: kernel
+    message|contains|all:
+    - apparmor="STATUS"
+    - operation="profile_remove"
+  condition: sel
+falsepositives:
+- 패키지 제거·관리자의 프로필 정리
+level: medium
+license: SelS 자체 작성 규칙

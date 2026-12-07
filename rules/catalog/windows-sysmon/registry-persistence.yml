@@ -1,0 +1,949 @@
+# Sysmon 레지스트리 이벤트(12/13/14) - 지속성(재부팅 후에도 악성 프로그램이 다시 실행되게 하는 설정)
+area: windows-sysmon
+anchors:
+  f_pf: &f_pf {Image|startswith: ['C:\Program Files\', 'C:\Program Files (x86)\']}
+  f_setup: &f_setup {Image|endswith: ['\msiexec.exe', '\TrustedInstaller.exe', '\TiWorker.exe', '\DismHost.exe', '\poqexec.exe']}
+  userpaths: &userpaths ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', 'C:\PerfLogs\', '\AppData\Roaming\', '\Downloads\', '\$Recycle.Bin\']
+  scripthosts: &scripthosts ['powershell', 'pwsh', 'wscript', 'cscript', 'mshta', 'cmd.exe /c', 'cmd /c']
+defaults:
+  logsource: {product: windows, category: registry_set}
+  tags: [attack.persistence]
+rules:
+  # ---------------------------------------------------------------- Run / RunOnce
+  - key: sysmon-reg-run-key-temp-target
+    title: 시작 프로그램(Run) 등록 값이 임시 폴더의 파일을 가리킴
+    description: 로그인할 때마다 자동 실행되는 Run 키에 임시(Temp) 폴더 안의 프로그램이 등록됐다. 정상 프로그램은 거의 임시 폴더에서 자동 실행되지 않으므로 악성코드 지속성 설정일 가능성이 높다.
+    level: high
+    tags: [attack.t1547.001]
+    detection:
+      sel_key: {TargetObject|contains: '\Microsoft\Windows\CurrentVersion\Run\'}
+      sel_val: {Details|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '%TEMP%', '%TMP%']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Users\kim\AppData\Local\Temp\upd.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Run\Updater', Details: 'C:\Users\kim\AppData\Local\Temp\upd.exe /silent'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\Vendor\agent.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\VendorAgent', Details: '"C:\Program Files\Vendor\agent.exe" /tray'}}
+
+  - key: sysmon-reg-run-key-public-folder-target
+    title: 시작 프로그램(Run) 등록 값이 공용·PerfLogs·휴지통 폴더를 가리킴
+    description: Run 키에 C:\Users\Public, C:\PerfLogs, 휴지통 같은 누구나 쓸 수 있는 폴더의 프로그램이 등록됐다. 공격자가 악성 파일을 숨겨 두고 자동 실행시키는 전형적인 방식이다.
+    level: high
+    tags: [attack.t1547.001]
+    detection:
+      sel_key: {TargetObject|contains: ['\Microsoft\Windows\CurrentVersion\Run\', '\Microsoft\Windows\CurrentVersion\RunOnce\']}
+      sel_val: {Details|contains: ['\Users\Public\', 'C:\PerfLogs\', '\$Recycle.Bin\', 'C:\Windows\Tasks\', '\Windows\debug\']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\svc', Details: 'C:\Users\Public\svc.exe'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\Vendor\agent.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\svc', Details: 'C:\Program Files\Vendor\svc.exe'}}
+
+  - key: sysmon-reg-run-key-script-interpreter
+    title: 시작 프로그램(Run) 등록 값에 PowerShell·스크립트 실행기 명령이 들어감
+    description: Run/RunOnce 키에 PowerShell, wscript, mshta 등 스크립트 실행 명령이 등록됐다. 파일 없이 명령만으로 매 로그인 시 악성 스크립트를 실행하는 지속성 기법이다.
+    level: high
+    tags: [attack.t1547.001, attack.t1059]
+    detection:
+      sel_key: {TargetObject|contains: ['\Microsoft\Windows\CurrentVersion\Run\', '\Microsoft\Windows\CurrentVersion\RunOnce\']}
+      sel_val: {Details|contains: ['powershell', 'pwsh.exe', 'wscript', 'cscript', 'mshta', 'javascript:', 'vbscript:']}
+      filter_pf: *f_pf
+      filter_setup: *f_setup
+      condition: all of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Run\Sync', Details: 'powershell.exe -w hidden -nop -c "iex(gc $env:APPDATA\s.txt)"'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\Vendor\setup.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\VendorTray', Details: '"C:\Program Files\Vendor\tray.exe"'}}
+
+  - key: sysmon-reg-run-key-regsvr32-rundll32
+    title: 시작 프로그램(Run) 등록 값이 rundll32·regsvr32 로 DLL 을 실행함
+    description: Run 키에 rundll32 나 regsvr32 로 DLL 을 불러오는 명령이 등록됐다. 악성 DLL 을 정상 Windows 도구로 위장해 자동 실행하는 방식이다.
+    level: medium
+    tags: [attack.t1547.001, attack.t1218.011]
+    falsepositives: [오래된 일부 드라이버 유틸리티]
+    detection:
+      sel_key: {TargetObject|contains: ['\Microsoft\Windows\CurrentVersion\Run\', '\Microsoft\Windows\CurrentVersion\RunOnce\']}
+      sel_val: {Details|contains: ['rundll32', 'regsvr32']}
+      filter_pf: *f_pf
+      filter_setup: *f_setup
+      filter_sys: {Details|contains: ['C:\Windows\System32\', 'C:\Windows\SysWOW64\', 'C:\Program Files']}
+      condition: all of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Run\Helper', Details: 'rundll32.exe C:\Users\kim\AppData\Roaming\h.dll,Start'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\Audio', Details: 'rundll32.exe C:\Windows\System32\vendoraudio.dll,Tray'}}
+
+  - key: sysmon-reg-run-key-set-by-script-engine
+    title: wscript·cscript·mshta 가 시작 프로그램(Run) 키를 직접 등록함
+    description: Windows 스크립트 실행기(wscript/cscript/mshta)가 Run 키를 썼다. 메일 첨부 스크립트 같은 악성 스크립트가 자신을 자동 실행되게 등록할 때 나타난다.
+    level: high
+    tags: [attack.t1547.001, attack.t1059.005]
+    detection:
+      sel_key: {TargetObject|contains: ['\Microsoft\Windows\CurrentVersion\Run\', '\Microsoft\Windows\CurrentVersion\RunOnce\']}
+      sel_img: {Image|endswith: ['\wscript.exe', '\cscript.exe', '\mshta.exe']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\wscript.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Run\doc', Details: 'wscript.exe C:\Users\kim\AppData\Roaming\doc.vbs'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\explorer.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Run\doc', Details: 'C:\Program Files\Doc\doc.exe'}}
+
+  - key: sysmon-reg-run-key-set-by-powershell
+    title: PowerShell 이 시작 프로그램(Run) 키를 등록함
+    description: PowerShell 프로세스가 Run/RunOnce 키에 값을 썼다. 관리 스크립트일 수도 있지만 악성 스크립트가 지속성을 만드는 흔한 방법이라 확인이 필요하다.
+    level: medium
+    tags: [attack.t1547.001, attack.t1059.001]
+    falsepositives: [관리자 배포 스크립트]
+    detection:
+      sel_key: {TargetObject|contains: ['\Microsoft\Windows\CurrentVersion\Run\', '\Microsoft\Windows\CurrentVersion\RunOnce\']}
+      sel_img: {Image|endswith: ['\powershell.exe', '\pwsh.exe', '\powershell_ise.exe']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\x', Details: 'C:\ProgramData\x.exe'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\Vendor\setup.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\x', Details: 'C:\Program Files\Vendor\x.exe'}}
+
+  - key: sysmon-reg-run-key-set-from-temp-image
+    title: 임시 폴더에서 실행된 프로그램이 시작 프로그램(Run) 키를 등록함
+    description: Temp·다운로드·공용 폴더에서 실행 중인 프로그램이 Run 키를 썼다. 방금 내려받거나 풀린 악성 파일이 스스로 자동 실행을 등록하는 모습이다.
+    level: medium
+    tags: [attack.t1547.001]
+    falsepositives: [임시 폴더에서 실행되는 일부 설치 프로그램]
+    detection:
+      sel_key: {TargetObject|contains: '\Microsoft\Windows\CurrentVersion\Run\'}
+      sel_img: {Image|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', '\Downloads\', 'C:\PerfLogs\']}
+      filter_setup: {Image|endswith: ['\setup.exe', '\install.exe', '\installer.exe']}
+      condition: all of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Users\kim\Downloads\invoice.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Run\inv', Details: 'C:\Users\kim\AppData\Roaming\inv\inv.exe'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\Vendor\agent.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Run\inv', Details: 'C:\Program Files\Vendor\agent.exe'}}
+
+  - key: sysmon-reg-runonceex-dependency-dll
+    title: RunOnceEx 키에 DLL 자동 로드 항목(Depend) 등록
+    description: RunOnceEx 의 Depend 값은 다음 로그인 때 지정한 DLL 을 불러온다. 일반 소프트웨어는 거의 쓰지 않아 악성 DLL 지속성 설정으로 의심된다.
+    level: high
+    tags: [attack.t1547.001]
+    detection:
+      sel_key: {TargetObject|contains: '\Microsoft\Windows\CurrentVersion\RunOnceEx\'}
+      sel_val: {TargetObject|contains: '\Depend'}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnceEx\0001\Depend\1', Details: 'C:\ProgramData\a.dll'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\msiexec.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnceEx\Title', Details: 'Setup'}}
+
+  - key: sysmon-reg-policies-explorer-run
+    title: 정책 경로의 시작 프로그램(Policies\Explorer\Run) 등록
+    description: 그룹 정책 전용 위치인 Policies\Explorer\Run 에 자동 실행 항목이 생겼다. 일반 Run 키보다 눈에 덜 띄어 악성코드가 숨어드는 곳이다.
+    level: high
+    tags: [attack.t1547.001]
+    detection:
+      sel: {TargetObject|contains: '\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run\'}
+      filter_gp: {Image|endswith: ['\svchost.exe', '\gpupdate.exe']}
+      filter_setup: *f_setup
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run\1', Details: 'C:\Users\kim\AppData\Roaming\m.exe'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run\1', Details: 'C:\Program Files\Corp\logon.exe'}}
+
+  - key: sysmon-reg-windows-load-run-value
+    title: 오래된 자동 실행 위치(Windows\Load·Run 값) 사용
+    description: Windows NT\CurrentVersion\Windows 의 Load 또는 Run 값은 예전 방식의 자동 실행 위치로, 요즘 정상 프로그램은 쓰지 않는다. 값이 설정되면 숨은 악성 자동 실행으로 본다.
+    level: high
+    tags: [attack.t1547.001]
+    detection:
+      sel: {TargetObject|endswith: ['\Microsoft\Windows NT\CurrentVersion\Windows\Load', '\Microsoft\Windows NT\CurrentVersion\Windows\Run']}
+      filter_empty: {Details: ['(Empty)', '']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\regedit.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows NT\CurrentVersion\Windows\Load', Details: 'C:\Users\kim\AppData\Roaming\l.exe'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\regedit.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows NT\CurrentVersion\Windows\Load', Details: '(Empty)'}}
+
+  # ---------------------------------------------------------------- Winlogon
+  - key: sysmon-reg-winlogon-shell-changed
+    title: 로그인 셸(Winlogon Shell)이 explorer.exe 가 아닌 값으로 바뀜
+    description: 로그인 후 실행되는 셸 프로그램 설정이 바뀌었다. 탐색기 대신(또는 함께) 악성 프로그램이 매 로그인마다 실행되게 만드는 지속성 기법이다.
+    level: high
+    tags: [attack.t1547.004]
+    detection:
+      sel: {TargetObject|endswith: '\Microsoft\Windows NT\CurrentVersion\Winlogon\Shell'}
+      filter_default: {Details: ['explorer.exe', 'C:\Windows\explorer.exe', '(Empty)']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\Shell', Details: 'explorer.exe, C:\ProgramData\svc.exe'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\Shell', Details: 'explorer.exe'}}
+
+  - key: sysmon-reg-winlogon-userinit-changed
+    title: 로그인 초기화 프로그램(Winlogon Userinit) 값 변경
+    description: 로그인 직후 실행되는 Userinit 값에 다른 프로그램이 추가됐다. 기본값(userinit.exe) 뒤에 악성 파일을 덧붙여 매 로그인마다 실행시키는 수법이다.
+    level: high
+    tags: [attack.t1547.004]
+    detection:
+      sel: {TargetObject|endswith: '\Microsoft\Windows NT\CurrentVersion\Winlogon\Userinit'}
+      filter_default: {Details: ['C:\Windows\system32\userinit.exe,', 'C:\Windows\system32\userinit.exe', 'userinit.exe,', 'userinit.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\Userinit', Details: 'C:\Windows\system32\userinit.exe,C:\Users\Public\u.exe,'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\Userinit', Details: 'C:\Windows\system32\userinit.exe,'}}
+
+  - key: sysmon-reg-winlogon-notify-package
+    title: Winlogon 알림 패키지(Notify) DLL 등록
+    description: Winlogon\Notify 아래에 DLL 이 등록되면 로그인·로그오프 때 Winlogon 프로세스 안에서 실행된다. 오래된 기법이지만 높은 권한으로 실행되므로 위험하다.
+    level: high
+    tags: [attack.t1547.004]
+    detection:
+      sel: {TargetObject|contains: '\Microsoft\Windows NT\CurrentVersion\Winlogon\Notify\'}
+      filter_setup: *f_setup
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\Notify\evil\DllName', Details: 'C:\Windows\Temp\n.dll'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\msiexec.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\Notify\vendor\DllName', Details: 'vendor.dll'}}
+
+  - key: sysmon-reg-winlogon-taskman-or-altshell
+    title: 작업 관리자 대체(Taskman)·안전 모드 셸(AlternateShell) 값 변경
+    description: Winlogon 의 Taskman 값이나 SafeBoot 의 AlternateShell 값이 바뀌면 작업 관리자나 안전 모드 명령 셸 대신 다른 프로그램이 실행된다. 숨은 지속성 기법이다.
+    level: high
+    tags: [attack.t1547.004]
+    detection:
+      sel: {TargetObject|endswith: ['\Winlogon\Taskman', '\Control\SafeBoot\AlternateShell']}
+      filter_default: {Details: ['cmd.exe', '(Empty)']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\SafeBoot\AlternateShell', Details: 'C:\ProgramData\sh.exe'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\SafeBoot\AlternateShell', Details: 'cmd.exe'}}
+
+  # ---------------------------------------------------------------- AppInit / AppCert / IFEO
+  - key: sysmon-reg-appinit-dlls-set
+    title: 모든 프로그램에 DLL 을 끼워 넣는 AppInit_DLLs 설정
+    description: AppInit_DLLs 에 DLL 이 등록되면 화면을 쓰는 거의 모든 프로그램이 그 DLL 을 함께 불러온다. 악성 DLL 을 광범위하게 실행시키는 지속성 기법이다.
+    level: high
+    tags: [attack.t1546.010]
+    detection:
+      sel: {TargetObject|endswith: '\Microsoft\Windows NT\CurrentVersion\Windows\AppInit_DLLs'}
+      filter_empty: {Details: ['(Empty)', '']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Wow6432Node\Microsoft\Windows NT\CurrentVersion\Windows\AppInit_DLLs', Details: 'C:\ProgramData\hook.dll'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows\AppInit_DLLs', Details: '(Empty)'}}
+
+  - key: sysmon-reg-loadappinit-enabled
+    title: AppInit_DLLs 기능 켜기(LoadAppInit_DLLs=1)
+    description: 기본으로 꺼져 있는 AppInit_DLLs 로딩 기능을 켰다. AppInit_DLLs 에 등록한 악성 DLL 이 실제로 실행되도록 하는 준비 단계이다.
+    level: high
+    tags: [attack.t1546.010]
+    detection:
+      sel: {TargetObject|endswith: '\Windows NT\CurrentVersion\Windows\LoadAppInit_DLLs', Details: 'DWORD (0x00000001)'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows\LoadAppInit_DLLs', Details: 'DWORD (0x00000001)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows\LoadAppInit_DLLs', Details: 'DWORD (0x00000000)'}}
+
+  - key: sysmon-reg-appcertdlls-set
+    title: 프로세스 생성 시 DLL 을 끼워 넣는 AppCertDlls 등록
+    description: Session Manager\AppCertDlls 에 등록된 DLL 은 프로세스를 만드는 프로그램마다 불려 들어간다. 정상 환경에서는 거의 쓰이지 않는 지속성·권한 상승 기법이다.
+    level: high
+    tags: [attack.t1546.009]
+    detection:
+      sel: {TargetObject|contains: '\Control\Session Manager\AppCertDlls\'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Session Manager\AppCertDlls\x', Details: 'C:\ProgramData\x.dll'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Session Manager\Environment\TMP', Details: '%SystemRoot%\TEMP'}}
+
+  - key: sysmon-reg-ifeo-debugger-set
+    title: 프로그램 실행 가로채기(IFEO Debugger) 설정
+    description: Image File Execution Options 의 Debugger 값을 설정하면 해당 프로그램을 실행할 때 지정한 다른 프로그램이 대신 실행된다. 보안 도구 실행 방해나 지속성에 악용된다.
+    level: high
+    tags: [attack.t1546.012]
+    falsepositives: [Process Explorer 로 작업 관리자 대체, 개발용 디버거 설정]
+    detection:
+      sel: {TargetObject|contains: '\Image File Execution Options\', TargetObject|endswith: '\Debugger'}
+      filter_known: {Details|contains: ['vsjitdebugger.exe', 'procexp', '\Microsoft Visual Studio\', 'windbg.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\MsMpEng.exe\Debugger', Details: 'C:\Windows\System32\systray.exe'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Tools\procexp64.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe\Debugger', Details: '"C:\Tools\procexp64.exe"'}}
+
+  - key: sysmon-reg-ifeo-accessibility-backdoor
+    title: 로그인 화면 접근성 도구(고정 키 등)를 가로채는 백도어 설정
+    description: sethc(고정 키)·utilman(접근성)·osk 등 로그인 화면에서 실행 가능한 도구에 IFEO Debugger 를 걸었다. 로그인 없이 시스템 권한 명령창을 여는 대표적인 백도어이다.
+    level: critical
+    tags: [attack.t1546.008]
+    detection:
+      sel_key: {TargetObject|contains: '\Image File Execution Options\', TargetObject|endswith: '\Debugger'}
+      sel_tool: {TargetObject|contains: ['\sethc.exe\', '\utilman.exe\', '\osk.exe\', '\magnify.exe\', '\narrator.exe\', '\displayswitch.exe\', '\atbroker.exe\']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sethc.exe\Debugger', Details: 'C:\Windows\System32\cmd.exe'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sethc.exe\MitigationOptions', Details: 'QWORD (0x00000000-0x00000100)'}}
+
+  - key: sysmon-reg-ifeo-globalflag-silentexit
+    title: 프로그램 종료 감시(GlobalFlag 0x200) 설정
+    description: IFEO 의 GlobalFlag 를 0x200 으로 설정하면 해당 프로그램이 종료될 때 다른 프로그램을 실행시킬 수 있다(SilentProcessExit 와 함께 쓰는 지속성 기법).
+    level: high
+    tags: [attack.t1546.012]
+    detection:
+      sel: {TargetObject|contains: '\Image File Execution Options\', TargetObject|endswith: '\GlobalFlag', Details: 'DWORD (0x00000200)'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\notepad.exe\GlobalFlag', Details: 'DWORD (0x00000200)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\gflags.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\myapp.exe\GlobalFlag', Details: 'DWORD (0x02000000)'}}
+
+  - key: sysmon-reg-silentprocessexit-monitor
+    title: 프로그램 종료 시 다른 프로그램 실행(SilentProcessExit MonitorProcess) 등록
+    description: SilentProcessExit 의 MonitorProcess 값은 감시 대상 프로그램이 끝날 때 지정한 프로그램을 실행한다. 정상적으로 드물게 쓰이며 지속성이나 lsass 덤프에 악용된다.
+    level: high
+    tags: [attack.t1546.012]
+    detection:
+      sel: {TargetObject|contains: '\CurrentVersion\SilentProcessExit\', TargetObject|endswith: '\MonitorProcess'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SilentProcessExit\notepad.exe\MonitorProcess', Details: 'C:\ProgramData\m.exe'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\WerFault.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SilentProcessExit\myapp.exe\ReportingMode', Details: 'DWORD (0x00000001)'}}
+
+  - key: sysmon-reg-ifeo-verifierdlls
+    title: 응용 프로그램 검증 DLL(VerifierDlls) 등록으로 DLL 주입
+    description: IFEO 의 VerifierDlls 값으로 원하는 DLL 을 대상 프로그램 시작 시 가장 먼저 불러오게 할 수 있다. 개발용 기능이라 업무 PC 에서 설정되면 의심스럽다.
+    level: high
+    tags: [attack.t1546.012]
+    detection:
+      sel: {TargetObject|contains: '\Image File Execution Options\', TargetObject|endswith: '\VerifierDlls'}
+      filter_appverif: {Image|endswith: '\appverif.exe'}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\explorer.exe\VerifierDlls', Details: 'v.dll'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\appverif.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\myapp.exe\VerifierDlls', Details: 'vfbasics.dll'}}
+
+  - key: sysmon-reg-aedebug-debugger-changed
+    title: 프로그램 오류 시 실행되는 디버거(AeDebug) 변경
+    description: AeDebug 의 Debugger 값은 프로그램이 비정상 종료될 때 자동 실행된다. 이를 다른 프로그램으로 바꾸면 오류가 날 때마다 악성 프로그램이 실행된다.
+    level: medium
+    tags: [attack.t1546]
+    detection:
+      sel: {TargetObject|endswith: '\Windows NT\CurrentVersion\AeDebug\Debugger'}
+      filter_known: {Details|contains: ['vsjitdebugger.exe', 'drwtsn32', 'WerFault.exe', 'windbg.exe', 'procdump']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AeDebug\Debugger', Details: 'C:\Users\Public\d.exe -p %ld'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\Microsoft Visual Studio\2022\Common7\IDE\devenv.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AeDebug\Debugger', Details: '"C:\WINDOWS\system32\vsjitdebugger.exe" -p %ld -e %ld'}}
+
+  # ---------------------------------------------------------------- 서비스
+  - key: sysmon-reg-service-imagepath-user-folder
+    title: 서비스 실행 파일 경로가 사용자·임시 폴더로 설정됨
+    description: Windows 서비스의 실행 파일(ImagePath)이 임시·공용·AppData 폴더를 가리킨다. 서비스는 시스템 권한으로 자동 실행되므로 공격자가 지속성과 권한 상승에 자주 쓴다.
+    level: high
+    tags: [attack.t1543.003]
+    detection:
+      sel_key: {TargetObject|contains: '\CurrentControlSet\Services\', TargetObject|endswith: '\ImagePath'}
+      sel_val: {Details|contains: *userpaths}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\system32\services.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\UpdSvc\ImagePath', Details: 'C:\Windows\Temp\updsvc.exe'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\system32\services.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\VendorSvc\ImagePath', Details: '"C:\Program Files\Vendor\svc.exe"'}}
+
+  - key: sysmon-reg-service-imagepath-script-command
+    title: 서비스 실행 명령에 PowerShell·cmd·mshta 등 스크립트 명령이 들어감
+    description: 서비스 ImagePath 에 실행 파일 대신 명령줄(PowerShell, cmd /c, mshta, rundll32)이 들어갔다. 원격 실행 도구나 공격자가 서비스로 명령을 한 번 실행할 때 흔히 보인다.
+    level: high
+    tags: [attack.t1543.003, attack.t1569.002]
+    detection:
+      sel_key: {TargetObject|contains: '\CurrentControlSet\Services\', TargetObject|endswith: '\ImagePath'}
+      sel_val: {Details|contains: ['powershell', 'pwsh', 'cmd.exe /c', 'cmd /c', '%COMSPEC%', 'mshta', 'rundll32', 'regsvr32', 'wscript', 'cscript']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\system32\services.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\a1b2c3\ImagePath', Details: '%COMSPEC% /Q /c echo whoami ^> \\127.0.0.1\C$\out.txt'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\system32\services.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\Spooler\ImagePath', Details: '%SystemRoot%\System32\spoolsv.exe'}}
+
+  - key: sysmon-reg-service-servicedll-unusual
+    title: svchost 서비스 DLL(ServiceDll)이 시스템 폴더 밖을 가리킴
+    description: svchost 로 실행되는 서비스의 DLL 경로가 System32 나 Program Files 가 아닌 곳으로 바뀌었다. 정상 서비스를 가로채 악성 DLL 을 시스템 권한으로 실행시키는 기법이다.
+    level: high
+    tags: [attack.t1543.003]
+    detection:
+      sel: {TargetObject|contains: '\CurrentControlSet\Services\', TargetObject|endswith: '\Parameters\ServiceDll'}
+      filter_sys: {Details|startswith: ['C:\Windows\System32\', 'C:\Windows\SysWOW64\', '%SystemRoot%\System32\', '%systemroot%\system32\', '%windir%\system32\', 'C:\Program Files\', 'C:\Program Files (x86)\']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\IKEEXT\Parameters\ServiceDll', Details: 'C:\ProgramData\ike.dll'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\IKEEXT\Parameters\ServiceDll', Details: '%SystemRoot%\System32\ikeext.dll'}}
+
+  - key: sysmon-reg-termservice-dll-replaced
+    title: 원격 데스크톱 서비스 DLL(termsrv.dll) 교체
+    description: TermService 의 ServiceDll 이 기본 termsrv.dll 이 아닌 파일로 바뀌었다. 동시 원격 접속을 허용하는 비공식 패치(RDP Wrapper 류)나 백도어에서 쓰는 방식이다.
+    level: high
+    tags: [attack.t1543.003, attack.t1021.001]
+    detection:
+      sel: {TargetObject|endswith: '\Services\TermService\Parameters\ServiceDll'}
+      filter_default: {Details|endswith: '\System32\termsrv.dll'}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Users\kim\Downloads\RDPWInst.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\TermService\Parameters\ServiceDll', Details: 'C:\Program Files\RDP Wrapper\rdpwrap.dll'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\TermService\Parameters\ServiceDll', Details: '%SystemRoot%\System32\termsrv.dll'}}
+
+  - key: sysmon-reg-service-failure-command
+    title: 서비스 실패 시 실행할 명령(FailureCommand) 등록
+    description: 서비스가 실패했을 때 실행할 명령을 지정했다. 서비스를 일부러 멈추게 해 시스템 권한으로 원하는 명령을 실행하는 지속성 기법에 쓰인다.
+    level: medium
+    tags: [attack.t1543.003]
+    detection:
+      sel: {TargetObject|contains: '\CurrentControlSet\Services\', TargetObject|endswith: '\FailureCommand'}
+      filter_pf: *f_pf
+      filter_setup: *f_setup
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\sc.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\Fax\FailureCommand', Details: 'C:\Users\Public\f.exe'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\Vendor\setup.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\VendorSvc\FailureCommand', Details: '"C:\Program Files\Vendor\recover.exe"'}}
+
+  - key: sysmon-reg-network-provider-added
+    title: 로그인 비밀번호를 받는 네트워크 공급자(NetworkProvider) 등록
+    description: 서비스에 NetworkProvider\ProviderPath 가 등록되면 사용자가 로그인할 때 평문 비밀번호가 그 DLL 로 전달된다. 비밀번호 탈취용 DLL 을 심는 기법이다.
+    level: high
+    tags: [attack.t1556.008, attack.credential_access]
+    detection:
+      sel: {TargetObject|contains: '\CurrentControlSet\Services\', TargetObject|endswith: '\NetworkProvider\ProviderPath'}
+      filter_sys: {Details|startswith: ['%SystemRoot%\System32\', 'C:\Windows\System32\', '%systemroot%\system32\']}
+      filter_setup: *f_setup
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\NPLog\NetworkProvider\ProviderPath', Details: 'C:\ProgramData\np.dll'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\WebClient\NetworkProvider\ProviderPath', Details: '%SystemRoot%\System32\davclnt.dll'}}
+
+  - key: sysmon-reg-network-provider-order
+    title: 네트워크 공급자 순서(ProviderOrder) 변경
+    description: 로그인 시 비밀번호를 받는 네트워크 공급자 목록이 바뀌었다. 새 공급자를 끼워 넣어 사용자의 로그인 비밀번호를 가로채는 공격의 마지막 단계이다.
+    level: medium
+    tags: [attack.t1556.008, attack.credential_access]
+    falsepositives: [VPN·원격 접속 소프트웨어 설치]
+    detection:
+      sel: {TargetObject|endswith: '\Control\NetworkProvider\Order\ProviderOrder'}
+      filter_pf: *f_pf
+      filter_setup: *f_setup
+      filter_sys: {Image|endswith: ['\svchost.exe', '\services.exe', '\drvinst.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\NetworkProvider\Order\ProviderOrder', Details: 'RDPNP,LanmanWorkstation,webclient,NPLog'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\Vendor VPN\installer.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\NetworkProvider\Order\ProviderOrder', Details: 'RDPNP,LanmanWorkstation,webclient,VendorVPN'}}
+
+  # ---------------------------------------------------------------- COM 하이재킹
+  - key: sysmon-reg-com-hkcu-inproc-user-folder
+    title: 사용자 영역 COM 개체(InprocServer32)가 임시·공용 폴더 DLL 을 가리킴
+    description: 현재 사용자 레지스트리(HKCU)에 COM 개체를 등록해 시스템 COM 을 가로채고, 그 DLL 이 임시·AppData\Roaming·공용 폴더에 있다. 관리자 권한 없이 쓰는 지속성 기법이다.
+    level: high
+    tags: [attack.t1546.015]
+    detection:
+      sel_key: {TargetObject|startswith: 'HKU\', TargetObject|contains: 'Classes\CLSID\', TargetObject|endswith: '\InprocServer32\(Default)'}
+      sel_val: {Details|contains: *userpaths}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001_Classes\CLSID\{0358B920-0AC7-461F-98F4-58E32CD89148}\InprocServer32\(Default)', Details: 'C:\Users\kim\AppData\Roaming\c.dll'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Users\kim\AppData\Local\Microsoft\OneDrive\OneDrive.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001_Classes\CLSID\{11111111-2222-3333-4444-555555555555}\InprocServer32\(Default)', Details: 'C:\Users\kim\AppData\Local\Microsoft\OneDrive\23.1.0\FileSyncShell64.dll'}}
+
+  - key: sysmon-reg-com-hkcu-localserver-user-folder
+    title: 사용자 영역 COM 서버(LocalServer32)가 임시·공용 폴더 프로그램을 가리킴
+    description: HKCU 에 등록된 COM 서버 실행 파일이 임시·공용 폴더에 있다. 시스템이 COM 을 부를 때마다 악성 프로그램이 실행되게 하는 지속성 기법이다.
+    level: high
+    tags: [attack.t1546.015]
+    detection:
+      sel_key: {TargetObject|startswith: 'HKU\', TargetObject|contains: 'Classes\CLSID\', TargetObject|endswith: '\LocalServer32\(Default)'}
+      sel_val: {Details|contains: *userpaths}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001_Classes\CLSID\{AAAA0000-1111-2222-3333-444455556666}\LocalServer32\(Default)', Details: 'C:\Users\kim\AppData\Local\Temp\s.exe'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Users\kim\AppData\Local\Programs\App\app.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001_Classes\CLSID\{AAAA0000-1111-2222-3333-444455556666}\LocalServer32\(Default)', Details: 'C:\Users\kim\AppData\Local\Programs\App\app.exe'}}
+
+  - key: sysmon-reg-com-scriptlet-registration
+    title: COM 개체를 스크립트 파일(scrobj.dll·ScriptletURL)로 등록
+    description: COM 개체가 scrobj.dll 이나 ScriptletURL 로 원격·로컬 스크립트를 실행하도록 등록됐다. 정상 소프트웨어에서는 매우 드물며 파일 없는 지속성 공격에 쓰인다.
+    level: high
+    tags: [attack.t1546.015, attack.t1218.010]
+    detection:
+      sel_dll: {TargetObject|contains: '\CLSID\', TargetObject|endswith: '\InprocServer32\(Default)', Details|endswith: '\scrobj.dll'}
+      sel_url: {TargetObject|contains: '\CLSID\', TargetObject|endswith: '\ScriptletURL'}
+      filter_sys: {Image|endswith: ['\TiWorker.exe', '\TrustedInstaller.exe']}
+      condition: 1 of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\regsvr32.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001_Classes\CLSID\{BBBB0000-1111-2222-3333-444455556666}\ScriptletURL', Details: 'http://198.51.100.7/a.sct'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\SOFTWARE\Classes\CLSID\{06290BD2-48AA-11D2-8432-006008C3FBFC}\InprocServer32\(Default)', Details: 'C:\Windows\System32\scrobj.dll'}}
+
+  - key: sysmon-reg-com-treatas-hkcu
+    title: 사용자 영역에서 COM 개체 대체(TreatAs) 설정
+    description: HKCU 에서 TreatAs 값을 설정해 기존 COM 개체를 다른 COM 개체로 바꿔치기했다. 정상 프로그램이 거의 쓰지 않는 COM 하이재킹 변형이다.
+    level: medium
+    tags: [attack.t1546.015]
+    detection:
+      sel: {TargetObject|startswith: 'HKU\', TargetObject|contains: 'Classes\CLSID\', TargetObject|endswith: '\TreatAs\(Default)'}
+      filter_pf: *f_pf
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001_Classes\CLSID\{CCCC0000-1111-2222-3333-444455556666}\TreatAs\(Default)', Details: '{DDDD0000-1111-2222-3333-444455556666}'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\Office\setup.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001_Classes\CLSID\{CCCC0000-1111-2222-3333-444455556666}\TreatAs\(Default)', Details: '{DDDD0000-1111-2222-3333-444455556666}'}}
+
+  # ---------------------------------------------------------------- 탐색기 / Active Setup / 기타 자동 실행
+  - key: sysmon-reg-shellex-handler-user-folder
+    title: 탐색기 확장(쉘 확장 핸들러)이 임시·공용 폴더 DLL 로 등록됨
+    description: 마우스 오른쪽 메뉴·아이콘 오버레이 같은 탐색기 확장이 사용자 폴더의 DLL 로 등록됐다. 탐색기가 켜질 때마다 악성 DLL 이 함께 실행된다.
+    level: high
+    tags: [attack.t1546.015]
+    detection:
+      sel_key: {TargetObject|contains: ['\shellex\ContextMenuHandlers\', '\ShellIconOverlayIdentifiers\', '\Explorer\ShellServiceObjects\', '\ShellServiceObjectDelayLoad\', '\Shell Extensions\Approved\']}
+      sel_val: {Details|contains: *userpaths}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\ShellServiceObjectDelayLoad\Helper', Details: 'C:\Users\Public\h.dll'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\7-Zip\Uninstall.exe', TargetObject: 'HKLM\SOFTWARE\Classes\*\shellex\ContextMenuHandlers\7-Zip\(Default)', Details: '{23170F69-40C1-278A-1000-000100020000}'}}
+
+  - key: sysmon-reg-browser-helper-object
+    title: 인터넷 익스플로러 확장(BHO) 등록
+    description: 브라우저 도우미 개체(BHO)가 새로 등록됐다. 오래된 방식이지만 애드웨어·정보 탈취 악성코드가 브라우저 안에서 실행되려고 쓴다.
+    level: medium
+    tags: [attack.t1176]
+    detection:
+      sel: {TargetObject|contains: '\Explorer\Browser Helper Objects\'}
+      filter_pf: *f_pf
+      filter_setup: *f_setup
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 12, Channel: sysmon, Data: {EventType: CreateKey, Image: 'C:\Users\kim\AppData\Local\Temp\tb.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Browser Helper Objects\{EEEE0000-1111-2222-3333-444455556666}'}}
+      nomatch:
+        - win: {EventID: 12, Channel: sysmon, Data: {EventType: CreateKey, Image: 'C:\Program Files (x86)\Adobe\Acrobat\setup.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Browser Helper Objects\{18DF081C-E8AD-4283-A596-FA578C2EBDC3}'}}
+    logsource: {product: windows, category: registry_event}
+
+  - key: sysmon-reg-active-setup-stubpath
+    title: 사용자 로그인 시 한 번 실행되는 Active Setup(StubPath)에 의심 명령 등록
+    description: Active Setup 의 StubPath 는 각 사용자가 처음 로그인할 때 실행된다. 여기에 스크립트·임시 폴더 프로그램이 등록되면 모든 사용자에게 퍼지는 지속성 설정이다.
+    level: high
+    tags: [attack.t1547.014]
+    detection:
+      sel_key: {TargetObject|contains: '\Microsoft\Active Setup\Installed Components\', TargetObject|endswith: '\StubPath'}
+      sel_val:
+        - Details|contains: *userpaths
+        - Details|contains: ['powershell', 'mshta', 'wscript', 'cscript', 'cmd /c', 'cmd.exe /c', 'rundll32 javascript', 'http://', 'https://']
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Active Setup\Installed Components\{FFFF0000-1111-2222-3333-444455556666}\StubPath', Details: 'C:\ProgramData\x\run.cmd & powershell -w hidden -f C:\ProgramData\x\a.ps1'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Active Setup\Installed Components\{89820200-ECBD-11cf-8B85-00AA005B4383}\StubPath', Details: '%SystemRoot%\system32\ie4uinit.exe -UserConfig'}}
+
+  - key: sysmon-reg-bootexecute-changed
+    title: 부팅 초기 실행 목록(BootExecute) 변경
+    description: BootExecute 는 Windows 가 완전히 켜지기 전에 실행되는 프로그램 목록이다. 기본값(autocheck autochk *) 외의 항목이 추가되면 보안 도구보다 먼저 실행되는 악성코드일 수 있다.
+    level: high
+    tags: [attack.t1547.001]
+    detection:
+      sel: {TargetObject|endswith: ['\Control\Session Manager\BootExecute', '\Control\Session Manager\SetupExecute', '\Control\Session Manager\PlatformExecute']}
+      filter_default: {Details: ['autocheck autochk \*', '(Empty)', '']}
+      filter_setup: *f_setup
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Session Manager\BootExecute', Details: 'autocheck autochk * bootsvc'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Session Manager\BootExecute', Details: 'autocheck autochk *'}}
+
+  - key: sysmon-reg-knowndlls-modified
+    title: 시스템 신뢰 DLL 목록(KnownDLLs) 변경
+    description: KnownDLLs 는 Windows 가 항상 시스템 폴더에서 불러오는 DLL 목록이다. 이 목록을 바꾸거나 빼면 DLL 바꿔치기 공격이 가능해진다.
+    level: high
+    tags: [attack.t1574.001]
+    detection:
+      sel: {TargetObject|contains: '\Control\Session Manager\KnownDLLs\'}
+      filter_setup: *f_setup
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Session Manager\KnownDLLs\_wow64cpu', Details: 'C:\ProgramData\w.dll'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Session Manager\KnownDLLs\wow64cpu', Details: 'wow64cpu.dll'}}
+
+  # ---------------------------------------------------------------- LSA / 인증 패키지
+  - key: sysmon-reg-lsa-security-packages
+    title: LSA 보안 패키지(Security Packages) 목록 변경
+    description: LSA 보안 패키지에 새 DLL 이 추가되면 lsass 프로세스 안에서 실행돼 로그인 비밀번호를 볼 수 있다. 자격 증명 탈취와 지속성을 동시에 노리는 기법이다.
+    level: high
+    tags: [attack.t1547.005, attack.credential_access]
+    detection:
+      sel: {TargetObject|endswith: ['\Control\Lsa\Security Packages', '\Control\Lsa\OSConfig\Security Packages']}
+      filter_setup: *f_setup
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Lsa\Security Packages', Details: 'kerberos msv1_0 schannel wdigest tspkg pku2u mimilib'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Lsa\Security Packages', Details: 'kerberos msv1_0 schannel wdigest tspkg pku2u'}}
+
+  - key: sysmon-reg-lsa-authentication-packages
+    title: LSA 인증 패키지(Authentication Packages) 목록 변경
+    description: 인증 패키지 목록에 DLL 이 추가되면 부팅할 때마다 lsass 가 그 DLL 을 불러온다. 정상 환경에서는 거의 바뀌지 않는 값이다.
+    level: high
+    tags: [attack.t1547.002]
+    detection:
+      sel: {TargetObject|endswith: '\Control\Lsa\Authentication Packages'}
+      filter_default: {Details: ['msv1_0']}
+      filter_setup: *f_setup
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Lsa\Authentication Packages', Details: 'msv1_0 evilap'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Lsa\Authentication Packages', Details: 'msv1_0'}}
+
+  - key: sysmon-reg-lsa-notification-packages
+    title: 비밀번호 변경 알림 DLL(Notification Packages) 등록
+    description: Notification Packages 에 DLL 을 추가하면 비밀번호가 바뀔 때마다 새 비밀번호가 평문으로 그 DLL 에 전달된다. 비밀번호 수집용 악성 필터를 심는 기법이다.
+    level: high
+    tags: [attack.t1556.002, attack.credential_access]
+    detection:
+      sel: {TargetObject|endswith: '\Control\Lsa\Notification Packages'}
+      filter_default: {Details: ['scecli', 'scecli rassfm']}
+      filter_setup: *f_setup
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Lsa\Notification Packages', Details: 'scecli pwfilter'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Lsa\Notification Packages', Details: 'scecli'}}
+
+  # ---------------------------------------------------------------- 도우미 DLL / 인쇄 / 시간
+  - key: sysmon-reg-netsh-helper-dll
+    title: netsh 도우미 DLL 등록
+    description: netsh 명령이 실행될 때 불러오는 도우미 DLL 이 새로 등록됐다. netsh 를 실행할 때마다 악성 DLL 이 실행되게 하는 지속성 기법이다.
+    level: high
+    tags: [attack.t1546.007]
+    detection:
+      sel: {TargetObject|contains: '\SOFTWARE\Microsoft\NetSh\'}
+      filter_setup: *f_setup
+      filter_pf: *f_pf
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\netsh.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\NetSh\helper', Details: 'C:\Users\Public\helper.dll'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\NetSh\wlan', Details: 'wlancfg.dll'}}
+
+  - key: sysmon-reg-print-monitor-added
+    title: 인쇄 모니터(Print Monitors) DLL 등록
+    description: 인쇄 스풀러가 시작할 때 불러오는 모니터 DLL 이 새로 등록됐다. 스풀러는 시스템 권한이라 악성 DLL 을 높은 권한으로 실행하는 지속성 기법이 된다.
+    level: medium
+    tags: [attack.t1547.010]
+    falsepositives: [프린터 드라이버 설치]
+    detection:
+      sel: {TargetObject|contains: '\Control\Print\Monitors\', TargetObject|endswith: '\Driver'}
+      filter_setup: *f_setup
+      filter_pf: *f_pf
+      filter_drv: {Image|endswith: ['\drvinst.exe', '\PrintIsolationHost.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Users\kim\AppData\Local\Temp\pm.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Print\Monitors\Helper\Driver', Details: 'evilmon.dll'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\drvinst.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Print\Monitors\Vendor Port\Driver', Details: 'vendormon.dll'}}
+
+  - key: sysmon-reg-print-provider-added
+    title: 인쇄 공급자(Print Providers) DLL 등록
+    description: 인쇄 스풀러가 불러오는 공급자 DLL 이 새로 등록됐다. 인쇄 모니터와 마찬가지로 시스템 권한 지속성에 악용될 수 있다.
+    level: medium
+    tags: [attack.t1547.012]
+    detection:
+      sel: {TargetObject|contains: '\Control\Print\Providers\', TargetObject|endswith: '\Name'}
+      filter_setup: *f_setup
+      filter_pf: *f_pf
+      filter_default: {Details: ['inetpp.dll', 'win32spl.dll', 'localspl.dll']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Print\Providers\Evil\Name', Details: 'C:\ProgramData\pp.dll'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Print\Providers\Internet Print Provider\Name', Details: 'inetpp.dll'}}
+
+  - key: sysmon-reg-time-provider-dll
+    title: 시간 동기화 공급자(Time Providers) DLL 변경
+    description: Windows 시간 서비스가 불러오는 공급자 DLL 이 바뀌었다. 시간 서비스는 시스템 권한으로 항상 실행되므로 악성 DLL 을 숨겨 두는 지속성 위치가 된다.
+    level: high
+    tags: [attack.t1547.003]
+    detection:
+      sel: {TargetObject|contains: '\Services\W32Time\TimeProviders\', TargetObject|endswith: '\DllName'}
+      filter_default: {Details|endswith: ['\w32time.dll', '\vmictimeprovider.dll']}
+      filter_setup: *f_setup
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\W32Time\TimeProviders\NtpClient\DllName', Details: 'C:\Users\Public\t.dll'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\W32Time\TimeProviders\NtpClient\DllName', Details: '%systemroot%\system32\w32time.dll'}}
+
+  - key: sysmon-reg-screensaver-hijack
+    title: 화면 보호기(SCRNSAVE.EXE)를 의심스러운 파일로 변경
+    description: 화면 보호기 설정에 시스템 폴더 밖의 파일이나 .scr 이 아닌 파일이 지정됐다. 컴퓨터가 잠시 쉬기만 해도 악성 프로그램이 실행되게 만드는 지속성 기법이다.
+    level: high
+    tags: [attack.t1546.002]
+    detection:
+      sel: {TargetObject|endswith: '\Control Panel\Desktop\SCRNSAVE.EXE'}
+      filter_sys: {Details|startswith: ['C:\Windows\system32\', 'C:\Windows\SysWOW64\', '%SystemRoot%\', '%windir%\'], Details|endswith: '.scr'}
+      filter_empty: {Details: ['(Empty)', '']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Control Panel\Desktop\SCRNSAVE.EXE', Details: 'C:\Users\kim\AppData\Roaming\s.scr'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\rundll32.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Control Panel\Desktop\SCRNSAVE.EXE', Details: 'C:\Windows\system32\Bubbles.scr'}}
+
+  - key: sysmon-reg-startup-folder-redirected
+    title: 시작프로그램 폴더 위치(User Shell Folders Startup) 변경
+    description: 시작프로그램 폴더 경로를 다른 폴더로 바꾸면 그 폴더 안의 모든 파일이 로그인 시 실행된다. 공격자가 숨긴 폴더를 자동 실행 위치로 만드는 기법이다.
+    level: high
+    tags: [attack.t1547.001]
+    detection:
+      sel: {TargetObject|contains: ['\Explorer\User Shell Folders\', '\Explorer\Shell Folders\'], TargetObject|endswith: ['\Startup', '\Common Startup']}
+      filter_default: {Details|contains: '\Start Menu\Programs\Startup'}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders\Startup', Details: 'C:\Users\kim\AppData\Roaming\st'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\explorer.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders\Startup', Details: '%USERPROFILE%\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup'}}
+
+  - key: sysmon-reg-cmd-autorun
+    title: 명령 프롬프트 자동 실행 명령(Command Processor AutoRun) 등록
+    description: AutoRun 값을 설정하면 cmd.exe 가 실행될 때마다 지정한 명령이 먼저 실행된다. 관리 스크립트·설치 프로그램이 cmd 를 쓸 때마다 악성 명령이 따라 실행된다.
+    level: medium
+    tags: [attack.t1546]
+    falsepositives: [Anaconda(conda init) 등 개발 도구 설정]
+    detection:
+      sel: {TargetObject|contains: '\Microsoft\Command Processor\', TargetObject|endswith: '\AutoRun'}
+      filter_conda: {Details|contains: ['conda', 'clink']}
+      filter_empty: {Details: ['(Empty)', '']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Command Processor\AutoRun', Details: 'start /b C:\Users\Public\a.exe'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Users\kim\miniconda3\Scripts\conda.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Command Processor\AutoRun', Details: '"C:\Users\kim\miniconda3\condabin\conda_hook.bat"'}}
+
+  - key: sysmon-reg-userinitmprlogonscript
+    title: 로그온 스크립트 환경 변수(UserInitMprLogonScript) 등록
+    description: HKCU\Environment 의 UserInitMprLogonScript 값은 로그인할 때 실행된다. 관리자 권한 없이 쓸 수 있어 공격자가 사용자 단위 지속성에 사용한다.
+    level: high
+    tags: [attack.t1037.001]
+    detection:
+      sel: {TargetObject|endswith: '\Environment\UserInitMprLogonScript'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Environment\UserInitMprLogonScript', Details: 'C:\Users\kim\AppData\Roaming\l.bat'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\SystemPropertiesAdvanced.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Environment\TEMP', Details: '%USERPROFILE%\AppData\Local\Temp'}}
+
+  - key: sysmon-reg-cor-profiler-env
+    title: .NET 프로파일러 환경 변수(COR_PROFILER) 등록
+    description: COR_ENABLE_PROFILING/COR_PROFILER 환경 변수를 레지스트리에 넣으면 모든 .NET 프로그램이 지정한 DLL 을 불러온다. DLL 주입과 지속성에 악용된다.
+    level: high
+    tags: [attack.t1574.012]
+    detection:
+      sel: {TargetObject|contains: '\Environment\', TargetObject|endswith: ['\COR_PROFILER', '\COR_PROFILER_PATH', '\COR_ENABLE_PROFILING', '\CORECLR_PROFILER_PATH']}
+      filter_pf: *f_pf
+      filter_setup: *f_setup
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Environment\COR_PROFILER_PATH', Details: 'C:\Users\kim\AppData\Local\Temp\p.dll'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\APM Vendor\agent-installer.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Session Manager\Environment\COR_PROFILER_PATH', Details: 'C:\Program Files\APM Vendor\profiler.dll'}}
+
+  - key: sysmon-reg-windir-env-override
+    title: 사용자 환경 변수 windir·SystemRoot 덮어쓰기
+    description: HKCU\Environment 에 windir 이나 SystemRoot 를 만들면 이 변수를 쓰는 예약 작업이 공격자 프로그램을 관리자 권한으로 실행할 수 있다(UAC 우회 기법).
+    level: high
+    tags: [attack.t1548.002, attack.privilege_escalation]
+    detection:
+      sel: {TargetObject|startswith: 'HKU\', TargetObject|endswith: ['\Environment\windir', '\Environment\SystemRoot']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Environment\windir', Details: 'cmd /c start C:\Users\Public\x.exe &&'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Session Manager\Environment\windir', Details: '%SystemRoot%'}}
+
+  - key: sysmon-reg-psmodulepath-user-folder
+    title: PowerShell 모듈 경로(PSModulePath)에 임시·공용 폴더 추가
+    description: PSModulePath 에 임시·공용 폴더를 넣으면 PowerShell 이 그곳의 모듈을 자동으로 불러온다. 악성 모듈을 정상 명령처럼 실행시키는 지속성 기법이다.
+    level: medium
+    tags: [attack.t1546.013]
+    detection:
+      sel_key: {TargetObject|contains: '\Environment\', TargetObject|endswith: '\PSModulePath'}
+      sel_val: {Details|contains: ['\AppData\Local\Temp', '\Windows\Temp', '\Users\Public', 'C:\PerfLogs', '\Downloads']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Environment\PSModulePath', Details: 'C:\Users\Public\mods;%USERPROFILE%\Documents\WindowsPowerShell\Modules'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\SQL Server\setup.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Session Manager\Environment\PSModulePath', Details: '%ProgramFiles%\WindowsPowerShell\Modules;%SystemRoot%\system32\WindowsPowerShell\v1.0\Modules;C:\Program Files (x86)\Microsoft SQL Server\150\Tools\PowerShell\Modules\'}}
+
+  - key: sysmon-reg-system-path-user-folder
+    title: 시스템 PATH 환경 변수에 사용자 쓰기 가능 폴더 추가
+    description: 시스템 전체 PATH 앞쪽에 임시·공용 폴더가 들어가면, 시스템 프로그램이 같은 이름의 악성 실행 파일·DLL 을 먼저 찾게 된다(경로 가로채기).
+    level: medium
+    tags: [attack.t1574.007]
+    detection:
+      sel_key: {TargetObject|endswith: '\Control\Session Manager\Environment\Path'}
+      sel_val: {Details|contains: ['\AppData\Local\Temp', '\Windows\Temp', '\Users\Public', 'C:\PerfLogs', '\Downloads']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Session Manager\Environment\Path', Details: 'C:\Users\Public\bin;%SystemRoot%\system32;%SystemRoot%'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\Git\unins000.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Session Manager\Environment\Path', Details: '%SystemRoot%\system32;%SystemRoot%;C:\Program Files\Git\cmd'}}
+
+  - key: sysmon-reg-app-paths-user-folder
+    title: 프로그램 실행 별칭(App Paths)이 임시·공용 폴더 파일을 가리킴
+    description: App Paths 는 '실행' 창에 이름만 입력해도 프로그램이 실행되게 하는 설정이다. 이것이 사용자 폴더 파일을 가리키면 정상 프로그램 이름으로 악성 파일이 실행된다.
+    level: medium
+    tags: [attack.t1574]
+    detection:
+      sel_key: {TargetObject|contains: '\Microsoft\Windows\CurrentVersion\App Paths\'}
+      sel_val: {Details|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', 'C:\PerfLogs\', '\Downloads\']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe\(Default)', Details: 'C:\Users\Public\chrome.exe'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\Google\Chrome\Application\setup.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe\(Default)', Details: 'C:\Program Files\Google\Chrome\Application\chrome.exe'}}
+
+  # ---------------------------------------------------------------- 예약 작업 숨기기 / RDP 시작 프로그램
+  - key: sysmon-reg-scheduled-task-sd-deleted
+    title: 예약 작업의 보안 설명자(SD) 삭제로 작업 숨기기
+    description: 예약 작업 캐시(TaskCache\Tree)에서 SD 값을 지우면 작업 스케줄러 화면과 명령에서 그 작업이 보이지 않는다. 악성 예약 작업을 숨기는 기법이다.
+    level: high
+    tags: [attack.t1053.005, attack.t1564]
+    logsource: {product: windows, category: registry_delete}
+    detection:
+      sel: {EventType: DeleteValue, TargetObject|contains: '\Schedule\TaskCache\Tree\', TargetObject|endswith: '\SD'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 12, Channel: sysmon, Data: {EventType: DeleteValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\TaskCache\Tree\Updater\SD'}}
+      nomatch:
+        - win: {EventID: 12, Channel: sysmon, Data: {EventType: DeleteKey, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\TaskCache\Tree\OldTask'}}
+
+  - key: sysmon-reg-scheduled-task-index-zero
+    title: 예약 작업 목록에서 작업 숨기기(Index 값 0)
+    description: 예약 작업 캐시의 Index 값을 0 으로 바꾸면 작업이 목록에 나타나지 않는다. 작업 스케줄러 서비스 이외의 프로그램이 이 값을 바꾸는 것은 의심스럽다.
+    level: high
+    tags: [attack.t1053.005, attack.t1564]
+    detection:
+      sel: {TargetObject|contains: '\Schedule\TaskCache\Tree\', TargetObject|endswith: '\Index', Details: 'DWORD (0x00000000)'}
+      filter_svc: {Image|endswith: '\svchost.exe'}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\TaskCache\Tree\Updater\Index', Details: 'DWORD (0x00000000)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\TaskCache\Tree\Updater\Index', Details: 'DWORD (0x00000000)'}}
+
+  - key: sysmon-reg-rdp-initial-or-startup-program
+    title: 원격 데스크톱 접속 시 실행할 프로그램(InitialProgram·StartupPrograms) 변경
+    description: RDP 세션이 시작될 때 자동 실행되는 프로그램 설정이 바뀌었다. 기본값(rdpclip) 외의 프로그램이 들어가면 원격 접속할 때마다 악성 프로그램이 실행된다.
+    level: high
+    tags: [attack.t1547]
+    detection:
+      sel: {TargetObject|endswith: ['\Terminal Server\Wds\rdpwd\StartupPrograms', '\WinStations\RDP-Tcp\InitialProgram']}
+      filter_default: {Details: ['rdpclip', '(Empty)', '']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Terminal Server\Wds\rdpwd\StartupPrograms', Details: 'rdpclip,C:\ProgramData\r.exe'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\System\CurrentControlSet\Control\Terminal Server\Wds\rdpwd\StartupPrograms', Details: 'rdpclip'}}
+
+  - key: sysmon-reg-gp-startup-script-added
+    title: 그룹 정책 시작·로그온 스크립트가 정책 서비스 밖에서 등록됨
+    description: 컴퓨터 시작·로그온 때 실행되는 그룹 정책 스크립트 항목이 정책 서비스가 아닌 프로그램에 의해 직접 만들어졌다. 정책을 흉내 낸 지속성 설정일 수 있다.
+    level: medium
+    tags: [attack.t1037.001]
+    detection:
+      sel: {TargetObject|contains: '\Microsoft\Windows\CurrentVersion\Group Policy\Scripts\', TargetObject|endswith: '\Script'}
+      filter_gp: {Image|endswith: ['\svchost.exe', '\gpupdate.exe', '\gpscript.exe', '\mmc.exe']}
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\Scripts\Startup\0\0\Script', Details: 'C:\ProgramData\s.bat'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\Scripts\Startup\0\0\Script', Details: '\\corp.local\SysVol\corp.local\scripts\inventory.bat'}}
+
+  - key: sysmon-reg-winsock-lsp-catalog
+    title: 네트워크 계층 서비스 공급자(Winsock LSP) 카탈로그 변경
+    description: Winsock 카탈로그에 공급자 DLL 이 추가되면 모든 네트워크 통신 프로그램이 그 DLL 을 불러온다. 트래픽 가로채기·지속성에 악용되는 오래된 기법이다.
+    level: medium
+    tags: [attack.t1547]
+    detection:
+      sel: {TargetObject|contains: '\Services\WinSock2\Parameters\Protocol_Catalog9\Catalog_Entries'}
+      filter_sys: {Image|endswith: ['\svchost.exe', '\netsh.exe', '\TiWorker.exe', '\msiexec.exe', '\setup.exe', '\SetupHost.exe']}
+      filter_pf: *f_pf
+      condition: sel and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Users\kim\AppData\Local\Temp\lsp.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\WinSock2\Parameters\Protocol_Catalog9\Catalog_Entries64\000000000013\PackedCatalogItem', Details: 'Binary Data'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\netsh.exe', TargetObject: 'HKLM\System\CurrentControlSet\Services\WinSock2\Parameters\Protocol_Catalog9\Catalog_Entries64\000000000001\PackedCatalogItem', Details: 'Binary Data'}}

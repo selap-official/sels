@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ASP.NET 진단 페이지(trace.axd, elmah.axd) 요청
+id: 6b99847f-5cc5-53d9-a6ce-2e61738d6f56
+status: experimental
+description: trace.axd 와 elmah.axd 는 최근 요청·오류 상세(쿠키·세션 포함)를 보여 주는 진단 페이지다. 외부에서 열람되면
+  세션 탈취로 이어질 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)/(trace|elmah)\.axd$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

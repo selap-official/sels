@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: netsh 로 포트 전달(portproxy) 설정
+id: 6537ab2e-8eb2-5ef4-9190-4177aa96de1d
+status: experimental
+description: netsh interface portproxy 로 이 PC가 받은 연결을 다른 PC로 넘기게 했다. 공격자가 내부망 깊은 곳으로
+  접속을 중계하는 데 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.command_and_control
+- attack.t1090
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \netsh.exe
+  - OriginalFileName:
+    - netsh.exe
+  sel_cmd:
+    CommandLine|contains|all:
+    - portproxy
+    - add
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

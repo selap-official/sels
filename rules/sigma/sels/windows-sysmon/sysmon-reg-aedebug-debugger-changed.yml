@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 프로그램 오류 시 실행되는 디버거(AeDebug) 변경
+id: d54e5cf6-4329-50df-a04f-b51fe7ab5ab3
+status: experimental
+description: AeDebug 의 Debugger 값은 프로그램이 비정상 종료될 때 자동 실행된다. 이를 다른 프로그램으로 바꾸면 오류가 날
+  때마다 악성 프로그램이 실행된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Windows NT\CurrentVersion\AeDebug\Debugger
+  filter_known:
+    Details|contains:
+    - vsjitdebugger.exe
+    - drwtsn32
+    - WerFault.exe
+    - windbg.exe
+    - procdump
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

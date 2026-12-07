@@ -1,0 +1,43 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 악성 스크립트 검사 기능(AMSI) 공급자 삭제
+id: 404bf63e-4790-54bf-b6f6-b9efb1c24c10
+status: experimental
+description: 백신이 PowerShell·스크립트 내용을 검사하도록 연결해 주는 AMSI 공급자 등록이 지워졌다. 스크립트 기반 공격이 검사
+  없이 실행되게 하는 회피 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: registry_delete
+detection:
+  sel:
+    EventType:
+    - DeleteKey
+    - DeleteValue
+    TargetObject|contains: \Microsoft\AMSI\Providers\
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  filter_defender:
+    Image|endswith:
+    - \MsMpEng.exe
+    - \MpCmdRun.exe
+    - \SecurityHealthService.exe
+    - \MsMpEngCP.exe
+    - \NisSrv.exe
+  filter_pf:
+    Image|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

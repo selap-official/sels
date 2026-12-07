@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령으로 /etc/ld.so.preload 에 라이브러리 등록
+id: b462d2af-4b9c-5637-adc4-6adad1e3385a
+status: experimental
+description: echo·tee·cp 로 /etc/ld.so.preload 에 라이브러리 경로를 썼다. 모든 프로그램에 악성 라이브러리를 끼워
+  넣는 루트킷 설치 단계다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.defense_evasion
+- attack.t1574.006
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: ld.so.preload
+  sel_w:
+  - CommandLine|contains:
+    - '>'
+    - 'tee '
+  - Image|endswith:
+    - /cp
+    - /mv
+    - /ln
+    - /install
+    - /tee
+  condition: sel and sel_w
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

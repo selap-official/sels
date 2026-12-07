@@ -1,0 +1,20 @@
+title: sudoers 에 없는 사용자의 sudo 시도
+id: 8e154ff2-c8d1-42cd-9708-f5fa87fc58d4
+status: experimental
+description: sudo 권한이 없는 계정이 sudo 를 시도함. 탈취된 계정의 권한 상승 시도일 수 있다.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.privilege-escalation
+- attack.t1548.003
+logsource:
+  product: linux
+  service: sudo
+detection:
+  keywords:
+  - user NOT in sudoers
+  - is not in the sudoers file
+  condition: keywords
+falsepositives:
+- 새 직원의 권한 미설정
+level: medium

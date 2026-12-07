@@ -1,0 +1,43 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: python 한 줄 명령으로 셸 실행
+id: 7fce8654-d100-56c1-a1dd-0df619206141
+status: experimental
+description: python -c 로 os.system/execl/pty 를 써서 셸을 띄웠다. 권한 상승 우회나 침입 후 셸을 얻을 때 쓰는
+  전형적인 한 줄 명령이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1059.006
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|contains: /python
+    CommandLine|contains: ' -c '
+  sel_fn:
+    CommandLine|contains:
+    - os.system(
+    - os.execl(
+    - os.execv(
+    - os.execve(
+    - subprocess.call(
+    - os.spawnl(
+  sel_sh:
+    CommandLine|contains:
+    - /bin/sh
+    - /bin/bash
+    - /bin/dash
+    - /bin/zsh
+    - sh -p
+    - bash -p
+    - '"sh"'
+    - '''sh'''
+    - '"bash"'
+    - '''bash'''
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

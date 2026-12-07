@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Suricata 경보 이름에 명령제어(CnC) 통신 표시가 있음
+id: c830e0b3-5e24-5746-9789-44e6e6c18242
+status: experimental
+description: 경보 이름에 CnC·Command and Control·Checkin 같은 표시가 있다. 분류가 다르게 매겨진 규칙이라도 감염
+  장비의 명령제어 통신일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1071
+logsource:
+  product: suricata
+  category: ids
+detection:
+  sel_type:
+    event_type: alert
+  sel_sig:
+    signature|contains:
+    - ' CnC'
+    - Command and Control
+    - ' C2 '
+    - C&C
+    - Beacon Checkin
+  condition: all of sel_*
+falsepositives:
+- 보안 업체 평판 조회 트래픽
+level: high
+license: SelS 자체 작성 규칙

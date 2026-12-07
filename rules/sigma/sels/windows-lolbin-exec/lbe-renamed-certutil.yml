@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 이름을 바꾼 certutil 실행
+id: 2a51025f-7010-5065-a1f8-318b47ac9502
+status: experimental
+description: 파일 내부 정보로는 certutil 인데 다른 이름으로 실행됐다. 다운로드 도구 사용을 숨기려고 이름을 바꾼 것이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1036.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    OriginalFileName: CertUtil.exe
+  filter:
+    Image|endswith: \certutil.exe
+  condition: sel and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

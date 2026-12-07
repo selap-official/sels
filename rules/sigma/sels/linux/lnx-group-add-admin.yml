@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 계정을 관리자 그룹(sudo/wheel)에 추가
+id: 2084d7dc-abac-51a0-b314-c4ead1b953db
+status: experimental
+description: 계정이 sudo·wheel·admin 그룹에 들어가 관리자 권한을 얻었다. 승인된 변경인지 확인해야 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1098
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel_usermod:
+    program:
+    - usermod
+    - gpasswd
+    group:
+    - sudo
+    - wheel
+    - admin
+    - root
+  sel_gpasswd:
+    program: gpasswd
+    message|re: added by \S+ to group (sudo|wheel|admin|root)$
+  condition: 1 of sel_*
+falsepositives:
+- 신규 관리자 지정
+level: medium
+license: SelS 자체 작성 규칙

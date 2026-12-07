@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Go 디버그 프로파일링(/debug/pprof, /debug/vars) 노출 탐색
+id: 90373933-24e7-5b80-8253-2ca63c92ff2d
+status: experimental
+description: /debug/pprof, /debug/vars 는 Go 서버의 메모리·명령줄·내부 상태를 보여 준다. 외부에 노출되면 정보
+  유출과 서비스 거부에 악용된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)^/debug/(pprof|vars|requests|events)(/|$)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

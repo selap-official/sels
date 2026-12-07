@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 공유 폴더 서버에 윈도 관리 공유(ADMIN$/C$) 접근 시도
+id: 6d406b09-30f4-5eb6-9cae-637f2823cd06
+status: experimental
+description: 리눅스 Samba/NAS 에 윈도 관리용 공유(ADMIN$, C$)로 접속하려는 요청이 왔다. 감염된 PC 의 웜이나 원격
+  실행 도구가 다른 장비로 퍼지려는 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1021.002
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - smbd
+    - samba
+    message|contains:
+    - service ADMIN$
+    - service C$
+    - service D$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

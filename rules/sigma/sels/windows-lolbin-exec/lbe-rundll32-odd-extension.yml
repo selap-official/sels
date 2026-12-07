@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: rundll32 가 DLL 이 아닌 확장자 파일 실행
+id: b011b5b6-2fcc-5188-995a-1a977f04bfa3
+status: experimental
+description: rundll32 에 .dat·.png·.tmp·.txt 같은 파일을 DLL 처럼 넣어 실행한다. 악성 DLL 을 다른 파일로
+  위장하는 전형적인 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.011
+- attack.t1036
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \rundll32.exe
+  - OriginalFileName: RUNDLL32.EXE
+  sel_ext:
+    CommandLine|re: (?i)\.(dat|png|jpe?g|gif|bmp|txt|tmp|log|bin|db|pdf|docx?|xlsx?|zip|csv|ini)"?\s*,
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

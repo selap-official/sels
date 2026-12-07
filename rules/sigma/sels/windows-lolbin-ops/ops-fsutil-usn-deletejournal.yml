@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: fsutil 로 파일 변경 기록(USN 저널) 삭제
+id: e65c754d-31a6-58ab-98da-6f8ac5dd74ad
+status: experimental
+description: fsutil usn deletejournal 로 디스크의 파일 변경 기록을 지웠다. 사고 조사 때 어떤 파일이 바뀌었는지 추적하지
+  못하게 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \fsutil.exe
+  - OriginalFileName:
+    - fsutil.exe
+  sel_cmd:
+    CommandLine|contains|all:
+    - usn
+    - deletejournal
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

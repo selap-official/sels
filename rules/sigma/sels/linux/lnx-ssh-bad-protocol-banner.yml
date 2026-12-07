@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SSH 포트에 SSH 가 아닌 데이터 전송
+id: 1d5a4da2-17d0-507c-8214-bd832dc55049
+status: experimental
+description: SSH 포트로 HTTP 요청 같은 엉뚱한 데이터가 들어왔다. 포트 스캐너가 서비스 종류를 알아내려 할 때 생긴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.002
+logsource:
+  product: linux
+  service: sshd
+detection:
+  sel:
+    program: sshd
+    message|contains:
+    - Bad protocol version identification
+    - 'kex_exchange_identification: client sent invalid protocol identifier'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

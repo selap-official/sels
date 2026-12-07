@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: FTP 서버(ProFTPD) 로그인 실패 급증
+id: bc7702c3-87cd-5934-a7ad-7c67aad1a93c
+status: experimental
+description: ProFTPD 에서 로그인 실패나 없는 계정 시도가 짧은 시간에 많다. FTP 계정 비밀번호 무차별 대입 공격일 가능성이 크다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110.001
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: proftpd
+    message|contains:
+    - (Login failed)
+    - no such user found from
+  timeframe: 5m
+  condition: sel | count() by hostname > 15
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

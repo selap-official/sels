@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자 폴더에서 네트워크 스캐너(netscan) 실행
+id: 46f57298-d5e1-5f9d-b815-161719bbefb9
+status: experimental
+description: SoftPerfect Network Scanner(netscan.exe) 가 임시·공용 폴더에서 실행됐다. 공격자가 내부 PC와
+  공유 폴더를 찾을 때 자주 쓰는 도구다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1046
+- attack.t1135
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith:
+    - \netscan.exe
+    - \netscan64.exe
+  sel_dir:
+    Image|contains:
+    - \AppData\
+    - \Temp\
+    - \Users\Public\
+    - \ProgramData\
+    - \Downloads\
+    - \PerfLogs\
+    - \Windows\Tasks\
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

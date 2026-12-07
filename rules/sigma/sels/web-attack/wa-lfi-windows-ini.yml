@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 윈도우 시스템 설정 파일(win.ini, boot.ini) 읽기 시도
+id: eaf7097c-ad9d-5120-8ddf-4b30c4a7064e
+status: experimental
+description: win.ini, system.ini, boot.ini 처럼 모든 윈도우에 있는 파일을 읽어 파일 읽기 취약점을 확인하려는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.discovery
+- attack.t1083
+- attack.collection
+- attack.t1005
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)(^|[/\\=:])(win|system|boot)\.ini\b
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

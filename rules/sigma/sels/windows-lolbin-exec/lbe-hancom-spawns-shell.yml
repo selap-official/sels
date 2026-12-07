@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한글(HWP) 등 한컴오피스 문서가 명령창/PowerShell 실행
+id: a8a3aca3-a85b-5d4c-a1ba-9534d0ef2354
+status: experimental
+description: 한글·한셀·한쇼 프로그램이 cmd 나 powershell 을 실행했다. 국내를 노린 악성 HWP 문서 공격에서 자주 보이는
+  모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1204.002
+- attack.t1059
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \Hwp.exe
+    - \HCell.exe
+    - \HShow.exe
+    - \HwpViewer.exe
+    - \Hword.exe
+  sel_child:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

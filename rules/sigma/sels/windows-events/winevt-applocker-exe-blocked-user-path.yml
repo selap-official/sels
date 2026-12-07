@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: AppLocker 가 사용자·임시 폴더의 프로그램 실행 차단
+id: f6d9a30a-d198-5921-a64e-314af9f10383
+status: experimental
+description: 실행 허용 목록(AppLocker) 정책이 AppData·Temp·다운로드 폴더의 프로그램 실행을 막았다. 사용자가 악성 첨부파일이나
+  다운로드 파일을 실행하려 했을 가능성이 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1204.002
+- attack.execution
+logsource:
+  product: windows
+  service: applocker
+detection:
+  selection:
+    EventID: 8004
+    FullFilePath|contains:
+    - \APPDATA\
+    - \TEMP\
+    - \DOWNLOADS\
+    - \USERS\PUBLIC\
+  condition: selection
+falsepositives:
+- 사용자가 허가되지 않은 일반 프로그램을 설치하려 한 경우
+level: medium
+license: SelS 자체 작성 규칙

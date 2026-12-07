@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: RegAsm/RegSvcs 가 임시·공용 폴더의 DLL 실행
+id: 7d8a91ce-72c0-5098-82ab-4ac631721daa
+status: experimental
+description: .NET 어셈블리 등록 도구 RegAsm·RegSvcs 로 Temp·Public·Downloads 의 DLL 을 등록한다.
+  등록 과정에서 DLL 안의 코드를 실행시키는 우회 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1218.009
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \RegAsm.exe
+    - \RegSvcs.exe
+  - OriginalFileName:
+    - RegAsm.exe
+    - RegSvcs.exe
+  sel_path:
+    CommandLine|contains:
+    - \AppData\Local\Temp\
+    - \Users\Public\
+    - \Downloads\
+    - \PerfLogs\
+    - \Windows\Temp\
+    - '%TEMP%'
+    - '%PUBLIC%'
+    - \$Recycle.Bin\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

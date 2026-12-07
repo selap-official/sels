@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 숨은 인터넷 익스플로러 개체로 스크립트를 받아 실행
+id: fce27232-68de-5baa-88af-20eb198d70d0
+status: experimental
+description: InternetExplorer.Application COM 개체로 페이지를 몰래 열어 본문 글자를 실행하는 행위. 브라우저
+  트래픽처럼 보이게 해서 감시를 피하려는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.command_and_control
+- attack.t1105
+- attack.t1559.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_com:
+    ScriptBlockText|contains: InternetExplorer.Application
+  sel_body:
+    ScriptBlockText|contains:
+    - .Document.Body
+    - innerText
+    - InnerHTML
+  sel_iex:
+    ScriptBlockText|re: (?i)\biex\b|invoke-expression
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

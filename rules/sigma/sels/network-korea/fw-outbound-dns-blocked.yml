@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 외부 DNS 서버로 직접 나가는 질의가 차단됨
+id: 6dfd29eb-f774-56ba-89fa-2da4e504377b
+status: experimental
+description: 사내 장비가 지정된 DNS 를 거치지 않고 외부 DNS 서버로 직접 질의하다 방화벽에 막혔다. 악성코드가 자체 DNS 서버를
+  쓰거나 DNS 터널링을 시도하는 정황일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1071.004
+- attack.t1568
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port: 53
+    action: BLOCK
+  src_internal:
+    src_ip|cidr: &id001
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  dst_internal:
+    dst_ip|cidr: *id001
+  condition: sel and src_internal and not dst_internal
+falsepositives:
+- DNS 서버를 직접 지정해 둔 PC·IoT 기기 (방화벽 정책 확인)
+level: low
+license: SelS 자체 작성 규칙

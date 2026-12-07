@@ -1,0 +1,22 @@
+title: netsh portproxy 포트 포워딩 설정
+id: bf6c8589-77c0-4b09-afaf-2c52a3eed08a
+status: experimental
+description: netsh interface portproxy 로 포트 포워딩을 만들어 내부망으로 우회 접속 경로를 만드는 행위.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.command-and-control
+- attack.t1090
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    CommandLine|contains|all:
+    - interface
+    - portproxy
+    - add
+  condition: selection
+falsepositives:
+- WSL 등 개발 환경 포트 설정
+level: medium

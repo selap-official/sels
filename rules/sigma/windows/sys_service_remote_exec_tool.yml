@@ -1,0 +1,31 @@
+title: 원격 실행 도구 서비스 설치 (PsExec 류)
+id: 8c2caa20-e54f-4d6c-a743-e1626438fe07
+status: experimental
+description: PSEXESVC·RemComSvc·paexec 등 원격 명령 실행 도구가 서비스로 설치됨. 측면 이동 신호.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.lateral-movement
+- attack.execution
+- attack.t1569.002
+- attack.t1021.002
+logsource:
+  product: windows
+  service: system
+detection:
+  selection_eid:
+    EventID: 7045
+  selection_name:
+  - ServiceName|contains:
+    - PSEXESVC
+    - RemComSvc
+    - PAExec
+    - csexec
+  - ImagePath|contains:
+    - PSEXESVC
+    - RemComSvc
+    - paexec
+  condition: all of selection_*
+falsepositives:
+- 관리자의 PsExec 사용
+level: medium

@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 기존 예약 작업이 인코딩된 PowerShell 명령으로 변경됨
+id: 1415241f-9ff1-531a-9c19-3274ebd23147
+status: experimental
+description: 이미 있던 예약 작업의 실행 명령이 인코딩된 PowerShell 로 바뀌었다. 정상 작업을 몰래 고쳐 악성코드를 숨기는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.005
+- attack.t1059.001
+- attack.t1027
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4702
+    TaskContentNew|contains:
+    - powershell
+    - pwsh
+  sel_enc:
+  - TaskContentNew|re: (?i)[\s>]-(e|ec|en|enc|enco|encodedcommand)\s+[A-Za-z0-9+/=]{16,}
+  - TaskContentNew|contains: FromBase64String
+  condition: selection and sel_enc
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: wmic 으로 다른 PC의 실행 중인 프로세스 조회
+id: 398ace6a-211b-5f51-908d-106adf58fc7f
+status: experimental
+description: wmic /node:<원격PC> process get/list 로 다른 컴퓨터에서 돌아가는 프로그램을 확인했다. 백신 종류나
+  관리자 접속 여부를 원격으로 살피는 정찰일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1057
+- attack.t1018
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \wmic.exe
+  - OriginalFileName:
+    - wmic.exe
+  sel_node:
+    CommandLine|contains: '/node:'
+  sel_p:
+    CommandLine|contains: process
+  sel_g:
+    CommandLine|contains:
+    - ' get'
+    - ' list'
+  filter_local:
+    CommandLine|contains:
+    - /node:localhost
+    - /node:127.0.0.1
+  condition: all of sel_* and not filter_local
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

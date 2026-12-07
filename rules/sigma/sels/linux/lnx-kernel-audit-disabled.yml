@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 커널 감사 기능 끔 (audit_enabled=0)
+id: ecc210ac-a044-5e5f-8a0f-b1d008af804a
+status: experimental
+description: 커널 감사 기능이 꺼졌다는 커널 기록이다. auditctl -e 0 으로 감사를 끄면 이후 모든 행위가 기록되지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.012
+logsource:
+  product: linux
+  service: auth
+detection:
+  sel:
+    program: kernel
+    message|contains: audit_enabled=0 old=1
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

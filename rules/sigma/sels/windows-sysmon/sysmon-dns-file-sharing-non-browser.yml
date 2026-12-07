@@ -1,0 +1,49 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 브라우저가 아닌 프로그램이 익명 파일 공유 서비스 주소 조회
+id: 45b65df1-f525-5a09-9dc4-a79be53d06bd
+status: experimental
+description: transfer.sh·file.io·gofile 같은 익명 파일 공유 서비스는 악성 파일 배포나 자료 유출에 자주 쓰인다.
+  브라우저가 아닌 프로그램이 접속하면 의심한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.exfiltration
+- attack.t1567.002
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  sel:
+    QueryName|endswith:
+    - transfer.sh
+    - file.io
+    - gofile.io
+    - anonfiles.com
+    - temp.sh
+    - 0x0.st
+    - bashupload.com
+    - filebin.net
+    - catbox.moe
+    - litterbox.catbox.moe
+    - oshi.at
+    - tmpfiles.org
+    - sendspace.com
+    - uploadfiles.io
+    - ufile.io
+  filter_browser:
+    Image|endswith:
+    - \chrome.exe
+    - \msedge.exe
+    - \firefox.exe
+    - \iexplore.exe
+    - \opera.exe
+    - \brave.exe
+    - \whale.exe
+    - \msedgewebview2.exe
+    - \vivaldi.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

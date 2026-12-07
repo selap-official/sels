@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Laravel 로그 파일(laravel.log) 요청
+id: 6348a249-6f4c-52e6-972e-58e28a1d5601
+status: experimental
+description: /storage/logs/laravel.log 는 Laravel 오류 기록으로 DB 접속 정보·내부 경로가 담길 수 있다.
+  웹으로 공개되면 안 되는 파일이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1083
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: /storage/logs/laravel(-\d{4}-\d{2}-\d{2})?\.log$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,40 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Office 신뢰할 수 있는 위치에 임시·다운로드 폴더 추가
+id: 5f2eedec-5ca8-523e-bced-33d9c4ae631b
+status: experimental
+description: Office 의 '신뢰할 수 있는 위치'에 다운로드·임시 폴더를 추가하면 그곳의 문서 매크로가 경고 없이 실행된다. 매크로
+  악성 문서를 실행시키기 위한 사전 작업이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_key:
+    TargetObject|contains: \Security\Trusted Locations\
+    TargetObject|endswith: \Path
+  sel_val:
+    Details|contains:
+    - \AppData\Local\Temp
+    - \Downloads
+    - \Users\Public
+    - \Windows\Temp
+    - C:\PerfLogs
+    - \Desktop
+  filter_default:
+    Details|contains:
+    - \Microsoft\Templates
+    - \Microsoft\Excel\XLSTART
+    - \Microsoft\Word\Startup
+    - \Microsoft\AddIns
+    - \Microsoft Office\
+    - \Microsoft\PowerPoint\
+    - \Microsoft\Access\
+  condition: all of sel_* and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

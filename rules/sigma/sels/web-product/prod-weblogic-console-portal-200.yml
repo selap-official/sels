@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 외부 IP 에게 WebLogic 콘솔 내부 화면이 열림
+id: 19c57f95-4af3-5fd0-8b11-ab6ef69e225a
+status: experimental
+description: 외부 IP 의 /console/console.portal 요청에 200 으로 답했다. 로그인 이후 화면이므로 관리자 계정 탈취나
+  인증 우회가 의심된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /console/console.portal
+  sel_status:
+    sc-status: 200
+  filter_internal:
+    c-ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - ::1/128
+    - fc00::/7
+  condition: sel and sel_status and not filter_internal
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

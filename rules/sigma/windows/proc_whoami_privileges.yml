@@ -1,0 +1,24 @@
+title: whoami 로 권한/그룹 정보 조회
+id: a7bae780-fe39-4cc7-889b-30b0204d0e2a
+status: experimental
+description: whoami /priv, /groups, /all 실행. 침투 직후 권한 확인 정찰에 흔히 쓰인다 (단일 이벤트).
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.discovery
+- attack.t1033
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith: \whoami.exe
+  selection_cli:
+    CommandLine|windash|contains:
+    - -priv
+    - -groups
+    - -all
+  condition: all of selection_*
+falsepositives:
+- 관리자/헬프데스크 작업
+level: low

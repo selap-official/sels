@@ -1,0 +1,48 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: sudo 로 root 셸 열기
+id: a637def2-828b-58ac-a1e1-aff47e40a8f9
+status: experimental
+description: sudo 로 bash/sh 같은 셸이나 su 를 root 권한으로 실행했다(sudo -i, sudo -s, sudo su -).
+  정상 관리에도 쓰이지만 이후 명령이 sudo 기록에 남지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1548.003
+logsource:
+  product: linux
+  service: sudo
+detection:
+  sel:
+    program: sudo
+    CommandLine:
+    - /bin/sh
+    - /bin/bash
+    - /bin/dash
+    - /bin/zsh
+    - /bin/ksh
+    - /bin/csh
+    - /bin/tcsh
+    - /bin/fish
+    - /bin/ash
+    - /usr/bin/sh
+    - /usr/bin/bash
+    - /usr/bin/dash
+    - /usr/bin/zsh
+    - /usr/bin/ksh
+    - /usr/bin/csh
+    - /usr/bin/tcsh
+    - /usr/bin/fish
+    - /usr/bin/ash
+    - /bin/su
+    - /usr/bin/su
+    - /bin/su -
+    - /usr/bin/su -
+    - /usr/bin/su - root
+    - /bin/su - root
+    - /usr/bin/su root
+  condition: sel
+falsepositives:
+- 관리자가 일상적으로 root 셸을 쓰는 환경
+level: low
+license: SelS 자체 작성 규칙

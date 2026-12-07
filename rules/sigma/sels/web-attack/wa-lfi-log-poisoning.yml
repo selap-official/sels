@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹서버 로그 파일 포함(로그 오염 공격) 시도
+id: 72dbfac4-85bf-512b-9e57-4c0b341754ec
+status: experimental
+description: 파일 포함 취약점으로 웹서버 접근·오류 로그를 읽어 들이는 시도. 로그에 미리 심은 PHP 코드를 실행시키는 공격에 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.discovery
+- attack.t1083
+- attack.execution
+- attack.t1059
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)(=|\.\./)\S*var/log/(apache2?|httpd|nginx|lighttpd)?/?(access|error)[._-]?log|(=|\.\./)\S*/var/log/(auth\.log|secure|messages|syslog|mail\.log)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

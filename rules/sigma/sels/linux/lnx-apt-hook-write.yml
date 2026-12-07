@@ -1,0 +1,47 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: apt 실행 훅 설정을 패키지 관리자 밖에서 추가
+id: 86fb1659-9a95-5990-a468-92ed6b6b033c
+status: experimental
+description: /etc/apt/apt.conf.d 에 패키지 관리자가 아닌 프로그램이 설정을 넣었다. APT::Update::Pre-Invoke
+  같은 훅으로 apt 를 쓸 때마다 root 권한 명령이 실행되게 할 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546.016
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+    TargetFilename|startswith: /etc/apt/apt.conf.d/
+  filter:
+    Image|endswith:
+    - /dpkg
+    - /rpm
+    - /apt
+    - /apt-get
+    - /yum
+    - /dnf
+    - /zypper
+    - /unattended-upgrade
+    - /packagekitd
+    - /snapd
+    - /microdnf
+    - /pacman
+    - /vim
+    - /vi
+    - /vim.basic
+    - /vim.tiny
+    - /nvim
+    - /nano
+    - /emacs
+    - /mcedit
+    - /sudo
+    - /apt-config
+    - /ucf
+  condition: sel and not filter
+falsepositives:
+- 프록시 설정 등을 넣는 관리 스크립트
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: git 훅 경로를 임시 폴더로 변경
+id: ce79fa64-7972-5abf-b91e-e4e042a85701
+status: experimental
+description: git config core.hooksPath 를 /tmp 같은 임시 폴더로 바꿨다. git 명령을 쓸 때마다 그 폴더의 스크립트가
+  실행되게 하는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /git
+    CommandLine|contains: core.hooksPath
+  sel_t:
+    CommandLine|contains:
+    - /tmp/
+    - /dev/shm/
+    - /var/tmp/
+  condition: sel and sel_t
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

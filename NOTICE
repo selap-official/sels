@@ -1,0 +1,14 @@
+SelS
+Copyright 2026 SELap
+
+이 제품은 Apache License 2.0 으로 배포됩니다 (LICENSE 파일 참고).
+rules/catalog 와 rules/sigma 의 탐지 규칙은 SELap 이 직접 작성한 것이며 같은 라이선스를 따릅니다.
+함께 쓰는 외부 구성 요소의 라이선스는 THIRD_PARTY.md 에 정리되어 있습니다.
+
+보증 없음·책임 제한: 이 제품은 "있는 그대로(AS IS)" 무상으로 제공되며, SELap 은 어떠한 보증도 하지 않고,
+관련 법령이 허용하는 최대 범위에서 이 제품의 사용으로 생긴 손해(탐지하지 못한 공격, 잘못된 차단·격리로 인한 장애 등)에
+책임지지 않습니다. 자세한 이용 조건은 TERMS.md 를 보십시오. 내려받거나 설치·사용하면 이용 조건에 동의한 것으로 봅니다.
+
+This product is provided "AS IS", free of charge, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, and SELap shall not be
+liable for any damages arising from its use, to the maximum extent permitted by applicable law
+(see Sections 7 and 8 of the Apache License 2.0 and TERMS.md).

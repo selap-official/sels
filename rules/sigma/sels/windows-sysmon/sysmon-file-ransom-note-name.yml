@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 랜섬웨어 협박 안내문 형태의 파일 이름 생성
+id: 88910d94-1c59-5246-a293-cf5786ffded4
+status: experimental
+description: 파일 이름이 'HOW_TO_DECRYPT', 'RESTORE_FILES', 'README_FOR_DECRYPT' 같은 파일이
+  생겼다. 랜섬웨어가 파일을 암호화한 뒤 폴더마다 남기는 협박 안내문의 전형적인 이름이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.impact
+- attack.t1486
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel:
+    TargetFilename|contains:
+    - \HOW_TO_DECRYPT
+    - \HOW-TO-DECRYPT
+    - \HOW_TO_RECOVER
+    - \HOW-TO-RECOVER
+    - \RESTORE_FILES
+    - \RESTORE-MY-FILES
+    - \README_FOR_DECRYPT
+    - \DECRYPT_INSTRUCTION
+    - \DECRYPT-FILES
+    - \YOUR_FILES_ARE_ENCRYPTED
+    - \FILES_ENCRYPTED
+    - \RECOVER-FILES
+    - \HELP_DECRYPT
+    - \_readme.txt
+    - \!!!_READ_ME
+    - \READ_ME_TO_DECRYPT
+    - \HOW_TO_BACK_FILES
+    - \_RECOVERY_+
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

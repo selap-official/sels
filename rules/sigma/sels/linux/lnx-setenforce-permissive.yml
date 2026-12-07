@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SELinux 보호 끄기 (setenforce 0)
+id: 65093f2c-36c4-5987-bc11-018091d9f81a
+status: experimental
+description: setenforce 0 으로 SELinux 를 허용(permissive) 모드로 바꿔 접근 통제를 멈췄다. 공격 도구가 막히지
+  않게 하려는 행동일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|re: ^(?:\S*/)?(?:setenforce)(?=\s|$)\s*(?:0|[Pp]ermissive)(?:\s|$)
+  condition: sel
+falsepositives:
+- 관리자의 일시적인 문제 해결
+level: medium
+license: SelS 자체 작성 규칙

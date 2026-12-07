@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 해킹용 리눅스 기본 이름(kali 등)의 PC 에서 로그인 성공
+id: 2f054d33-1715-5c2f-8d72-cfd15eced27a
+status: experimental
+description: 접속한 컴퓨터 이름이 kali, parrot 같은 침투 테스트용 리눅스의 기본 이름이다. 회사에 없는 공격자 장비가 접속했을
+  가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1078
+- attack.lateral_movement
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4624
+    WorkstationName:
+    - kali
+    - kali-linux
+    - parrot
+    - parrotsec
+    - blackarch
+    - pentoo
+    - backbox
+  condition: selection
+falsepositives:
+- 허가된 모의 해킹
+level: medium
+license: SelS 자체 작성 규칙

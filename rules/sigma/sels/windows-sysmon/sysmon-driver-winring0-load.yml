@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 하드웨어 직접 접근 드라이버(WinRing0) 로드
+id: 63f1c59f-5f75-5d16-b162-374da8409f2c
+status: experimental
+description: WinRing0 는 하드웨어 모니터링 도구가 쓰는 드라이버지만 채굴 악성코드도 CPU 성능을 끌어올리려고 함께 설치한다. 출처를
+  알 수 없는 경우 채굴 악성코드를 의심한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.impact
+- attack.t1496
+logsource:
+  product: windows
+  category: driver_load
+detection:
+  sel:
+    ImageLoaded|endswith:
+    - \WinRing0x64.sys
+    - \WinRing0.sys
+  filter_pf:
+    ImageLoaded|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 하드웨어 온도·팬 모니터링 프로그램
+level: medium
+license: SelS 자체 작성 규칙

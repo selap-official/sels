@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 컴퓨터 전체 PowerShell 실행 정책을 무제한으로 변경
+id: 9979b7f0-f45a-5df8-afec-99402c91a43c
+status: experimental
+description: Set-ExecutionPolicy 로 LocalMachine 범위를 Bypass/Unrestricted 로 바꾸는 행위.
+  서명 없는 스크립트를 어디서나 실행할 수 있게 해 공격을 쉽게 만든다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.execution
+- attack.t1059.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_cmd:
+    ScriptBlockText|re: (?i)set-executionpolicy\s[^\r\n]*\b(bypass|unrestricted)\b
+  sel_scope:
+    ScriptBlockText|re: (?i)-scope\s+(localmachine|machinepolicy)
+  condition: all of sel_*
+falsepositives:
+- 초기 서버 설정 스크립트
+level: medium
+license: SelS 자체 작성 규칙

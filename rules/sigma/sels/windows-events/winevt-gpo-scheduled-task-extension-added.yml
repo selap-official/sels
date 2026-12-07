@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 그룹 정책에 '예약 작업' 배포 기능 추가
+id: e421836b-6bbf-5e73-8654-a0cf9e71d53e
+status: experimental
+description: 그룹 정책에 예약 작업 확장이 붙었다. 도메인 전체 PC 에서 한꺼번에 명령을 실행하는 수법(랜섬웨어 배포에 자주 쓰임)일
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1484.001
+- attack.t1053.005
+- attack.execution
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5136
+    AttributeLDAPDisplayName:
+    - gPCMachineExtensionNames
+    - gPCUserExtensionNames
+    AttributeValue|contains: AADCED64-746C-4633-A97C-D61349046527
+  condition: selection
+falsepositives:
+- IT 팀이 GPO 로 예약 작업을 배포하는 경우
+level: medium
+license: SelS 자체 작성 규칙

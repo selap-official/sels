@@ -1,0 +1,40 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 원격 지원 도구(AnyDesk·TeamViewer 등) 서버 주소를 해당 프로그램 폴더 밖에서 조회
+id: d501455d-ddc8-5645-ab80-a75d1ccb4ddd
+status: experimental
+description: 원격 지원 서비스 서버 도메인을 다운로드·임시·공용 폴더에서 실행된 프로그램이 조회했다. 공격자·사기범이 원격 지원 도구를
+  몰래 깔아 PC 를 조종할 때 흔한 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1219
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  sel_q:
+    QueryName|endswith:
+    - .anydesk.com
+    - .teamviewer.com
+    - .rustdesk.com
+    - .screenconnect.com
+    - .splashtop.com
+    - .atera.com
+    - .supremocontrol.com
+    - .remoteutilities.com
+    - .getgo.com
+    - .meshcentral.com
+  sel_img:
+    Image|contains:
+    - \AppData\Local\Temp\
+    - \Windows\Temp\
+    - \Users\Public\
+    - \Downloads\
+    - C:\PerfLogs\
+    - \ProgramData\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

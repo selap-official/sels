@@ -1,0 +1,43 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 보안 감시 에이전트 중지·제거
+id: d2e4afcc-9f33-5678-b5ec-2942990e2bc8
+status: experimental
+description: systemctl/service 로 Wazuh·Falco·osquery·ClamAV·fail2ban 같은 보안 감시 프로그램을
+  멈추거나 껐다. 침입자가 탐지를 피하려 먼저 하는 행동이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - systemctl
+    - 'service '
+  sel_a:
+    CommandLine|contains:
+    - ' stop'
+    - ' disable'
+    - ' mask'
+  sel_s:
+    CommandLine|contains:
+    - wazuh
+    - ossec
+    - falco
+    - osqueryd
+    - auditbeat
+    - clamav
+    - clamd
+    - fail2ban
+    - crowdsec
+    - falcon-sensor
+    - mdatp
+    - aide
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: DB 관리 도구(phpMyAdmin, Adminer 등) 경로 탐색
+id: 09b5b27c-a211-5b42-865f-d4052a9edfc0
+status: experimental
+description: /phpmyadmin, /pma, /adminer.php 같은 DB 관리 도구 주소를 찾는 요청. 찾으면 비밀번호 대입이나
+  취약점 공격으로 DB 를 노린다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)^/(phpmyadmin[\w.-]*|pma|myadmin|mysqladmin|mysql-admin|dbadmin|sqladmin|sqlweb|websql|phppgadmin|pgadmin|adminer[\w.-]*\.php|adminer|sqlbuddy|mongo-express|rockmongo)(/|$)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

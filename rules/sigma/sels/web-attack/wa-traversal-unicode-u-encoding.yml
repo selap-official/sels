@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: '%u 유니코드 인코딩으로 숨긴 점·슬래시'
+id: 21a162f8-000e-555d-a486-7cded4315504
+status: experimental
+description: '%u002e, %u2215 처럼 IIS 식 유니코드 표기로 점과 슬래시를 숨겨 경로 검사를 우회하려는 시도.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.discovery
+- attack.t1083
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri-raw|re: (?i)%u(002e|002f|005c|2215|2216|ff0e|ff0f|2044|fe68)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

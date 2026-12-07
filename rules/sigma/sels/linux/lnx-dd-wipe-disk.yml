@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: dd 로 디스크 장치를 0/무작위 값으로 덮어쓰기
+id: f0c8817e-09fb-539a-b006-ce4f4f4de365
+status: experimental
+description: dd 로 /dev/zero·/dev/urandom 의 값을 디스크 장치(/dev/sda, /dev/nvme0n1 등)에 그대로
+  썼다. 파티션·데이터를 복구 불가능하게 지우는 파괴 행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1561.001
+- attack.t1561.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /dd
+    CommandLine|contains:
+    - if=/dev/zero
+    - if=/dev/urandom
+    - if=/dev/random
+  sel_d:
+    CommandLine|re: of=/dev/(?:sd[a-z]|nvme\d|vd[a-z]|xvd[a-z]|hd[a-z]|mmcblk\d|mapper/|md\d|dm-\d)
+  condition: sel and sel_d
+falsepositives:
+- 폐기 전 디스크 완전 삭제 작업
+level: critical
+license: SelS 자체 작성 규칙

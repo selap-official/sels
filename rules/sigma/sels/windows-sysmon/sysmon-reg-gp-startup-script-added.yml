@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 그룹 정책 시작·로그온 스크립트가 정책 서비스 밖에서 등록됨
+id: b5686c56-5a5f-517e-b9d2-66d5dc05e165
+status: experimental
+description: 컴퓨터 시작·로그온 때 실행되는 그룹 정책 스크립트 항목이 정책 서비스가 아닌 프로그램에 의해 직접 만들어졌다. 정책을 흉내
+  낸 지속성 설정일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1037.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Microsoft\Windows\CurrentVersion\Group Policy\Scripts\
+    TargetObject|endswith: \Script
+  filter_gp:
+    Image|endswith:
+    - \svchost.exe
+    - \gpupdate.exe
+    - \gpscript.exe
+    - \mmc.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

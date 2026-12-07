@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한컴오피스 EPS 처리기(gbb.exe)가 명령창·스크립트 실행
+id: febff698-0ced-5e88-861d-ed945202415d
+status: experimental
+description: 한글 문서의 EPS 그림을 처리하는 고스트스크립트(gbb.exe)가 cmd·powershell·스크립트를 실행했다. 악성 EPS
+  개체를 이용한 HWP 취약점 공격의 전형적인 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1203
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \gbb.exe
+    - \gswin32c.exe
+    - \gswin64c.exe
+  sel_child:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

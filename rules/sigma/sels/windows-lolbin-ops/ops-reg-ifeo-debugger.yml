@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: reg 명령으로 실행 파일 가로채기(IFEO Debugger) 설정
+id: f373ee66-504c-5cf9-995b-190f4d86fe93
+status: experimental
+description: Image File Execution Options 에 Debugger 값을 넣어 특정 프로그램이 실행될 때 다른 프로그램이
+  대신 뜨게 했다. 로그인 화면 뒷문이나 보안 도구 무력화에 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.persistence
+- attack.t1546.012
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \reg.exe
+  - OriginalFileName:
+    - reg.exe
+  sel_op:
+    CommandLine|contains: ' add '
+  sel_key:
+    CommandLine|contains: image file execution options
+  sel_v:
+    CommandLine|contains: debugger
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

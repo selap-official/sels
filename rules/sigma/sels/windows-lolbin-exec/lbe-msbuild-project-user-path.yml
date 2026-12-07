@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: MSBuild 가 임시·공용 폴더의 프로젝트 파일 실행
+id: 16bd5f45-da93-5b2a-a3a3-128e337a4272
+status: experimental
+description: .NET 빌드 도구 MSBuild 로 Temp·Public·Downloads 폴더의 프로젝트 파일을 실행한다. 프로젝트 파일
+  안에 숨긴 C# 코드를 컴파일 없이 바로 실행하는 공격 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1127.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \MSBuild.exe
+  - OriginalFileName: MSBuild.exe
+  sel_path:
+    CommandLine|contains:
+    - \AppData\Local\Temp\
+    - \Users\Public\
+    - \Downloads\
+    - \PerfLogs\
+    - \Windows\Temp\
+    - '%TEMP%'
+    - '%PUBLIC%'
+    - \$Recycle.Bin\
+  condition: all of sel_*
+falsepositives:
+- 개발자가 임시 폴더에서 빌드하는 경우
+level: medium
+license: SelS 자체 작성 규칙

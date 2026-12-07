@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 파일 이름에 글자 방향 뒤집기 문자(RTLO) 사용
+id: e65b8b40-0ff3-5a80-9085-0300b4664e17
+status: experimental
+description: 파일 이름에 오른쪽→왼쪽 표시 문자(U+202E)가 들어 있다. 'exe.pdf' 처럼 보이게 확장자를 속이는 공격 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1036.002
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel:
+    TargetFilename|contains: ‮
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

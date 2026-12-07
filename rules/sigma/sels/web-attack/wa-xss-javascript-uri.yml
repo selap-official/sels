@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 'javascript: 주소를 파라미터에 넣는 XSS'
+id: ad0a6718-39eb-5e27-8739-58fa30c02414
+status: experimental
+description: '링크나 이동 주소 파라미터에 javascript: 를 넣어, 사용자가 누르면 스크립트가 실행되게 하는 시도.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1189
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-query|re: (?i)(=|\(|\[|\"|')\s*(java|vb|live)[\s/]*script\s*:\s*(alert|prompt|confirm|eval|fetch|document|window|location|top|self|parent|this|void|import|atob|settimeout|\(|/|\[|%|'|\"|`|\w+\s*\()
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: String.fromCharCode·atob 로 숨긴 스크립트 주입
+id: c58b51a3-dbe3-5e7e-a66d-01ac9fc49008
+status: experimental
+description: String.fromCharCode, atob, eval(unescape(...)) 로 악성 스크립트를 숫자나 base64
+  로 감춰 필터를 피하는 XSS 변형.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1189
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)(string\s*\.\s*fromcharcode\s*\(\s*\d|\beval\s*\(\s*(atob|unescape|decodeuricomponent|string\.fromcharcode|location|name)\b|\bnew\s+function\s*\(|\bsettimeout\s*\(\s*['\"`]|\batob\s*\(\s*['\"])
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

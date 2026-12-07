@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: TP-Link 공유기 locale 설정 경로 요청 (CVE-2023-1389 대상)
+id: 2fd649c8-b3cd-51eb-a184-3b5fe8cb5aad
+status: experimental
+description: TP-Link Archer 공유기의 /cgi-bin/luci/;stok=/locale 은 CVE-2023-1389 로 로그인
+  없이 명령이 실행된 경로이며, Mirai 계열이 대량으로 노렸다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2023-1389
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|contains: /cgi-bin/luci/;stok=/locale
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

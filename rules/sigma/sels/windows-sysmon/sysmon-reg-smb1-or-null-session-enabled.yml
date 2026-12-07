@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 오래된 SMBv1 켜기 또는 익명(널 세션) 공유 접근 허용
+id: 60d6ee39-5e3f-57f9-b93d-e65a178c60ed
+status: experimental
+description: 취약한 SMBv1 서버 기능을 켜거나 익명 사용자의 공유 접근 제한을 풀었다. 웜·랜섬웨어 확산이나 정보 수집에 이용될 수
+  있는 설정 약화이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1112
+- attack.lateral_movement
+- attack.t1021.002
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_smb1:
+    TargetObject|endswith: \Services\LanmanServer\Parameters\SMB1
+    Details: DWORD (0x00000001)
+  sel_null:
+    TargetObject|endswith: \Services\LanmanServer\Parameters\RestrictNullSessAccess
+    Details: DWORD (0x00000000)
+  sel_anon:
+    TargetObject|endswith: \Control\Lsa\RestrictAnonymous
+    Details: DWORD (0x00000000)
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  condition: 1 of sel_* and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

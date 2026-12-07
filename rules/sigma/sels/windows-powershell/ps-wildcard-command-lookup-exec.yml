@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 와일드카드로 명령어 이름을 찾아 실행하는 난독화
+id: cbcb90bb-c995-59fe-bf93-0d3496eefadb
+status: experimental
+description: '&(Get-Command i*x) 처럼 명령 이름 일부만 적고 와일드카드로 찾아 실행하는 행위. 키워드 탐지를 피하려는 수법이다.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1027
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)[&.]\s*\(\s*(gcm|get-command|get-alias|gal)\s+['"]?[a-z\-]*[\*\?][a-z\*\?\-]*['"]?\s*\)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

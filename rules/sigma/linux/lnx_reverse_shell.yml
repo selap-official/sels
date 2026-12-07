@@ -1,0 +1,45 @@
+title: 리버스 셸 실행 명령
+id: e44d08b0-7331-4258-94e4-17acbccc2ece
+status: experimental
+description: /dev/tcp 리다이렉션, nc -e, socat exec, 스크립트 언어 소켓 등 원격지로 셸을 넘겨주는 명령.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.execution
+- attack.t1059.004
+- attack.command-and-control
+- attack.t1071
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_devtcp:
+    CommandLine|contains:
+    - /dev/tcp/
+    - /dev/udp/
+  selection_nc:
+    CommandLine|re: \bn(c|cat|etcat)\b.*\s-[a-z]*[ec]\s
+  selection_misc:
+    CommandLine|contains:
+    - bash -i >&
+    - sh -i >&
+    - 'socat exec:'
+    - socat tcp-connect
+    - 0<&196;exec
+    - mkfifo /tmp/
+  selection_lang:
+    CommandLine|contains|all:
+    - socket
+    - connect
+    - -c
+    Image|endswith:
+    - python
+    - python3
+    - python2
+    - perl
+    - ruby
+    - php
+  condition: 1 of selection_*
+falsepositives:
+- 알려진 오탐 없음
+level: critical

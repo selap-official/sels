@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Magento 설정 파일(env.php, local.xml) 요청
+id: a0fd795f-6209-5f87-9741-a15b0500ebeb
+status: experimental
+description: Magento 의 /app/etc/env.php, /app/etc/local.xml 은 DB 비밀번호와 암호화 키가 든 설정
+  파일이다. 웹으로 요청될 이유가 없다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1552.001
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: /app/etc/(env\.php|local\.xml|config\.php)$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

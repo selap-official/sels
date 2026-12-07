@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: AppArmor 보호 끄기
+id: 2e5612cc-5161-5007-bed3-404569898f59
+status: experimental
+description: aa-teardown 으로 AppArmor 프로필을 전부 내리거나 apparmor 서비스를 멈추고 껐다. 프로그램별 접근 통제가
+  사라진다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel_td:
+    CommandLine|contains: aa-teardown
+  sel_svc:
+    CommandLine|contains:
+    - systemctl stop apparmor
+    - systemctl disable apparmor
+    - systemctl mask apparmor
+    - service apparmor stop
+    - systemctl disable --now apparmor
+  condition: 1 of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

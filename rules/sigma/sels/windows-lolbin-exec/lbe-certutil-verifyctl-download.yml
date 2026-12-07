@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: certutil -verifyctl 로 원격 파일 내려받기
+id: b01c7c29-9a9b-5956-b2ba-5944d0928fcd
+status: experimental
+description: certutil 의 인증서 신뢰 목록 확인 기능(-verifyctl)에 웹 주소를 넣어 파일을 받아 오는 우회 방식. 정상
+  업무에서는 거의 쓰지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \certutil.exe
+  - OriginalFileName: CertUtil.exe
+  sel_cmd:
+    CommandLine|contains: verifyctl
+  sel_url:
+    CommandLine|contains:
+    - http://
+    - https://
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

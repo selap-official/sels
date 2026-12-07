@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Go 프로그램 디버그(pprof) 경로 요청
+id: fd85e37f-d2a9-5cb9-8261-096e668b6a79
+status: experimental
+description: /debug/pprof, /debug/vars 는 Go 로 만든 서버의 내부 상태(메모리, 명령줄)를 보여 주는 디버그 경로다.
+  운영 서버에 열려 있으면 정보가 샌다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1083
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith:
+    - /debug/pprof
+    - /debug/vars
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Advanced IP Scanner 를 설치 없이(포터블) 실행
+id: 145cbfc6-24bf-575c-93e4-8193fad730e9
+status: experimental
+description: 네트워크 스캐너 Advanced IP Scanner 가 /portable 옵션으로 설치 없이 실행됐다. 랜섬웨어 조직이 내부망
+  PC를 찾을 때 즐겨 쓰는 방식이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1046
+- attack.t1018
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith:
+    - \advanced_ip_scanner.exe
+    - \advanced_ip_scanner_console.exe
+  sel_cmd:
+    CommandLine|contains: /portable
+  condition: all of sel*
+falsepositives:
+- IT 담당자가 휴대용으로 쓰는 경우
+level: medium
+license: SelS 자체 작성 규칙

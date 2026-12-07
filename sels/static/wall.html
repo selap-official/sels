@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SelS 글로벌 위협 관제 상황판</title>
+<link rel="stylesheet" href="/static/wall.css">
+</head>
+<body class="wall">
+<canvas id="map" class="w-stage"></canvas>
+
+<header class="w-top">
+  <div class="w-left">
+    <span class="w-clock" id="clock"></span>
+    <span class="w-live"><i></i>LIVE</span>
+  </div>
+
+  <div class="w-brand">
+    <span class="w-mark" aria-hidden="true">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+    </span>
+    <b>SelS</b>
+    <span>GLOBAL THREAT COMMAND</span>
+  </div>
+
+  <div class="w-ctl">
+    <div class="w-range" id="range" role="group" aria-label="기간">
+      <button data-h="1">1시간</button>
+      <button data-h="24" class="active">24시간</button>
+      <button data-h="168">7일</button>
+      <button data-h="720">30일</button>
+    </div>
+    <a href="/" class="w-btn">대시보드</a>
+    <a href="/soc" class="w-btn">위협 관제</a>
+    <button id="full" class="w-btn">전체 화면</button>
+  </div>
+</header>
+
+<main class="w-grid">
+  <section class="w-col">
+    <div class="w-panel">
+      <h2>먼저 볼 곳<span class="w-sub">우선 대응</span></h2>
+      <div id="issues" class="w-list"></div>
+    </div>
+    <div class="w-panel">
+      <h2>최근 경보<span class="w-sub">실시간 탐지</span></h2>
+      <div id="events" class="w-list"></div>
+    </div>
+    <div class="w-panel w-grow">
+      <h2>경보 추이<span class="w-sub" id="trend-step"></span></h2>
+      <canvas id="trend" class="w-chart"></canvas>
+    </div>
+  </section>
+
+  <section class="w-mid">
+    <div class="w-levelcard">
+      <canvas id="gauge"></canvas>
+      <div class="w-level"><b id="level">-</b></div>
+      <div class="w-steps" id="steps"><span>정상</span><span>관심</span><span>주의</span><span>경계</span><span>위험</span></div>
+      <div class="w-why" id="level-why"></div>
+    </div>
+    <div class="w-space"></div>
+    <div id="map-note" class="w-note"></div>
+    <div class="w-legend">
+      <span><i class="d expo-exposed"></i>노출·침입 의심</span>
+      <span><i class="d expo-possible"></i>확인 필요</span>
+      <span><i class="d expo-attempt"></i>시도만</span>
+      <span><i class="d expo-blocked"></i>막힘</span>
+      <span><i class="d home"></i>보호 대상</span>
+    </div>
+    <div class="w-tiles">
+      <div><b id="t-alerts">-</b><span>경보</span></div>
+      <div><b id="t-actors">-</b><span>공격 출발지</span></div>
+      <div><b id="t-exposed" class="c-bad">-</b><span>노출·침입 의심</span></div>
+      <div><b id="t-possible" class="c-warn">-</b><span>확인 필요</span></div>
+      <div><b id="t-blocked" class="c-ok">-</b><span>차단 중</span></div>
+      <div><b id="t-pending">-</b><span>승인 대기</span></div>
+    </div>
+  </section>
+
+  <section class="w-col">
+    <div class="w-panel">
+      <h2>위험도 현황<span class="w-sub">등급 비중</span></h2>
+      <div class="w-donut">
+        <canvas id="donut"></canvas>
+        <div id="donut-legend" class="w-dl"></div>
+      </div>
+    </div>
+    <div class="w-panel">
+      <h2>나라별 출발지<span class="w-sub">TOP 5</span></h2>
+      <div id="countries" class="w-bars"></div>
+    </div>
+    <div class="w-panel w-grow">
+      <h2>공격 출발지<span class="w-sub">탐지 횟수 순</span></h2>
+      <div id="top" class="w-bars"></div>
+    </div>
+  </section>
+</main>
+<div id="tip" class="w-tip hidden"></div>
+<script src="/static/wall.js"></script>
+</body>
+</html>

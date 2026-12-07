@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: taskkill 로 백신·보안 프로세스 강제 종료
+id: 5706d1f3-31bb-5b48-a370-76abef297325
+status: experimental
+description: taskkill 로 Defender 나 다른 보안 제품 프로세스를 강제로 끝내려 했다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \taskkill.exe
+  - OriginalFileName:
+    - taskkill.exe
+  sel_av:
+    CommandLine|contains:
+    - msmpeng
+    - msseces
+    - nissrv
+    - mssense
+    - sysmon
+    - avp.exe
+    - ekrn
+    - sophos
+    - mbamservice
+    - bdagent
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

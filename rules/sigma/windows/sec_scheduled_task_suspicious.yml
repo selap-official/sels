@@ -1,0 +1,35 @@
+title: 의심스러운 내용의 예약 작업 생성 (4698)
+id: c663835f-0d3e-4436-888e-61364b378d32
+status: experimental
+description: 새로 등록된 예약 작업의 실행 내용에 스크립트 해석기, 임시 폴더, 원격 URL 이 포함됨.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.persistence
+- attack.execution
+- attack.t1053.005
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_eid:
+    EventID: 4698
+  selection_content:
+    TaskContent|contains:
+    - powershell
+    - cmd /c
+    - cmd.exe
+    - mshta
+    - wscript
+    - cscript
+    - rundll32
+    - regsvr32
+    - \Temp\
+    - \Users\Public\
+    - '<Arguments>http'
+  condition: all of selection_*
+  # 참고: 모든 작업 XML 에 xmlns="http://schemas.microsoft.com/..." 가 있고, OneDrive·Zoom 등 사용자별
+  # 업데이터는 AppData 에서 실행되므로 'http' 와 '\AppData\' 단독 조건은 정상 작업 전부를 탐지해 제외함
+falsepositives:
+- 소프트웨어 업데이트 작업
+level: medium

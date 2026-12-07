@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: net 명령으로 원격 데스크톱 사용자 그룹에 계정 추가
+id: 0aa4fc43-d6ee-5add-bc2a-ec4fda08897a
+status: experimental
+description: Remote Desktop Users 그룹에 계정을 넣어 원격 접속을 허용했다. 공격자가 다시 들어올 통로를 만드는 행위일
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1098
+- attack.t1021.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \net.exe
+    - \net1.exe
+  - OriginalFileName:
+    - net.exe
+    - net1.exe
+  sel_cmd:
+    CommandLine|contains:
+    - remote desktop users
+    - 원격 데스크톱 사용자
+  sel_add:
+    CommandLine|windash|contains: ' -add'
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

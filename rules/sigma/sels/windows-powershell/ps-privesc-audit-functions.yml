@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 권한 상승 취약점 점검 공격 함수 사용
+id: 8b400fdc-41a2-5fe8-b7a2-ce1251907690
+status: experimental
+description: Invoke-AllChecks, Get-ModifiableServiceFile, Invoke-ServiceAbuse 같은 함수로
+  권한 상승이 가능한 설정을 찾거나 악용하는 행위.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.privilege_escalation
+- attack.t1574.010
+- attack.discovery
+- attack.t1082
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|contains:
+    - Invoke-AllChecks
+    - Invoke-PrivescAudit
+    - Get-ModifiableServiceFile
+    - Get-UnquotedService
+    - Invoke-ServiceAbuse
+    - Write-ServiceBinary
+    - Find-PathDLLHijack
+    - Get-RegistryAlwaysInstallElevated
+    - Write-UserAddMSI
+    - Invoke-PrivEscCheck
+    - Invoke-PrivescCheck
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

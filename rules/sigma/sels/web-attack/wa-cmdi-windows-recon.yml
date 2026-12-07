@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 구분 기호 뒤 윈도우 정찰 명령(net user, dir c:\ 등) 주입
+id: bbd99c5e-bdcb-59e6-80d4-982141ac29bf
+status: experimental
+description: '&net user, |dir c:\, &tasklist 처럼 윈도우 정찰 명령을 파라미터에 이어 붙여 서버 정보를 알아내려는
+  시도.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)(&|\||;)\s*(net1?\s+(user|localgroup|group|share|view)\b|dir\s+[a-z]:\\|tasklist\b|wmic\s+\w+|certutil\s+-|reg\s+query\b|netstat\s+-)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

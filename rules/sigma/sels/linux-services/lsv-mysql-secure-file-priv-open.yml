@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: DB 파일 쓰기 위치 제한 해제 경고 (secure-file-priv)
+id: a3d2ebe7-c8fe-51cb-84d7-32246092440a
+status: experimental
+description: MySQL 이 '파일을 아무 곳에나 쓸 수 있게 설정됐다'고 경고했다. 이 상태에선 SQL 로 웹 폴더에 웹셸을 써 넣는 공격이
+  가능해진다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1505.003
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - mysqld
+    - mariadbd
+    - mariadb
+    - mysql
+    message|contains: Insecure configuration for --secure-file-priv
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

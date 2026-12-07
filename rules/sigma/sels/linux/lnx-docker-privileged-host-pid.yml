@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 호스트 프로세스 공간을 공유하는 특권 컨테이너 실행
+id: c7eeb0cb-deb8-5588-9188-12741bec8364
+status: experimental
+description: docker run 에 --privileged 와 --pid=host 를 함께 써서 호스트의 모든 프로세스에 접근 가능한 컨테이너를
+  띄웠다. nsenter 로 바로 호스트 셸을 얻을 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1611
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|re: (?:^|/|\s)(?:docker|podman|nerdctl)(?:\s+container)?\s+(?:run|create)\s
+    CommandLine|contains: --privileged
+  sel_p:
+    CommandLine|contains:
+    - --pid=host
+    - --pid host
+  condition: sel and sel_p
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

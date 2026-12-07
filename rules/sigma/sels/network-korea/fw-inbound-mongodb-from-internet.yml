@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 MongoDB(27017) 접속이 허용됨
+id: 2553b9a7-d0f7-53d4-b103-bf85d380a916
+status: experimental
+description: 외부 주소가 MongoDB 포트에 접속했다. 인증 없이 열린 MongoDB 는 데이터를 지우고 몸값을 요구하는 공격에 자주
+  당한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.impact
+- attack.t1485
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port:
+    - 27017
+    - 27018
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and not src_internal and not blocked
+falsepositives:
+- 인증을 건 상태로 외부 앱 서버가 직접 접속하는 구성
+level: high
+license: SelS 자체 작성 규칙

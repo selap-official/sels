@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: group_concat/string_agg 로 여러 행을 한꺼번에 빼내는 SQL 인젝션
+id: 357a3558-ecac-5269-b847-834f8988bdc1
+status: experimental
+description: group_concat, string_agg, listagg 로 여러 줄의 데이터(아이디·비밀번호 등)를 한 칸에 이어 붙여
+  한 번에 유출하려는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)\b(group_concat|string_agg|listagg|xmlagg)\s*\(\s*\w
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

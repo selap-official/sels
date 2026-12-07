@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Citrix NetScaler OpenID 설정 경로 요청 (CVE-2023-4966 대상)
+id: d41803d1-105c-54c2-bfe7-7c98f2ee73bf
+status: experimental
+description: Citrix NetScaler(ADC/Gateway)의 /oauth/idp/.well-known/openid-configuration
+  은 CitrixBleed(CVE-2023-4966) 세션 토큰 유출 공격이 쓴 경로다. NetScaler 를 OAuth 인증 서버로 쓰지 않는다면
+  요청될 일이 거의 없다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2023-4966
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /oauth/idp/.well-known/openid-configuration
+  condition: sel
+falsepositives:
+- NetScaler 를 OAuth IdP 로 쓰는 환경
+level: medium
+license: SelS 자체 작성 규칙

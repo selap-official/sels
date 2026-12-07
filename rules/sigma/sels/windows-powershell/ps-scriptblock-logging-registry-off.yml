@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 레지스트리로 PowerShell 스크립트 블록 로깅 끄기
+id: 4d875fc9-5ef4-5611-b14e-2a4d17794236
+status: experimental
+description: 정책 레지스트리의 EnableScriptBlockLogging 등을 0 으로 바꾸거나 지우는 행위. 공격 흔적이 남지 않도록
+  감사 기능을 끄는 것이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+- attack.t1562.002
+- attack.t1112
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_key:
+    ScriptBlockText|contains:
+    - PowerShell\ScriptBlockLogging
+    - PowerShell\ModuleLogging
+    - PowerShell\Transcription
+  sel_off:
+    ScriptBlockText|re: (?i)(set-itemproperty|new-itemproperty|\bsp\s)[^\r\n]*-value\s+0\b|remove-itemproperty|remove-item\s
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

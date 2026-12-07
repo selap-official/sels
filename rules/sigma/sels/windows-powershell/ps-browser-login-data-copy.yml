@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 브라우저 비밀번호 저장 파일(Login Data/logins.json) 복사·읽기
+id: dea83ccc-172b-5c4e-9410-4ff68a6c2594
+status: experimental
+description: 크롬·엣지의 Login Data 나 파이어폭스의 logins.json·key4.db 를 복사하거나 읽는 행위. 브라우저에 저장된
+  비밀번호를 훔치려는 것이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1555.003
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_act:
+    ScriptBlockText|re: (?i)copy-item|\bcopy\b|\bcp\b|get-content|readallbytes|\[io\.file\]::copy|compress-archive
+  sel_file:
+    ScriptBlockText|re: (?i)(chrome|edge|brave|whale)[^\r\n]*\\user data\\[^\r\n]*login
+      data|firefox\\profiles[^\r\n]*(logins\.json|key4\.db)
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

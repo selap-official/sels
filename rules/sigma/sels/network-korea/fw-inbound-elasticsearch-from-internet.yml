@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 Elasticsearch(9200/9300) 접속이 허용됨
+id: 427e4a7c-b1b1-5d63-add5-23f4c15e2f66
+status: experimental
+description: 외부 주소가 Elasticsearch 포트에 접속했다. 인증 없이 열린 검색 서버는 고객 데이터 대량 유출 사고의 단골 원인이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.collection
+- attack.t1213
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port:
+    - 9200
+    - 9300
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and not src_internal and not blocked
+falsepositives:
+- 인증을 적용하고 외부 서비스에 공개한 검색 서버
+level: high
+license: SelS 자체 작성 규칙

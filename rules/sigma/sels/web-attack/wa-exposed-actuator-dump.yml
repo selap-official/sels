@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스프링 Actuator 메모리 덤프(heapdump, threaddump) 요청
+id: d325f572-9d62-5c86-998d-262bd05f355e
+status: experimental
+description: /actuator/heapdump 는 서버 메모리 전체를 파일로 내려준다. 안에 로그인 세션·비밀번호가 그대로 들어 있어 매우
+  위험하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.credential_access
+- attack.t1552.001
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)(/actuator/(heapdump|threaddump|dump|jolokia(/list)?|logfile|httptrace|trace|auditevents|sessions)|^/(heapdump|threaddump|jolokia(/list)?))$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

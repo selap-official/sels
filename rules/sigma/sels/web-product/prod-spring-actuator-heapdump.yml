@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Spring Boot actuator 메모리 덤프(heapdump) 요청
+id: 22c85284-5a77-54d8-83aa-1fa399131e46
+status: experimental
+description: /actuator/heapdump 는 서버 메모리 전체를 파일로 내려 준다. 메모리 안의 비밀번호·세션이 그대로 유출될 수
+  있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|endswith:
+    - /actuator/heapdump
+    - /heapdump
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

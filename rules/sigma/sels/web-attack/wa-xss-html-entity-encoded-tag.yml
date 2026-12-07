@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: HTML 엔티티·이스케이프로 감춘 태그 주입
+id: ab0d1806-ee07-58ce-8f24-d7b5ca5729c2
+status: experimental
+description: '&#x3c;script, \x3cimg, \u003csvg 처럼 < 기호를 다른 표기로 바꿔 필터를 피한 뒤 태그를 주입하려는
+  시도.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1189
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)(&#x0*3c;?|&#0*60;?|&lt;|\\x3c|\\u003c|\\u00253c)\s*/?\s*(script|img|svg|iframe|body|details|object|embed)\b
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: MSSQL 위험 저장 프로시저(sp_OACreate, xp_dirtree 등) 호출
+id: 898b8192-0209-551c-9b3b-025c469305a4
+status: experimental
+description: sp_oacreate, xp_dirtree, xp_regread, openrowset 같은 MSSQL 확장 기능을 SQL 인젝션으로
+  불러 명령 실행·파일 접근·외부 접속을 하려는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.execution
+- attack.t1059
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)\b(sp_oacreate|sp_oamethod|xp_dirtree|xp_fileexist|xp_regread|xp_regwrite|xp_servicecontrol|openrowset|opendatasource)\s*[('\s]
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 외부에서 WebLogic 관리 콘솔 접근
+id: 7b215795-41db-5c48-b52b-072adb869054
+status: experimental
+description: Oracle WebLogic 관리 콘솔(/console) 로그인 화면을 외부에서 요청했다. WebLogic 콘솔은 인증 우회
+  취약점이 여러 번 나온 곳이라 인터넷에 열려 있으면 안 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith:
+    - /console/login/
+    - /console/console.portal
+    - /console/css/
+    - /console/images/
+  filter_internal:
+    c-ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - ::1/128
+    - fc00::/7
+  condition: sel and not filter_internal
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

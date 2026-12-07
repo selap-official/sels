@@ -1,0 +1,48 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 스크립트·명령 도구가 인증서 개인키 파일을 열어 봄 (파일 감사 4663)
+id: 900eb9dc-b996-53d8-941f-5225112bf370
+status: experimental
+description: 파일 감사가 설정된 인증서 개인키(signPri.key·GPKI 키)를 cmd·PowerShell·스크립트 실행기가 읽었다.
+  정상적인 전자서명은 브라우저·보안 프로그램이 하므로 탈취 시도일 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1552.004
+- sels.korea
+- attack.collection
+- attack.t1005
+logsource:
+  product: windows
+  service: security
+detection:
+  sel_eid:
+    EventID: 4663
+  sel_obj:
+    ObjectName|endswith:
+    - \signPri.key
+    - \kmPri.key
+    - _sig.key
+    - _env.key
+  sel_proc:
+    ProcessName|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \certutil.exe
+    - \7z.exe
+    - \7za.exe
+    - \rar.exe
+    - \curl.exe
+    - \robocopy.exe
+    - \xcopy.exe
+  condition: all of sel_*
+falsepositives:
+- 인증서 백업 스크립트
+level: high
+license: SelS 자체 작성 규칙

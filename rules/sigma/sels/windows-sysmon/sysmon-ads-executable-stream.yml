@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 파일 뒤에 숨은 실행 파일·스크립트 스트림(ADS) 생성
+id: 47567339-3c7d-5ca4-af85-e946756c8184
+status: experimental
+description: NTFS 대체 데이터 스트림(파일:숨은이름) 형태로 .exe·.dll·.ps1 같은 실행 가능한 내용이 저장됐다. 탐색기에서
+  보이지 않게 악성 코드를 숨기는 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1564.004
+logsource:
+  product: windows
+  category: create_stream_hash
+detection:
+  sel:
+    TargetFilename|re: (?i)^[a-z]:\\.+:[^\\:]+\.(exe|dll|scr|ps1|vbs|vbe|js|jse|hta|bat|cmd|wsf|sys|cpl)$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

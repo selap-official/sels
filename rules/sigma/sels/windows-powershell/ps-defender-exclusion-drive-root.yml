@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 드라이브 전체를 Defender 검사 예외로 추가
+id: 12bdac4d-39c9-550a-9122-b9732e48290d
+status: experimental
+description: C:\ 같은 드라이브 전체를 검사 예외로 등록하는 행위. 사실상 백신을 끄는 것과 같아 공격자가 매우 자주 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)(add|set)-mppreference[^\r\n]*-exclusionpath\s+['"]?[a-z]:\\?['"]?(\s|$|;|,)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

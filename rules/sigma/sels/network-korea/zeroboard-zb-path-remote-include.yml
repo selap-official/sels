@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 제로보드 _zb_path 파라미터로 외부 파일 포함(RFI)을 시도함
+id: 9b410685-9325-52fe-9321-69cddd3187f5
+status: experimental
+description: 구형 제로보드의 _zb_path 파라미터에 외부 주소를 넣었다. 패치되지 않은 제로보드가 공격자 서버의 PHP 코드를 불러와
+  실행하게 만드는 오래된 공격이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.initial_access
+- attack.t1190
+- attack.execution
+- attack.t1059
+logsource:
+  category: webserver
+detection:
+  sel_param:
+    cs-uri-query|contains: _zb_path=
+  sel_remote:
+    cs-uri-query|contains:
+    - http://
+    - https://
+    - ftp://
+    - php://
+    - 'data:'
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음
+level: high
+license: SelS 자체 작성 규칙

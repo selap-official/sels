@@ -1,0 +1,30 @@
+title: 방화벽/SELinux/보안 서비스 해제
+id: 05c5bb9e-033b-4f44-afb8-9176d54a2779
+status: experimental
+description: ufw disable, iptables 규칙 초기화, setenforce 0, firewalld/auditd 중지 등 보안 통제를 끄는 명령.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.defense-evasion
+- attack.t1562.004
+- attack.t1562.001
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection:
+    CommandLine|contains:
+    - ufw disable
+    - iptables -F
+    - iptables --flush
+    - setenforce 0
+    - systemctl stop firewalld
+    - systemctl disable firewalld
+    - systemctl stop auditd
+    - service auditd stop
+    - auditctl -D
+    - systemctl stop apparmor
+  condition: selection
+falsepositives:
+- 장애 대응 중 관리자 작업
+level: medium

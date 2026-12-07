@@ -1,0 +1,330 @@
+# Active Directory 개체 변경 / 정책 변경 / 로그 삭제 / 인증서 서비스 (Security·System 로그)
+area: windows-events
+defaults:
+  logsource: {product: windows, service: security}
+  tags: [attack.persistence]
+rules:
+  # ------------------------------------------------------------------ AD 복제 / 개체 변경
+  - key: winevt-dcsync-replication-by-non-dc
+    title: 도메인 컨트롤러가 아닌 계정의 AD 복제 요청 (DCSync 의심)
+    description: 도메인 컨트롤러끼리만 쓰는 '디렉터리 변경 복제' 권한을 일반 계정이 사용했다. 모든 사용자의 암호 해시를 원격으로 빼내는 DCSync 공격의 핵심 흔적이다.
+    level: high
+    tags: [attack.t1003.006, attack.credential_access]
+    falsepositives: [Azure AD Connect 동기화 계정(MSOL_ 로 시작, 제외됨), AD 백업·감사 제품]
+    detection:
+      selection:
+        EventID: 4662
+        AccessMask: '0x100'
+        Properties|contains:
+          - '1131f6aa-9c07-11d1-f79f-00c04fc2dcd2'
+          - '1131f6ad-9c07-11d1-f79f-00c04fc2dcd2'
+          - '89e95b76-444d-4c62-991a-0facbeda640c'
+      filter_machine:
+        SubjectUserName|endswith: '$'
+      filter_aadc:
+        SubjectUserName|startswith: 'MSOL_'
+      condition: selection and not filter_machine and not filter_aadc
+    tests:
+      match:
+        - win: {EventID: 4662, Channel: security, Data: {SubjectUserName: lee.acct, ObjectServer: DS, AccessMask: '0x100', Properties: '%%7688 {1131f6ad-9c07-11d1-f79f-00c04fc2dcd2} {19195a5b-6da0-11d0-afd3-00c04fd930c9}'}}
+      nomatch:
+        - win: {EventID: 4662, Channel: security, Data: {SubjectUserName: 'DC02$', ObjectServer: DS, AccessMask: '0x100', Properties: '%%7688 {1131f6ad-9c07-11d1-f79f-00c04fc2dcd2} {19195a5b-6da0-11d0-afd3-00c04fd930c9}'}}
+
+  - key: winevt-adminsdholder-acl-modified
+    title: AdminSDHolder 개체의 권한(ACL) 변경
+    description: 관리자 계정들의 권한 원본인 AdminSDHolder 의 보안 설정이 바뀌었다. 여기에 자기 권한을 넣어 두면 지워도 1시간마다 되살아나는 지속 공격이 된다.
+    level: high
+    tags: [attack.t1098, attack.privilege_escalation]
+    detection:
+      selection:
+        EventID: 5136
+        ObjectDN|contains: 'CN=AdminSDHolder,CN=System'
+        AttributeLDAPDisplayName: nTSecurityDescriptor
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5136, Channel: security, Data: {SubjectUserName: lee.acct, ObjectDN: 'CN=AdminSDHolder,CN=System,DC=corp,DC=test', AttributeLDAPDisplayName: nTSecurityDescriptor, OperationType: '%%14674'}}
+      nomatch:
+        - win: {EventID: 5136, Channel: security, Data: {SubjectUserName: it.admin, ObjectDN: 'CN=kim,OU=Staff,DC=corp,DC=test', AttributeLDAPDisplayName: nTSecurityDescriptor, OperationType: '%%14674'}}
+
+  - key: winevt-rbcd-attribute-set
+    title: 리소스 기반 제한 위임(RBCD) 속성 설정
+    description: 컴퓨터 계정에 '다른 계정이 나를 대신해 인증해도 된다'는 위임 속성이 추가됐다. 공격자가 이 속성을 넣어 해당 컴퓨터의 관리자 권한을 얻는다.
+    level: high
+    tags: [attack.t1098, attack.t1558, attack.privilege_escalation]
+    falsepositives: [IT 팀이 계획한 위임 구성]
+    detection:
+      selection:
+        EventID: 5136
+        AttributeLDAPDisplayName: msDS-AllowedToActOnBehalfOfOtherIdentity
+        OperationType: '%%14674'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5136, Channel: security, Data: {SubjectUserName: low.user, ObjectDN: 'CN=FILESRV01,OU=Servers,DC=corp,DC=test', ObjectClass: computer, AttributeLDAPDisplayName: msDS-AllowedToActOnBehalfOfOtherIdentity, OperationType: '%%14674'}}
+      nomatch:
+        - win: {EventID: 5136, Channel: security, Data: {SubjectUserName: it.admin, ObjectDN: 'CN=FILESRV01,OU=Servers,DC=corp,DC=test', ObjectClass: computer, AttributeLDAPDisplayName: description, OperationType: '%%14674'}}
+
+  - key: winevt-shadow-credentials-keycredentiallink
+    title: 계정에 인증 키(msDS-KeyCredentialLink) 추가 (Shadow Credentials 의심)
+    description: 사람이 계정의 인증 키 속성에 값을 추가했다. 공격자는 이렇게 자기 키를 심어 두고 암호 없이 그 계정으로 로그인한다.
+    level: medium
+    tags: [attack.t1556, attack.credential_access]
+    falsepositives: [Windows Hello for Business 등록(보통 컴퓨터 계정이 기록, 제외됨)]
+    detection:
+      selection:
+        EventID: 5136
+        AttributeLDAPDisplayName: msDS-KeyCredentialLink
+        OperationType: '%%14674'
+      filter_machine:
+        SubjectUserName|endswith: '$'
+      condition: selection and not filter_machine
+    tests:
+      match:
+        - win: {EventID: 5136, Channel: security, Data: {SubjectUserName: low.user, ObjectDN: 'CN=it.admin,OU=IT,DC=corp,DC=test', ObjectClass: user, AttributeLDAPDisplayName: msDS-KeyCredentialLink, OperationType: '%%14674'}}
+      nomatch:
+        - win: {EventID: 5136, Channel: security, Data: {SubjectUserName: 'ADFS01$', ObjectDN: 'CN=kim,OU=Staff,DC=corp,DC=test', ObjectClass: user, AttributeLDAPDisplayName: msDS-KeyCredentialLink, OperationType: '%%14674'}}
+
+  - key: winevt-spn-added-to-user-account
+    title: 사용자 계정에 서비스 이름(SPN) 추가 (표적 Kerberoasting 준비)
+    description: 일반 사용자 계정에 서비스 이름(SPN)이 추가됐다. SPN 이 있는 계정은 누구나 티켓을 요청해 암호를 오프라인으로 풀 수 있어, 공격자가 노린 계정에 일부러 붙인다.
+    level: medium
+    tags: [attack.t1558.003, attack.t1098, attack.credential_access]
+    falsepositives: [새 서비스 계정 구성]
+    detection:
+      selection:
+        EventID: 5136
+        ObjectClass: user
+        AttributeLDAPDisplayName: servicePrincipalName
+        OperationType: '%%14674'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5136, Channel: security, Data: {SubjectUserName: low.user, ObjectDN: 'CN=park.admin,OU=IT,DC=corp,DC=test', ObjectClass: user, AttributeLDAPDisplayName: servicePrincipalName, AttributeValue: 'http/fake.corp.test', OperationType: '%%14674'}}
+      nomatch:
+        - win: {EventID: 5136, Channel: security, Data: {SubjectUserName: 'PC-SALES01$', ObjectDN: 'CN=PC-SALES01,OU=PCs,DC=corp,DC=test', ObjectClass: computer, AttributeLDAPDisplayName: servicePrincipalName, AttributeValue: 'HOST/PC-SALES01', OperationType: '%%14674'}}
+
+  - key: winevt-constrained-delegation-attribute-set
+    title: 제한 위임 대상(msDS-AllowedToDelegateTo) 추가
+    description: 계정이 다른 서비스에 사용자를 대신해 접속할 수 있도록 위임 대상이 추가됐다. 잘못 설정되거나 공격자가 넣으면 관리자 권한 탈취로 이어진다.
+    level: medium
+    tags: [attack.t1098, attack.t1558, attack.privilege_escalation]
+    falsepositives: [계획된 위임 구성]
+    detection:
+      selection:
+        EventID: 5136
+        AttributeLDAPDisplayName: msDS-AllowedToDelegateTo
+        OperationType: '%%14674'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5136, Channel: security, Data: {SubjectUserName: low.user, ObjectDN: 'CN=svc_web,OU=Svc,DC=corp,DC=test', AttributeLDAPDisplayName: msDS-AllowedToDelegateTo, AttributeValue: 'cifs/DC01.corp.test', OperationType: '%%14674'}}
+      nomatch:
+        - win: {EventID: 5136, Channel: security, Data: {SubjectUserName: it.admin, ObjectDN: 'CN=svc_web,OU=Svc,DC=corp,DC=test', AttributeLDAPDisplayName: telephoneNumber, AttributeValue: '02-000-0000', OperationType: '%%14674'}}
+
+  - key: winevt-gpo-filesyspath-modified
+    title: 그룹 정책(GPO) 파일 경로 변경
+    description: 그룹 정책이 실제 설정 파일을 읽어 오는 경로가 바뀌었다. 공격자가 자기 서버의 악성 정책을 전체 PC 에 배포하려 할 때 쓴다.
+    level: medium
+    tags: [attack.t1484.001, attack.privilege_escalation]
+    detection:
+      selection:
+        EventID: 5136
+        AttributeLDAPDisplayName: gPCFileSysPath
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5136, Channel: security, Data: {SubjectUserName: low.user, ObjectDN: 'CN={31B2F340-016D-11D2-945F-00C04FB984F9},CN=Policies,CN=System,DC=corp,DC=test', AttributeLDAPDisplayName: gPCFileSysPath, AttributeValue: '\\198.51.100.9\share\gpo', OperationType: '%%14674'}}
+      nomatch:
+        - win: {EventID: 5136, Channel: security, Data: {SubjectUserName: it.admin, ObjectDN: 'CN={31B2F340-016D-11D2-945F-00C04FB984F9},CN=Policies,CN=System,DC=corp,DC=test', AttributeLDAPDisplayName: versionNumber, AttributeValue: '12', OperationType: '%%14674'}}
+
+  - key: winevt-gpo-scheduled-task-extension-added
+    title: 그룹 정책에 '예약 작업' 배포 기능 추가
+    description: 그룹 정책에 예약 작업 확장이 붙었다. 도메인 전체 PC 에서 한꺼번에 명령을 실행하는 수법(랜섬웨어 배포에 자주 쓰임)일 수 있다.
+    level: medium
+    tags: [attack.t1484.001, attack.t1053.005, attack.execution]
+    falsepositives: [IT 팀이 GPO 로 예약 작업을 배포하는 경우]
+    detection:
+      selection:
+        EventID: 5136
+        AttributeLDAPDisplayName: [gPCMachineExtensionNames, gPCUserExtensionNames]
+        AttributeValue|contains: 'AADCED64-746C-4633-A97C-D61349046527'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5136, Channel: security, Data: {SubjectUserName: low.user, AttributeLDAPDisplayName: gPCMachineExtensionNames, AttributeValue: '[{00000000-0000-0000-0000-000000000000}{CAB54552-DEEA-4691-817E-ED4A4D1AFC72}][{AADCED64-746C-4633-A97C-D61349046527}{CAB54552-DEEA-4691-817E-ED4A4D1AFC72}]', OperationType: '%%14674'}}
+      nomatch:
+        - win: {EventID: 5136, Channel: security, Data: {SubjectUserName: it.admin, AttributeLDAPDisplayName: gPCMachineExtensionNames, AttributeValue: '[{35378EAC-683F-11D2-A89A-00C04FBBCFA2}{53D6AB1B-2488-11D1-A28C-00C04FB94F17}]', OperationType: '%%14674'}}
+
+  - key: winevt-adidns-wildcard-record-created
+    title: AD 통합 DNS 에 와일드카드(*) 레코드 생성
+    description: DNS 에 '모든 이름' 을 가로채는 * 레코드가 만들어졌다. 일반 사용자도 만들 수 있어, 공격자가 이름 조회를 자기 쪽으로 돌려 암호 해시를 가로채는 데 쓴다.
+    level: high
+    tags: [attack.t1557, attack.credential_access]
+    detection:
+      selection:
+        EventID: 5137
+        ObjectDN|startswith: ['DC=\*,', 'DC=\2A,']
+        ObjectDN|contains: MicrosoftDNS
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5137, Channel: security, Data: {SubjectUserName: low.user, ObjectDN: 'DC=*,DC=corp.test,CN=MicrosoftDNS,DC=DomainDnsZones,DC=corp,DC=test', ObjectClass: dnsNode}}
+      nomatch:
+        - win: {EventID: 5137, Channel: security, Data: {SubjectUserName: 'PC-NEW01$', ObjectDN: 'DC=PC-NEW01,DC=corp.test,CN=MicrosoftDNS,DC=DomainDnsZones,DC=corp,DC=test', ObjectClass: dnsNode}}
+
+  - key: winevt-adidns-wpad-record-created
+    title: AD 통합 DNS 에 WPAD 레코드 생성
+    description: 웹 프록시 자동 설정용 이름(wpad)이 DNS 에 등록됐다. 공격자가 회사 PC 들의 웹 트래픽과 인증 정보를 가로채는 데 쓴다.
+    level: high
+    tags: [attack.t1557, attack.credential_access]
+    falsepositives: [실제로 WPAD 를 운영하는 회사]
+    detection:
+      selection:
+        EventID: 5137
+        ObjectDN|startswith: 'DC=wpad,'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 5137, Channel: security, Data: {SubjectUserName: low.user, ObjectDN: 'DC=wpad,DC=corp.test,CN=MicrosoftDNS,DC=DomainDnsZones,DC=corp,DC=test', ObjectClass: dnsNode}}
+      nomatch:
+        - win: {EventID: 5137, Channel: security, Data: {SubjectUserName: 'PC-NEW02$', ObjectDN: 'DC=PC-NEW02,DC=corp.test,CN=MicrosoftDNS,DC=DomainDnsZones,DC=corp,DC=test', ObjectClass: dnsNode}}
+
+  # ------------------------------------------------------------------ 정책 변경
+  - key: winevt-domain-lockout-policy-disabled
+    title: 도메인 계정 잠금 정책 해제 (잠금 임계값 0)
+    description: 암호를 여러 번 틀려도 계정이 잠기지 않도록 도메인 정책이 바뀌었다. 무제한 암호 대입을 준비하는 행위일 수 있다.
+    level: medium
+    tags: [attack.t1484, attack.t1110, attack.defense_evasion]
+    detection:
+      selection:
+        EventID: 4739
+        LockoutThreshold: '0'
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4739, Channel: security, Data: {SubjectUserName: low.user, DomainPolicyChanged: Lockout Policy, LockoutThreshold: '0', MinPasswordLength: '-'}}
+      nomatch:
+        - win: {EventID: 4739, Channel: security, Data: {SubjectUserName: it.admin, DomainPolicyChanged: Lockout Policy, LockoutThreshold: '5', MinPasswordLength: '-'}}
+
+  - key: winevt-audit-policy-removed
+    title: 감사 정책에서 성공/실패 기록이 제거됨
+    description: 어떤 행위를 로그로 남길지 정하는 감사 정책에서 기록 항목이 빠졌다. 공격자가 흔적을 남기지 않으려고 로그 기록을 끌 때 나타난다.
+    level: medium
+    tags: [attack.t1562.002, attack.defense_evasion]
+    falsepositives: [IT 팀의 감사 정책 조정]
+    detection:
+      selection:
+        EventID: 4719
+        AuditPolicyChanges|contains: ['%%8448', '%%8450', 'Success removed', 'Failure removed']
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4719, Channel: security, Data: {SubjectUserName: 'PC01$', CategoryId: '%%8273', SubcategoryId: '%%12544', SubcategoryGuid: '{0CCE9215-69AE-11D9-BED3-505054503030}', AuditPolicyChanges: '%%8448, %%8450'}}
+      nomatch:
+        - win: {EventID: 4719, Channel: security, Data: {SubjectUserName: 'PC01$', CategoryId: '%%8273', SubcategoryId: '%%12544', SubcategoryGuid: '{0CCE9215-69AE-11D9-BED3-505054503030}', AuditPolicyChanges: '%%8449, %%8451'}}
+
+  - key: winevt-audit-logon-or-process-removed
+    title: 로그온·프로세스 생성 감사 기록이 꺼짐
+    description: 보안 분석에 가장 중요한 '로그온' 또는 '프로세스 생성' 감사가 꺼졌다. 공격 직전에 흔적을 지우려는 매우 의심스러운 변경이다.
+    level: high
+    tags: [attack.t1562.002, attack.defense_evasion]
+    detection:
+      selection:
+        EventID: 4719
+        SubcategoryGuid|contains: ['0CCE9215-69AE-11D9-BED3-505054503030', '0CCE922B-69AE-11D9-BED3-505054503030']
+        AuditPolicyChanges|contains: ['%%8448', 'Success removed']
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4719, Channel: security, Data: {SubjectUserName: 'PC01$', SubcategoryGuid: '{0CCE922B-69AE-11D9-BED3-505054503030}', AuditPolicyChanges: '%%8448'}}
+      nomatch:
+        - win: {EventID: 4719, Channel: security, Data: {SubjectUserName: 'PC01$', SubcategoryGuid: '{0CCE922B-69AE-11D9-BED3-505054503030}', AuditPolicyChanges: '%%8449'}}
+
+  # ------------------------------------------------------------------ 로그 삭제 / 중단
+  - key: winevt-security-log-cleared
+    title: 보안 이벤트 로그 삭제
+    description: Windows 보안 로그가 통째로 지워졌다. 침입자가 흔적을 없애려고 하는 대표적인 행동이다.
+    level: high
+    tags: [attack.t1070.001, attack.defense_evasion]
+    falsepositives: [IT 담당자의 의도적인 로그 초기화]
+    detection:
+      selection:
+        EventID: 1102
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 1102, Channel: security, Provider: Microsoft-Windows-Eventlog, Data: {SubjectUserName: lee.acct, SubjectDomainName: CORP}}
+      nomatch:
+        - win: {EventID: 4634, Channel: security, Data: {TargetUserName: lee.acct, LogonType: '2'}}
+
+  - key: winevt-system-log-cleared
+    title: 시스템 이벤트 로그 삭제
+    description: Windows 시스템 로그가 지워졌다. 서비스 설치·중지 같은 공격 흔적을 없애려는 행위일 수 있다.
+    level: high
+    tags: [attack.t1070.001, attack.defense_evasion]
+    falsepositives: [IT 담당자의 의도적인 로그 초기화]
+    logsource: {product: windows, service: system}
+    detection:
+      selection:
+        EventID: 104
+        Provider_Name: Microsoft-Windows-Eventlog
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 104, Channel: system, Provider: Microsoft-Windows-Eventlog, Data: {SubjectUserName: lee.acct, SubjectDomainName: CORP, BackupPath: ''}}
+      nomatch:
+        - win: {EventID: 104, Channel: system, Provider: Microsoft-Windows-Kernel-Power, Data: {}}
+
+  - key: winevt-eventlog-service-shutdown
+    title: 이벤트 로그 서비스 종료
+    description: 보안 로그를 기록하는 서비스가 멈췄다. 재부팅 때도 남지만, 재부팅 없이 나타나면 공격자가 로그 기록을 끈 것일 수 있다.
+    level: low
+    tags: [attack.t1562.002, attack.defense_evasion]
+    falsepositives: [정상적인 PC 종료·재부팅]
+    detection:
+      selection:
+        EventID: 1100
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 1100, Channel: security, Provider: Microsoft-Windows-Eventlog, Data: {}}
+      nomatch:
+        - win: {EventID: 4634, Channel: security, Data: {TargetUserName: lee.acct, LogonType: '2'}}
+
+  # ------------------------------------------------------------------ 인증서 서비스
+  - key: winevt-adcs-request-with-san
+    title: 인증서 요청에 다른 사용자 이름(SAN) 지정
+    description: 인증서를 요청하면서 다른 사용자(예 관리자)의 이름을 직접 지정했다. 인증서 템플릿 설정 약점(ESC1)을 이용해 관리자 인증서를 받는 공격의 시작이다.
+    level: medium
+    tags: [attack.t1649, attack.credential_access]
+    falsepositives: [웹 서버 인증서처럼 요청자가 이름을 지정하도록 설계된 템플릿]
+    detection:
+      selection:
+        EventID: 4886
+        Attributes|contains: 'SAN:'
+        Attributes|re: '(?i)(upn|email)='
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4886, Channel: security, Data: {RequestId: '120', Requester: 'CORP\low.user', Attributes: "CertificateTemplate:VulnUser\nSAN:upn=administrator@corp.test"}}
+      nomatch:
+        - win: {EventID: 4886, Channel: security, Data: {RequestId: '121', Requester: 'CORP\kim', Attributes: 'CertificateTemplate:User'}}
+
+  - key: winevt-adcs-issued-with-san
+    title: 다른 사용자 이름(SAN)이 들어간 인증서 발급
+    description: 요청자가 지정한 다른 사용자 이름이 들어간 인증서가 실제로 발급됐다. 이 인증서로 그 사용자(관리자 등)처럼 로그인할 수 있다.
+    level: high
+    tags: [attack.t1649, attack.credential_access]
+    falsepositives: [요청자가 이름을 지정하도록 설계된 템플릿]
+    detection:
+      selection:
+        EventID: 4887
+        Attributes|contains: 'SAN:'
+        Attributes|re: '(?i)(upn|email)='
+      condition: selection
+    tests:
+      match:
+        - win: {EventID: 4887, Channel: security, Data: {RequestId: '120', Requester: 'CORP\low.user', Disposition: '3', Attributes: "CertificateTemplate:VulnUser\nSAN:upn=administrator@corp.test"}}
+      nomatch:
+        - win: {EventID: 4887, Channel: security, Data: {RequestId: '121', Requester: 'CORP\kim', Disposition: '3', Attributes: 'CertificateTemplate:User'}}

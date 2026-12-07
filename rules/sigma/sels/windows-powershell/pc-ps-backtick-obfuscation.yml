@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령줄의 명령어 중간에 백틱(`)을 끼워 넣은 난독화
+id: 197dbcbb-c656-52f9-982d-629bedd3173e
+status: experimental
+description: powershell 명령줄에서 In`Vo`Ke 처럼 글자 사이에 백틱을 넣어 키워드 탐지를 피하는 행위.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1027
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel:
+    CommandLine|re: (?i)\b[a-z]*(`[c-dg-mo-qswxyz][a-z\-]*){3,}
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

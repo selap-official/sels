@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: wscript·cscript(VBS/JS 스크립트)가 인터넷과 통신
+id: bd2b4f7d-a685-5d72-8bbd-6db9d730d4c6
+status: experimental
+description: Windows 스크립트 실행기가 외부와 연결했다. 메일로 받은 .js·.vbs 악성 스크립트가 추가 악성코드를 내려받을 때
+  전형적으로 나타난다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1059.005
+- attack.t1059.007
+- attack.t1105
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  sel:
+    Image|endswith:
+    - \wscript.exe
+    - \cscript.exe
+    Initiated: 'true'
+  filter_priv:
+    DestinationIp|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - 0.0.0.0/32
+    - 224.0.0.0/4
+    - 255.255.255.255/32
+    - ::1/128
+    - fe80::/10
+    - fc00::/7
+    - ff00::/8
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

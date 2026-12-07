@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 프로세스가 실행 파일·배치 파일 생성
+id: bcfde3fb-b4ce-5b05-b1ee-333e29b4a6f1
+status: experimental
+description: IIS·Apache·Tomcat 같은 웹 서버 프로세스가 .exe·.dll·.bat·.ps1 파일을 만들었다. 웹 취약점으로
+  서버에 공격 도구를 내려받는 단계일 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1505.003
+- attack.t1105
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel_img:
+    Image|endswith:
+    - \w3wp.exe
+    - \httpd.exe
+    - \php-cgi.exe
+    - \nginx.exe
+    - \tomcat.exe
+    - \tomcat9.exe
+    - \tomcat10.exe
+  sel_ext:
+    TargetFilename|endswith:
+    - .exe
+    - .dll
+    - .bat
+    - .cmd
+    - .ps1
+    - .vbs
+    - .hta
+    - .scr
+  filter_aspnet:
+    TargetFilename|contains: \Temporary ASP.NET Files\
+  condition: all of sel_* and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

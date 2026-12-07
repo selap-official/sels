@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 네트워크 공급자 순서(ProviderOrder) 변경
+id: 5cfb3a47-6953-51cd-a7f9-70c44abf1f53
+status: experimental
+description: 로그인 시 비밀번호를 받는 네트워크 공급자 목록이 바뀌었다. 새 공급자를 끼워 넣어 사용자의 로그인 비밀번호를 가로채는 공격의
+  마지막 단계이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1556.008
+- attack.credential_access
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Control\NetworkProvider\Order\ProviderOrder
+  filter_pf:
+    Image|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  filter_sys:
+    Image|endswith:
+    - \svchost.exe
+    - \services.exe
+    - \drvinst.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- VPN·원격 접속 소프트웨어 설치
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령줄에 TCP 리버스 셸 코드가 들어 있는 PowerShell
+id: 4423acc6-417a-531c-bfdb-63d48b0e352f
+status: experimental
+description: powershell 명령줄에 TCPClient 연결과 GetStream 이 함께 보이는 경우. 공격자에게 원격 제어 연결을
+  여는 리버스 셸이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.command_and_control
+- attack.t1095
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel_c:
+    CommandLine|contains:
+    - Sockets.TCPClient
+    - Sockets.TcpClient
+    - Sockets.TcpListener
+  sel_s:
+    CommandLine|contains: GetStream
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

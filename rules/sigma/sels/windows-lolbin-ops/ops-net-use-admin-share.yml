@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: net use 로 다른 PC의 관리용 공유(ADMIN$·C$) 연결
+id: baa94b57-96a7-5eb1-9816-a663bb196f42
+status: experimental
+description: net use 로 다른 컴퓨터의 ADMIN$ 또는 C$ 숨김 공유에 연결했다. 파일을 옮겨 원격 실행하려는 내부 확산의 준비
+  단계일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1021.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \net.exe
+    - \net1.exe
+  - OriginalFileName:
+    - net.exe
+    - net1.exe
+  sel_u:
+    CommandLine|contains: ' use '
+  sel_s:
+    CommandLine|re|i: \\\\[^\\\s]+\\(admin|[a-z])\$
+  condition: all of sel*
+falsepositives:
+- IT 담당자의 원격 관리
+level: medium
+license: SelS 자체 작성 규칙

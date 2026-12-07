@@ -1,0 +1,20 @@
+title: 민감 파일 탐색
+id: b26e86f4-348e-49c0-bb0d-504b39bb89ba
+status: experimental
+description: .env, .git, 백업·덤프 파일, 키 파일 등 노출되면 안 되는 파일을 찾는 요청.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.reconnaissance
+- attack.t1595.003
+- attack.credential-access
+- attack.t1552.001
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|re|i: /(\.env(\.\w+)?|\.git/(config|HEAD|index)|\.svn/(entries|wc\.db)|\.hg/|\.htpasswd|\.htaccess|\.DS_Store|\.aws/credentials|\.ssh/|id_rsa|id_ecdsa|wp-config\.php\.(bak|old|save|swp|txt)|web\.config|config\.php\.bak|[\w-]{0,64}(backup|dump|db|database)[\w-]{0,64}\.(sql|zip|tar|tar\.gz|tgz|bak|7z|rar)|server-status|phpinfo\.php|\.bash_history)$
+  condition: selection
+falsepositives:
+- 정상적인 web.config 처리 (IIS)
+level: medium

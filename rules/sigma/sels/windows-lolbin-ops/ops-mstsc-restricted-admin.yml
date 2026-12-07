@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: mstsc 를 /restrictedadmin 모드로 실행
+id: 8db6dab4-816c-54d7-bf75-a899fdb148ae
+status: experimental
+description: 원격 데스크톱을 RestrictedAdmin 모드로 열었다. 비밀번호 없이 해시만으로 원격 접속하는 공격(pass-the-hash)에
+  쓰일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1021.001
+- attack.t1550.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \mstsc.exe
+  - OriginalFileName:
+    - mstsc.exe
+  sel_cmd:
+    CommandLine|contains: /restrictedadmin
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

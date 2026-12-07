@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: fail2ban 차단 급증 (대규모 공격)
+id: 877f353d-246a-5c45-bc75-644ebf8a0c5a
+status: experimental
+description: fail2ban 이 짧은 시간에 매우 많은 주소를 차단했다. 여러 주소를 동원한 대규모 비밀번호 대입이나 스캔 공격을 받고
+  있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program|startswith: fail2ban
+    message|contains: '] Ban '
+  timeframe: 10m
+  condition: sel | count() by hostname > 30
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

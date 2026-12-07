@@ -1,0 +1,43 @@
+title: 웹 서버 프로세스가 셸 실행 (웹셸 의심)
+id: 2bcd5bd4-7a89-4326-a60e-1afc4b60af80
+status: experimental
+description: IIS(w3wp)·Apache·Tomcat·PHP 프로세스가 cmd/PowerShell/정찰 명령을 실행. 웹셸 동작의 강한 신호.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.persistence
+- attack.t1505.003
+- attack.execution
+- attack.t1059.003
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_parent:
+    ParentImage|endswith:
+    - \w3wp.exe
+    - \httpd.exe
+    - \nginx.exe
+    - \php-cgi.exe
+    - \php.exe
+    - \tomcat.exe
+    - \tomcat8.exe
+    - \tomcat9.exe
+    - \UMWorkerProcess.exe
+  selection_child:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \whoami.exe
+    - \net.exe
+    - \net1.exe
+    - \ipconfig.exe
+    - \systeminfo.exe
+    - \certutil.exe
+    - \nltest.exe
+    - \tasklist.exe
+  condition: selection_parent and selection_child
+falsepositives:
+- 웹 애플리케이션이 정상적으로 외부 명령을 호출하는 경우
+level: high

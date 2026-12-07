@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자·임시 폴더의 프로그램을 실행하는 예약 작업 생성
+id: 2f03b0dd-5b03-5b1e-b79d-473c58e8273e
+status: experimental
+description: 예약 작업이 AppData, Temp, 공용 폴더에 있는 실행 파일·스크립트를 실행하도록 등록하는 행위. 정상 프로그램은 보통
+  Program Files 에 있으므로 의심스럽다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.persistence
+- attack.t1053.005
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)new-scheduledtaskaction\s[^\r\n]*-execute\s+['"]?[^\r\n]*(\\appdata\\|\\temp\\|\\users\\public\\|\$env:(temp|appdata|public|localappdata))[^\r\n]*\.(exe|dll|bat|cmd|vbs|js|ps1|hta)
+  condition: sel
+falsepositives:
+- 사용자 폴더에 설치되는 일부 앱의 업데이트 작업
+level: medium
+license: SelS 자체 작성 규칙

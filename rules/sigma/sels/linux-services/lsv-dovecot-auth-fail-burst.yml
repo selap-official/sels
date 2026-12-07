@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 메일함 서버(Dovecot) 로그인 실패 급증
+id: e5f9622a-6a3f-5b10-a55c-cb5f5e217eba
+status: experimental
+description: IMAP/POP3 메일함 로그인 실패가 짧은 시간에 많이 쌓였다. 메일 계정 비밀번호 무차별 대입 공격일 가능성이 크다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110.001
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program|startswith: dovecot
+    message|contains:
+    - (auth failed,
+    - Password mismatch
+    - pam_authenticate() failed
+  timeframe: 10m
+  condition: sel | count() by hostname > 20
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

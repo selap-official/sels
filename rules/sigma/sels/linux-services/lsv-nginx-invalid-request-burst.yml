@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버에 형식이 깨진 요청 급증
+id: b11970ca-69e0-5af8-8d23-e4fbab64e029
+status: experimental
+description: 규칙에 맞지 않는 HTTP 요청이 짧은 시간에 많이 들어왔다. 포트 스캐너나 다른 프로토콜 공격 도구가 웹 서버를 훑는 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: nginx
+    message|contains:
+    - client sent invalid method
+    - client sent invalid request
+    - client sent invalid header line
+  timeframe: 5m
+  condition: sel | count() by hostname > 30
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그인 셸(Winlogon Shell)이 explorer.exe 가 아닌 값으로 바뀜
+id: a512e35f-0291-592f-adee-95b69457ddbe
+status: experimental
+description: 로그인 후 실행되는 셸 프로그램 설정이 바뀌었다. 탐색기 대신(또는 함께) 악성 프로그램이 매 로그인마다 실행되게 만드는 지속성
+  기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.004
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Microsoft\Windows NT\CurrentVersion\Winlogon\Shell
+  filter_default:
+    Details:
+    - explorer.exe
+    - C:\Windows\explorer.exe
+    - (Empty)
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

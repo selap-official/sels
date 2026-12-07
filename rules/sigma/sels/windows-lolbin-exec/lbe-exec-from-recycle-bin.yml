@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 휴지통 폴더 안에서 프로그램 실행
+id: c8d82e1c-5b1d-54a0-bf47-15cbdff21796
+status: experimental
+description: 휴지통($Recycle.Bin) 안의 실행 파일이 실행됐다. 사용자는 휴지통 안의 파일을 직접 실행할 수 없으므로 악성코드가
+  숨어 있는 경우가 대부분이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1564.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    Image|contains:
+    - \$Recycle.Bin\
+    - \RECYCLER\
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

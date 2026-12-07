@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그·감사 프로그램을 강제 종료
+id: ce89c182-1371-55d8-a3d2-a22d872c6baa
+status: experimental
+description: pkill/killall/kill 로 auditd, rsyslogd 같은 기록 프로그램을 강제로 죽였다. 서비스 관리자를 거치지
+  않고 기록을 끊는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.012
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /pkill
+    - /killall
+    - /kill
+  sel_s:
+    CommandLine|contains:
+    - auditd
+    - rsyslogd
+    - syslog-ng
+    - journald
+    - auditbeat
+    - falco
+    - osqueryd
+    - wazuh
+  filter:
+    CommandLine|contains:
+    - -HUP
+    - '-1 '
+    - -s HUP
+    - -USR1
+  condition: sel and sel_s and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

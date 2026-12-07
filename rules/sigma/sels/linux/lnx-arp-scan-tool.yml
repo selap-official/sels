@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ARP 스캔 도구로 내부망 장비 찾기
+id: 460db492-6eba-58cb-a223-2444d13c02ea
+status: experimental
+description: arp-scan·netdiscover 로 같은 네트워크의 장비를 훑었다. 내부망 정찰이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1018
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /arp-scan
+    - /netdiscover
+  filter:
+    CommandLine|re: \s(?:--version|-V|--help|-h)$
+  condition: sel and not filter
+falsepositives:
+- 네트워크 관리자의 장비 조사
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한글(HWP) 문서가 rundll32·regsvr32 로 DLL 을 실행함
+id: d3123685-e4e9-5885-8c48-e8df8b8375c8
+status: experimental
+description: 한글 프로그램이 DLL 실행 도구(rundll32·regsvr32)를 띄웠다. 문서가 떨어뜨린 악성 DLL 을 실행하는 정황이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1566.001
+- sels.korea
+- attack.defense_evasion
+- attack.t1218.011
+- attack.t1218.010
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \Hwp.exe
+    - \HwpViewer.exe
+    - \Hword.exe
+  sel_child:
+  - Image|endswith:
+    - \rundll32.exe
+    - \regsvr32.exe
+  - OriginalFileName:
+    - RUNDLL32.EXE
+    - REGSVR32.EXE
+  filter_shell:
+    CommandLine|contains:
+    - shell32.dll,OpenAs_RunDLL
+    - printui.dll
+    - shimgvw.dll
+    - shell32.dll,Control_RunDLL
+  condition: all of sel_* and not filter_shell
+falsepositives:
+- 인쇄 대화상자 등 일부 셸 기능 호출 (명령줄 확인)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: benchmark() 반복 실행을 이용한 블라인드 SQL 인젝션
+id: 864f3d32-2b97-56a1-90f3-d5ee89b533d9
+status: experimental
+description: MySQL benchmark 함수로 계산을 수백만 번 반복시켜 응답 지연을 만들고, 그 지연으로 데이터를 추측하는 기법.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)benchmark\s*\(\s*\d{4,}\s*,
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

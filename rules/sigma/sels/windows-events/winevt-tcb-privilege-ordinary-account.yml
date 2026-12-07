@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 일반 계정에 '운영체제의 일부로 작동'(SeTcb) 특수 권한 부여된 로그인
+id: 12996d90-f4f5-5d03-b1e6-97ae9b979cd4
+status: experimental
+description: 관리자에게도 기본으로 없는 최고 수준 권한(SeTcbPrivilege)을 가진 일반 계정이 로그인했다. 권한 정책이 조작됐을
+  가능성이 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1134
+- attack.privilege_escalation
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4672
+    PrivilegeList|contains: SeTcbPrivilege
+  filter_builtin:
+    SubjectUserSid:
+    - S-1-5-18
+    - S-1-5-19
+    - S-1-5-20
+  filter_machine:
+    SubjectUserName|endswith: $
+  condition: selection and not filter_builtin and not filter_machine
+falsepositives:
+- 이 권한을 요구하는 오래된 업무 프로그램용 서비스 계정
+level: medium
+license: SelS 자체 작성 규칙

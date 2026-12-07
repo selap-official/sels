@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Windows 백업(WindowsImageBackup) 파일 삭제
+id: 25c93e29-c563-5ee0-bec2-377f55bf4ce8
+status: experimental
+description: Windows 시스템 이미지 백업 폴더 안의 파일이 백업 프로그램이 아닌 프로세스에 의해 지워졌다. 랜섬웨어가 복구를 막으려고
+  백업을 먼저 지우는 행위이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.impact
+- attack.t1490
+logsource:
+  product: windows
+  category: file_delete
+detection:
+  sel:
+  - TargetFilename|contains: \WindowsImageBackup\
+  - TargetFilename|endswith: .wbcat
+  filter_backup:
+    Image|endswith:
+    - \wbengine.exe
+    - \wbadmin.exe
+    - \sdclt.exe
+    - \svchost.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Windows 내부의 특이한 폴더(Fonts·Help·debug 등)에서 실행 파일 실행
+id: 53de680c-9704-5621-915c-70fee82cbc1a
+status: experimental
+description: C:\Windows\Fonts·Help·debug·Tasks·IME 처럼 실행 파일이 있을 이유가 없는 Windows 폴더에서
+  프로그램이 실행됐다. 시스템 폴더에 숨어든 악성코드일 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1036.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    Image|contains:
+    - C:\Windows\Fonts\
+    - C:\Windows\Help\
+    - C:\Windows\debug\
+    - C:\Windows\Tasks\
+    - C:\Windows\Media\
+    - C:\Windows\Cursors\
+    - C:\Windows\addins\
+    - C:\Windows\repair\
+    - C:\Windows\System32\Tasks\
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

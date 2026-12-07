@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Atera 원격 관리 에이전트 무인 설치
+id: 01b519c0-64cd-5c84-921e-8690ca94de46
+status: experimental
+description: Atera 에이전트를 msiexec 로 조용히 설치했다. 무료 체험 계정으로 피해 PC를 원격 관리하는 공격 사례가 알려져
+  있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1219
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \msiexec.exe
+  - OriginalFileName:
+    - msiexec.exe
+  sel_q:
+    CommandLine|windash|contains:
+    - ' -qn'
+    - ' -quiet'
+    - ' -q '
+    - ' -passive'
+  sel_n:
+    CommandLine|contains:
+    - ateraagent
+    - integratorlogin=
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

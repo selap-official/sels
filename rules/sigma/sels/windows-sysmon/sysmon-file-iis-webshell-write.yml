@@ -1,0 +1,40 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: IIS 웹 서버 프로세스(w3wp)가 웹 스크립트 파일 생성
+id: 94a53ead-b070-55f5-bdae-37ad5d96622a
+status: experimental
+description: IIS 작업 프로세스가 inetpub 아래에 .aspx·.asp·.ashx 파일을 만들었다. 업로드 취약점으로 웹셸(원격 조종용
+  웹 페이지)을 심는 공격의 전형적인 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.persistence
+- attack.t1505.003
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel_img:
+    Image|endswith: \w3wp.exe
+  sel_ext:
+    TargetFilename|endswith:
+    - .aspx
+    - .asp
+    - .ashx
+    - .asmx
+    - .asax
+    - .cshtml
+    - .config
+    - .soap
+    - .cer
+    - .php
+    - .jsp
+  filter_temp:
+    TargetFilename|contains:
+    - \Temporary ASP.NET Files\
+    - \AppData\Local\Temp\
+  condition: all of sel_* and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

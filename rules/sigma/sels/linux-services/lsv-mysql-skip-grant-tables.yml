@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: DB 가 비밀번호 검사 없이 시작됨 (skip-grant-tables)
+id: 7181a338-a90e-590d-9f19-d3a1b71a9e4b
+status: experimental
+description: 데이터베이스가 계정·비밀번호 검사를 끄는 옵션(skip-grant-tables)으로 실행됐다. 이 동안 누구나 모든 데이터에
+  접근할 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1556
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - mysqld
+    - mariadbd
+    - mariadb
+    - mysql
+    message|contains: skip-grant-tables
+  condition: sel
+falsepositives:
+- root 비밀번호 분실 복구 작업
+level: high
+license: SelS 자체 작성 규칙

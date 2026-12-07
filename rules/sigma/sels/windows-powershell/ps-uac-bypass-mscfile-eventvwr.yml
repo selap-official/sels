@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: mscfile 레지스트리 조작(eventvwr)을 이용한 UAC 우회
+id: 135d20dd-c7fb-5c93-9119-0113426ca9d3
+status: experimental
+description: HKCU 의 mscfile\shell\open\command 를 바꾸고 이벤트 뷰어를 띄워 관리자 권한으로 명령을 실행하는
+  행위.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.privilege_escalation
+- attack.t1548.002
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|contains: Classes\mscfile\shell\open\command
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

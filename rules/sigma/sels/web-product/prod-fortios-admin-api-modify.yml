@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: FortiGate 관리자 계정 API 변경 요청 (CVE-2022-40684 대상)
+id: c7b9c4e8-8499-516a-b5e3-6c7e1ad57eee
+status: experimental
+description: FortiOS 의 /api/v2/cmdb/system/admin 에 PUT/POST 로 관리자 계정을 바꾸는 요청이다. CVE-2022-40684
+  인증 우회로 관리자 SSH 키를 심는 공격이 이 경로를 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2022-40684
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /api/v2/cmdb/system/admin
+  sel_method:
+    cs-method:
+    - PUT
+    - POST
+  condition: sel and sel_method
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

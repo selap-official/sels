@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Confluence 초기 설정·관리자 생성 경로 요청 (CVE-2023-22515 대상)
+id: 0c1a7518-121c-5931-af0a-05e45c58f5bc
+status: experimental
+description: 설치가 끝난 Confluence 에서 /setup/setupadministrator.action 등을 요청하는 것은 관리자
+  계정을 몰래 만드는 CVE-2023-22515 공격의 특징이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2023-22515
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: /setup/(setupadministrator|setupadministrator-start|finishsetup)\.action$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

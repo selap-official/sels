@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 이중 URL 인코딩(%252e, %252f)으로 숨긴 경로 조작
+id: 24d5d3b2-a4b1-5717-9ec9-6eac060ebcfc
+status: experimental
+description: '%252e%252e%252f 처럼 두 번 인코딩해 한 번만 해석하는 필터를 통과하려는 경로 조작 시도.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.discovery
+- attack.t1083
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri-raw|re: (?i)%25(2e|2f|5c)(%25(2e|2f|5c)|\.|/)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

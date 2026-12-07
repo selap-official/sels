@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Tomcat 관리자 텍스트 API 로 프로그램 배포·삭제 요청
+id: 8100659c-f760-5711-8875-d2be721d7a90
+status: experimental
+description: Tomcat 의 /manager/text/deploy 또는 undeploy 로 웹 프로그램을 올리거나 지우는 요청이다. 정상
+  배포 도구가 아닌 곳에서 오면 웹셸 설치 시도일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1505.003
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith:
+    - /manager/text/deploy
+    - /manager/text/undeploy
+  condition: sel
+falsepositives:
+- 사내 CI/CD 배포 서버 (IP 를 예외로 추가)
+level: high
+license: SelS 자체 작성 규칙

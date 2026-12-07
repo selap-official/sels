@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Spring Cloud Gateway 경로 추가·갱신 요청 (CVE-2022-22947 대상)
+id: 23febc9a-4605-59fb-bd44-dc8282aa8bf8
+status: experimental
+description: actuator 로 Gateway 라우트를 새로 만들거나(refresh 포함) 바꾸는 요청이다. CVE-2022-22947
+  공격이 이 순서로 진행된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2022-22947
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|contains: /actuator/gateway/
+  sel_method:
+    cs-method:
+    - POST
+    - DELETE
+  condition: sel and sel_method
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 계정이 base64 해독 프로그램 실행
+id: 4dd8e4bf-1bd1-5f07-b226-b9cdced5cd51
+status: experimental
+description: 웹 서버 계정이 base64 -d 로 데이터를 풀었다. 웹셸이 숨겨 보낸 공격 코드·프로그램을 풀어내는 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1140
+- attack.t1505.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /base64
+    - /base32
+    - /xxd
+    User:
+    - '33'
+    - '48'
+    - www-data
+    - apache
+    - nginx
+    - httpd
+    - lighttpd
+    CommandLine|contains:
+    - ' -d'
+    - --decode
+    - ' -r'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

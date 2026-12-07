@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 화면 보호기(SCRNSAVE.EXE)를 의심스러운 파일로 변경
+id: 8591c165-b666-590a-8acc-2c35b1721efa
+status: experimental
+description: 화면 보호기 설정에 시스템 폴더 밖의 파일이나 .scr 이 아닌 파일이 지정됐다. 컴퓨터가 잠시 쉬기만 해도 악성 프로그램이
+  실행되게 만드는 지속성 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546.002
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Control Panel\Desktop\SCRNSAVE.EXE
+  filter_sys:
+    Details|startswith:
+    - C:\Windows\system32\
+    - C:\Windows\SysWOW64\
+    - '%SystemRoot%\'
+    - '%windir%\'
+    Details|endswith: .scr
+  filter_empty:
+    Details:
+    - (Empty)
+    - ''
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

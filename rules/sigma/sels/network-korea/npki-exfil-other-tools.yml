@@ -1,0 +1,43 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 공동인증서 파일을 파일 전송 도구(rclone·ftp·scp 등)로 보냄
+id: 4e5c7a65-6d9d-517a-b60f-0ee6e7f5f631
+status: experimental
+description: rclone·pscp·scp·ftp·bitsadmin 업로드 같은 전송 도구의 명령줄에 인증서 경로가 들어 있다. 인증서를
+  외부 저장소로 빼내는 정황이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1552.004
+- sels.korea
+- attack.exfiltration
+- attack.t1048
+- attack.t1567.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith:
+    - \rclone.exe
+    - \pscp.exe
+    - \scp.exe
+    - \ftp.exe
+    - \WinSCP.com
+    - \WinSCP.exe
+    - \bitsadmin.exe
+    - \sftp.exe
+  sel_path:
+    CommandLine|contains:
+    - \NPKI
+    - signPri.key
+    - signCert.der
+    - \GPKI\
+    - \EPKI\
+    - _sig.key
+    - _env.key
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음
+level: critical
+license: SelS 자체 작성 규칙

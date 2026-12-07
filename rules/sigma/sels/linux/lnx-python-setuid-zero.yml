@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: python 한 줄 명령으로 root 사용자 번호 설정
+id: 5b5d800f-0c1c-5ada-9e79-d079975ab2e9
+status: experimental
+description: python -c 로 os.setuid(0) 을 호출했다. setuid 권한이나 cap_setuid 가 걸린 python 으로
+  root 가 되려는 권한 상승 시도다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1548.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|contains: /python
+    CommandLine|contains:
+    - os.setuid(0)
+    - os.setreuid(0
+    - os.setresuid(0
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

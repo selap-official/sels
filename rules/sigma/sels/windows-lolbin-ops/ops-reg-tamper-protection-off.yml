@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: reg 명령으로 Defender 변조 방지(TamperProtection) 끄기 시도
+id: b2ff5ee1-233f-5421-9103-948a98690906
+status: experimental
+description: Defender 의 TamperProtection 값을 0 으로 바꾸려 했다. 변조 방지를 꺼야 다른 Defender 설정을
+  바꿀 수 있어 공격자가 먼저 시도한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \reg.exe
+  - OriginalFileName:
+    - reg.exe
+  sel_op:
+    CommandLine|contains: ' add '
+  sel_v:
+    CommandLine|contains: tamperprotection
+  sel_d:
+    CommandLine|re|i: /d\s+"?0\b
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

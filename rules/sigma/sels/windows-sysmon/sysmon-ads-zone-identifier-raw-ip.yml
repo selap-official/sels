@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: IP 주소로 직접 받은 파일(출처 표시에 IP 주소 기록)
+id: ea9c422f-b563-5b48-ab52-31774acba9c9
+status: experimental
+description: 다운로드 파일의 출처 정보(Zone.Identifier)에 도메인 대신 숫자 IP 주소가 기록됐다. 정상 사이트는 도메인을
+  쓰므로 공격 서버에서 직접 받은 파일일 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: create_stream_hash
+detection:
+  sel:
+    TargetFilename|endswith: :Zone.Identifier
+    Contents|re: HostUrl=https?://\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}[:/]
+  filter_priv:
+    Contents|re: HostUrl=https?://(10\.|192\.168\.|127\.|172\.(1[6-9]|2\d|3[01])\.)
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

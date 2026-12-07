@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 원격 데스크톱 서비스 DLL(termsrv.dll) 교체
+id: 752dc23b-c987-5ee4-8762-442f27149900
+status: experimental
+description: TermService 의 ServiceDll 이 기본 termsrv.dll 이 아닌 파일로 바뀌었다. 동시 원격 접속을 허용하는
+  비공식 패치(RDP Wrapper 류)나 백도어에서 쓰는 방식이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1543.003
+- attack.t1021.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Services\TermService\Parameters\ServiceDll
+  filter_default:
+    Details|endswith: \System32\termsrv.dll
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 방화벽(ModSecurity)이 원격 명령 실행 공격을 감지
+id: ca1071d1-24f8-5de9-bf2e-4ecc21a7ea7a
+status: experimental
+description: 웹 방화벽의 '원격 명령 실행(932xxx)' 규칙에 걸린 요청이 있었다. 홈페이지를 통해 서버 명령을 실행하려는 공격이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.t1059
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - nginx
+    - httpd
+    - apache2
+    message|contains: 'ModSecurity:'
+    message|re: \[id "932\d{3}"\]
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

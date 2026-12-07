@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: HttpClient 로 받은 문자열을 바로 실행
+id: ba1553a9-911f-5552-addb-1f6acd7d0b3f
+status: experimental
+description: .NET HttpClient 로 원격 스크립트를 받아 Invoke-Expression 으로 실행하는 행위. WebClient
+  대신 쓰는 변형 다운로드 크래들이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_cli:
+    ScriptBlockText|contains:
+    - Net.Http.HttpClient
+    - HttpClient]::new
+  sel_get:
+    ScriptBlockText|contains:
+    - GetStringAsync
+    - GetAsync
+    - ReadAsStringAsync
+  sel_iex:
+    ScriptBlockText|re: (?i)\biex\b|invoke-expression|scriptblock\]::create
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

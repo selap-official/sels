@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 원격 데스크톱 접속 시 실행할 프로그램(InitialProgram·StartupPrograms) 변경
+id: 7c82ef45-7157-5656-a29f-b4df6393b043
+status: experimental
+description: RDP 세션이 시작될 때 자동 실행되는 프로그램 설정이 바뀌었다. 기본값(rdpclip) 외의 프로그램이 들어가면 원격 접속할
+  때마다 악성 프로그램이 실행된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith:
+    - \Terminal Server\Wds\rdpwd\StartupPrograms
+    - \WinStations\RDP-Tcp\InitialProgram
+  filter_default:
+    Details:
+    - rdpclip
+    - (Empty)
+    - ''
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

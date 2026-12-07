@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Confluence text-inline.vm 템플릿 직접 요청 (CVE-2023-22527 대상)
+id: 262f882a-1afa-505c-a419-0ad9c72146af
+status: experimental
+description: /template/aui/text-inline.vm 은 화면 조각 템플릿이라 직접 요청될 일이 없다. CVE-2023-22527
+  원격 코드 실행이 이 경로를 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2023-22527
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|endswith: /template/aui/text-inline.vm
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

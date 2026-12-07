@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 'DB 감사 기록: 새 DB 계정 생성'
+id: 548af8dd-74d8-502d-b5e0-ef2a8585da4c
+status: experimental
+description: 데이터베이스에 새 계정이 만들어졌다. 침입자가 나중에 다시 들어오기 위한 DB 뒷문 계정을 만드는 경우가 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1136
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: mysql-server_auditing
+    message|contains:
+    - CREATE USER
+    - create user
+  condition: sel
+falsepositives:
+- DBA 의 정상 계정 추가
+level: medium
+license: SelS 자체 작성 규칙

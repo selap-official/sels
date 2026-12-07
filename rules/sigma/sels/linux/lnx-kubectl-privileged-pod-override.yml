@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: kubectl 로 호스트 권한(privileged/hostPID) 파드 생성
+id: a8ea0e95-5069-503a-9ba5-72a711905e36
+status: experimental
+description: kubectl run 의 --overrides 등으로 privileged·hostPID·hostNetwork 가 켜진 파드를
+  만들었다. 노드(호스트)를 장악하려는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1611
+- attack.t1610
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: kubectl
+  sel_o:
+    CommandLine|contains:
+    - '"privileged":true'
+    - '"hostPID":true'
+    - '"hostNetwork":true'
+    - '"privileged": true'
+    - '"hostPID": true'
+  condition: sel and sel_o
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

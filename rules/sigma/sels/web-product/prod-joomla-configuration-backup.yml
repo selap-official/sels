@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Joomla 설정 파일(configuration.php) 백업본 요청
+id: 98e82098-631c-5713-8135-2a43f051c2b7
+status: experimental
+description: configuration.php.bak, configuration.php~ 같은 Joomla 설정 사본을 찾는 요청이다. 사본이
+  남아 있으면 DB 비밀번호가 노출된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1083
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: /configuration\.php(\.(bak|old|orig|save|swp|txt|dist|1)|~|_bak|-dist)$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

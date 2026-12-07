@@ -1,0 +1,983 @@
+# 방어 회피(Defense Evasion): 로그 삭제, 백업 삭제, 보안 서비스 중지, 방화벽·Defender 설정 변경
+# SelS 자체 작성 규칙 (MITRE ATT&CK 기법 설명과 Microsoft 문서 기반)
+area: windows-lolbin-ops
+defaults:
+  logsource: {product: windows, category: process_creation}
+  tags: [attack.defense_evasion]
+rules:
+- key: ops-wevtutil-clear-security
+  title: wevtutil 로 보안 이벤트 로그 삭제
+  description: wevtutil cl 로 Security 로그를 지웠다. 로그인 기록과 감사 기록이 사라지므로 공격자가 흔적을 없앨 때 쓴다.
+  level: high
+  tags: [attack.t1070.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\wevtutil.exe]
+    - OriginalFileName: [wevtutil.exe]
+    sel_cmd: {CommandLine|re|i: '\s(cl|clear-log)\s+"?security\b'}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wevtutil.exe', CommandLine: wevtutil cl Security, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\wevtutil.exe', CommandLine: wevtutil.exe clear-log "Security", ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wevtutil.exe', CommandLine: 'wevtutil qe Security /c:5 /f:text', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-wevtutil-clear-other
+  title: wevtutil 로 시스템·응용 프로그램 로그 삭제
+  description: wevtutil cl 로 System 이나 Application 로그를 지웠다. 정상 관리에서는 드물고 흔적 지우기 목적일 수 있다.
+  level: medium
+  tags: [attack.t1070.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\wevtutil.exe]
+    - OriginalFileName: [wevtutil.exe]
+    sel_cmd: {CommandLine|re|i: '\s(cl|clear-log)\s+"?(system|application|setup)\b'}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\wevtutil.exe', CommandLine: wevtutil cl System, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wevtutil.exe', CommandLine: 'wevtutil epl System C:\backup\sys.evtx', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-wevtutil-clear-monitoring-logs
+  title: wevtutil 로 Sysmon·PowerShell 감시 로그 삭제
+  description: Sysmon 이나 PowerShell 운영 로그를 지웠다. SelS 같은 감시 도구가 보는 기록을 없애려는 행위다.
+  level: high
+  tags: [attack.t1070.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\wevtutil.exe]
+    - OriginalFileName: [wevtutil.exe]
+    sel_cl: {CommandLine|re|i: \s(cl|clear-log)\s}
+    sel_log:
+      CommandLine|contains: [sysmon/operational, powershell/operational, windows powershell, windows defender/operational]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\wevtutil.exe', CommandLine: wevtutil cl "Microsoft-Windows-Sysmon/Operational", ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wevtutil.exe', CommandLine: wevtutil gli "Microsoft-Windows-Sysmon/Operational", ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-wevtutil-disable-log
+  title: wevtutil 로 이벤트 로그 기록 끄기
+  description: wevtutil sl ... /e:false 로 특정 로그의 기록 자체를 꺼 버렸다. 이후 행위가 남지 않도록 하는 방어 회피다.
+  level: high
+  tags: [attack.t1562.002]
+  detection:
+    sel_img:
+    - Image|endswith: [\wevtutil.exe]
+    - OriginalFileName: [wevtutil.exe]
+    sel_cmd: {CommandLine|re|i: '\s(sl|set-log)\s.*/e(nabled)?:false'}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\wevtutil.exe', CommandLine: 'wevtutil sl "Microsoft-Windows-PowerShell/Operational" /e:false', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wevtutil.exe', CommandLine: 'wevtutil sl Security /ms:209715200', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-cmd-loop-clear-all-logs
+  title: cmd 반복문으로 모든 이벤트 로그를 한꺼번에 삭제
+  description: cmd 의 for 반복문으로 wevtutil el 목록을 받아 전부 cl 로 지웠다. 랜섬웨어가 암호화 직전에 흔히 실행한다.
+  level: high
+  tags: [attack.t1070.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\cmd.exe]
+    - OriginalFileName: [Cmd.Exe]
+    sel_cmd:
+      CommandLine|contains|all: [wevtutil, ' el', ' cl ']
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\cmd.exe', CommandLine: cmd.exe /c for /F "tokens=*" %1 in ('wevtutil.exe el') DO wevtutil.exe cl "%1", ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', CommandLine: 'cmd.exe /c wevtutil el > C:\admin\logs.txt', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-fsutil-usn-deletejournal
+  title: fsutil 로 파일 변경 기록(USN 저널) 삭제
+  description: fsutil usn deletejournal 로 디스크의 파일 변경 기록을 지웠다. 사고 조사 때 어떤 파일이 바뀌었는지 추적하지 못하게 한다.
+  level: high
+  tags: [attack.t1070]
+  detection:
+    sel_img:
+    - Image|endswith: [\fsutil.exe]
+    - OriginalFileName: [fsutil.exe]
+    sel_cmd:
+      CommandLine|contains|all: [usn, deletejournal]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\fsutil.exe', CommandLine: 'fsutil usn deletejournal /d C:', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\fsutil.exe', CommandLine: 'fsutil usn queryjournal C:', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-bcdedit-recovery-disabled
+  title: bcdedit 로 Windows 복구 기능 끄기
+  description: bcdedit 로 recoveryenabled 를 no 로 바꿔 Windows 자동 복구를 막았다. 랜섬웨어가 피해자가 시스템을 복구하지 못하게 할 때 쓴다.
+  level: high
+  tags: [attack.impact, attack.t1490]
+  detection:
+    sel_img:
+    - Image|endswith: [\bcdedit.exe]
+    - OriginalFileName: [bcdedit.exe]
+    sel_cmd:
+      CommandLine|contains|all: [recoveryenabled, 'no']
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\bcdedit.exe', CommandLine: 'bcdedit /set {default} recoveryenabled No', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\bcdedit.exe', CommandLine: bcdedit /enum, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-bcdedit-ignore-failures
+  title: bcdedit 로 부팅 실패 무시 설정
+  description: bootstatuspolicy 를 ignoreallfailures 로 바꿔 부팅 문제가 생겨도 복구 화면이 뜨지 않게 했다. 랜섬웨어의 복구 방해 수법이다.
+  level: high
+  tags: [attack.impact, attack.t1490]
+  detection:
+    sel_img:
+    - Image|endswith: [\bcdedit.exe]
+    - OriginalFileName: [bcdedit.exe]
+    sel_cmd:
+      CommandLine|contains|all: [bootstatuspolicy, ignoreallfailures]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\bcdedit.exe', CommandLine: 'bcdedit /set {default} bootstatuspolicy ignoreallfailures', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\bcdedit.exe', CommandLine: 'bcdedit /set {default} bootstatuspolicy displayallfailures', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-bcdedit-safeboot
+  title: bcdedit 로 다음 부팅을 안전 모드로 강제
+  description: bcdedit 로 safeboot 를 설정해 다음 재부팅 때 안전 모드로 들어가게 했다. 안전 모드에서는 백신이 동작하지 않아 랜섬웨어가 마음대로 암호화할 수 있다.
+  level: high
+  tags: [attack.t1562.009]
+  detection:
+    sel_img:
+    - Image|endswith: [\bcdedit.exe]
+    - OriginalFileName: [bcdedit.exe]
+    sel_cmd:
+      CommandLine|contains|all: [/set, safeboot]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\bcdedit.exe', CommandLine: 'bcdedit /set {current} safeboot minimal', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\bcdedit.exe', CommandLine: bcdedit.exe /set safeboot network, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\bcdedit.exe', CommandLine: 'bcdedit /deletevalue {current} safeboot', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-bcdedit-signing-off
+  title: bcdedit 로 드라이버 서명 검사 끄기
+  description: testsigning 이나 nointegritychecks 를 켜서 서명되지 않은 드라이버도 올라가게 했다. 루트킷이나 보안 제품을 끄는 악성 드라이버를 설치하려는 준비다.
+  level: high
+  tags: [attack.t1553.006]
+  detection:
+    sel_img:
+    - Image|endswith: [\bcdedit.exe]
+    - OriginalFileName: [bcdedit.exe]
+    sel_cmd: {CommandLine|re|i: (testsigning|nointegritychecks)\s+(on|yes)}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\bcdedit.exe', CommandLine: bcdedit /set testsigning on, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\bcdedit.exe', CommandLine: bcdedit -set loadoptions DISABLE_INTEGRITY_CHECKS & bcdedit -set NOINTEGRITYCHECKS ON, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\bcdedit.exe', CommandLine: bcdedit /set testsigning off, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-vssadmin-delete-shadows
+  title: vssadmin 으로 볼륨 섀도 복사본(백업) 삭제
+  description: vssadmin delete shadows 로 Windows 가 자동으로 만든 복원 지점을 지웠다. 랜섬웨어가 피해자의 파일 복구를 막을 때 거의 항상 실행한다.
+  level: critical
+  tags: [attack.impact, attack.t1490]
+  detection:
+    sel_img:
+    - Image|endswith: [\vssadmin.exe]
+    - OriginalFileName: [VSSADMIN.EXE]
+    sel_cmd:
+      CommandLine|contains|all: [delete, shadows]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\vssadmin.exe', CommandLine: vssadmin.exe Delete Shadows /All /Quiet, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\vssadmin.exe', CommandLine: vssadmin list shadows, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-vssadmin-shrink-storage
+  title: vssadmin 으로 섀도 복사본 저장 공간을 아주 작게 줄이기
+  description: resize shadowstorage 로 복원 지점 저장 공간을 줄여 기존 복원 지점이 자동 삭제되게 했다. delete 명령을 피하는 랜섬웨어 수법이다.
+  level: high
+  tags: [attack.impact, attack.t1490]
+  detection:
+    sel_img:
+    - Image|endswith: [\vssadmin.exe]
+    - OriginalFileName: [VSSADMIN.EXE]
+    sel_cmd:
+      CommandLine|contains|all: [resize, shadowstorage, maxsize=]
+    filter_big:
+      CommandLine|contains: [maxsize=unbounded, gb, '%']
+    condition: all of sel_* and not filter_big
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\vssadmin.exe', CommandLine: 'vssadmin resize shadowstorage /for=c: /on=c: /maxsize=401MB', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\vssadmin.exe', CommandLine: 'vssadmin resize shadowstorage /for=c: /on=c: /maxsize=20GB', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\vssadmin.exe', CommandLine: vssadmin list shadowstorage, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-wmic-shadowcopy-delete
+  title: wmic 으로 볼륨 섀도 복사본 삭제
+  description: wmic shadowcopy delete 로 복원 지점을 지웠다. vssadmin 대신 쓰는 랜섬웨어의 복구 방해 수법이다.
+  level: critical
+  tags: [attack.impact, attack.t1490]
+  detection:
+    sel_img:
+    - Image|endswith: [\wmic.exe]
+    - OriginalFileName: [wmic.exe]
+    sel_cmd:
+      CommandLine|contains|all: [shadowcopy, delete]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wmic.exe', CommandLine: wmic shadowcopy delete /nointeractive, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\wmic.exe', CommandLine: wmic shadowcopy list brief, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-wbadmin-delete-catalog
+  title: wbadmin 으로 백업 목록(카탈로그) 삭제
+  description: wbadmin delete catalog 로 Windows 백업 목록을 지워 기존 백업으로 복원하지 못하게 했다.
+  level: high
+  tags: [attack.impact, attack.t1490]
+  detection:
+    sel_img:
+    - Image|endswith: [\wbadmin.exe]
+    - OriginalFileName: [WBADMIN.EXE]
+    sel_cmd:
+      CommandLine|contains|all: [delete, catalog]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wbadmin.exe', CommandLine: wbadmin delete catalog -quiet, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\wbadmin.exe', CommandLine: wbadmin get versions, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-wbadmin-delete-backup
+  title: wbadmin 으로 시스템 백업 삭제
+  description: wbadmin delete backup / systemstatebackup 으로 저장된 백업 자체를 지웠다. 랜섬웨어의 복구 방해 수법이다.
+  level: high
+  tags: [attack.impact, attack.t1490]
+  detection:
+    sel_img:
+    - Image|endswith: [\wbadmin.exe]
+    - OriginalFileName: [WBADMIN.EXE]
+    sel_cmd:
+      CommandLine|contains: [delete backup, delete systemstatebackup]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wbadmin.exe', CommandLine: 'wbadmin delete systemstatebackup -keepVersions:0 -quiet', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\wbadmin.exe', CommandLine: 'wbadmin start backup -backupTarget:E: -include:C: -quiet', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-attrib-hide-executable
+  title: attrib 으로 실행 파일을 숨김·시스템 파일로 위장
+  description: attrib +h +s 로 실행 파일이나 스크립트를 숨김 시스템 파일로 바꿨다. 사용자가 탐색기에서 악성 파일을 보지 못하게 하는 수법이다.
+  level: medium
+  tags: [attack.t1564.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\attrib.exe]
+    - OriginalFileName: [ATTRIB.EXE]
+    sel_flag:
+      CommandLine|contains|all: [+h, +s]
+    sel_ext:
+      CommandLine|contains: [.exe, .dll, .bat, .vbs, .js, .ps1, .scr]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\attrib.exe', CommandLine: 'attrib +h +s C:\Users\Public\svchost.exe', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\attrib.exe', CommandLine: 'attrib +r C:\data\readme.txt', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\attrib.exe', CommandLine: 'attrib -h -s C:\Users\kim\run.bat', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-icacls-everyone-system-dir
+  title: icacls 로 Windows 폴더에 모든 사용자(Everyone) 전체 권한 부여
+  description: Windows 시스템 폴더나 파일에 Everyone 또는 *S-1-1-0 전체 권한을 줬다. 시스템 파일을 바꿔치기하거나 지울 수 있게 하려는 준비다.
+  level: high
+  tags: [attack.t1222.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\icacls.exe]
+    - OriginalFileName: [iCACLS.EXE]
+    sel_dir:
+      CommandLine|contains: ['c:\windows', '%windir%', '%systemroot%']
+    sel_grant:
+      CommandLine|contains: ['everyone:f', 'everyone:(f)', '*s-1-1-0:f', '*s-1-1-0:(f)', 'everyone:(oi)(ci)f', 'everyone:(oi)(ci)(f)']
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\icacls.exe', CommandLine: 'icacls C:\Windows\System32\drivers\etc /grant Everyone:F /T', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\icacls.exe', CommandLine: 'icacls D:\Share\영업 /grant "Sales":M', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-takeown-system-binary
+  title: takeown 으로 Windows 핵심 실행 파일 소유권 빼앗기
+  description: sethc·utilman 같은 Windows 기본 실행 파일의 소유권을 가져왔다. 이 파일을 cmd.exe 로 바꿔치기해 로그인 화면 뒷문을 만드는 공격의 준비 단계다.
+  level: high
+  tags: [attack.t1222.001, attack.t1546.008]
+  detection:
+    sel_img:
+    - Image|endswith: [\takeown.exe]
+    - OriginalFileName: [takeown.exe]
+    sel_cmd:
+      CommandLine|contains: [sethc.exe, utilman.exe, osk.exe, magnify.exe, narrator.exe, displayswitch.exe, atbroker.exe]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\takeown.exe', CommandLine: 'takeown /f C:\Windows\System32\sethc.exe', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\takeown.exe', CommandLine: 'takeown /f D:\OldProfile /r /d y', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-netsh-firewall-off
+  title: netsh 로 Windows 방화벽 끄기
+  description: netsh advfirewall set ... state off 로 방화벽 전체를 껐다. 외부에서 들어오는 접속을 막지 못하게 된다.
+  level: high
+  tags: [attack.t1562.004]
+  detection:
+    sel_img:
+    - Image|endswith: [\netsh.exe]
+    - OriginalFileName: [netsh.exe]
+    sel_cmd:
+      CommandLine|contains|all: [advfirewall, state, 'off']
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\netsh.exe', CommandLine: netsh advfirewall set allprofiles state off, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\netsh.exe', CommandLine: netsh advfirewall show allprofiles, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-netsh-firewall-legacy-disable
+  title: 옛 netsh firewall 명령으로 방화벽 끄기
+  description: netsh firewall set opmode disable 로 방화벽을 껐다. 예전 문법이지만 지금도 동작하며 공격 스크립트에 자주 남아 있다.
+  level: high
+  tags: [attack.t1562.004]
+  detection:
+    sel_img:
+    - Image|endswith: [\netsh.exe]
+    - OriginalFileName: [netsh.exe]
+    sel_cmd:
+      CommandLine|contains|all: [firewall, opmode, disable]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\netsh.exe', CommandLine: netsh firewall set opmode mode=disable, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\netsh.exe', CommandLine: netsh firewall show opmode, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-netsh-allow-userdir-program
+  title: netsh 로 사용자 폴더 프로그램에 방화벽 허용 규칙 추가
+  description: 임시·공용 폴더에 있는 프로그램이 통신할 수 있도록 방화벽 허용 규칙을 만들었다. 악성 프로그램이 외부와 통신하거나 접속을 받으려는 행위일 수 있다.
+  level: medium
+  tags: [attack.t1562.004]
+  detection:
+    sel_img:
+    - Image|endswith: [\netsh.exe]
+    - OriginalFileName: [netsh.exe]
+    sel_cmd:
+      CommandLine|contains|all: [add, rule, allow, program=]
+    sel_dir:
+      CommandLine|contains: [\AppData\, \Temp\, \Users\Public\, \ProgramData\, \Downloads\, \PerfLogs\, \Windows\Tasks\]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\netsh.exe', CommandLine: 'netsh advfirewall firewall add rule name="Update" dir=in action=allow program="C:\Users\Public\upd.exe"',
+          ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\netsh.exe', CommandLine: 'netsh advfirewall firewall add rule name="ERP" dir=in action=allow program="C:\Program Files\ERP\erp.exe"', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-sc-stop-security-service
+  title: sc 명령으로 보안 서비스 중지
+  description: sc stop 으로 Defender·방화벽·이벤트 로그·Sysmon 같은 보안 서비스를 멈췄다. 공격 전에 감시를 끄는 행위다.
+  level: high
+  tags: [attack.t1562.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\sc.exe]
+    - OriginalFileName: [sc.exe]
+    sel_op: {CommandLine|contains: ' stop '}
+    sel_svc:
+      CommandLine|contains: [windefend, wdnissvc, sense, mpssvc, wscsvc, securityhealthservice, eventlog, sysmon, wdboot, wdfilter]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\sc.exe', CommandLine: sc stop WinDefend, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\sc.exe', CommandLine: sc.exe stop Sysmon64, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\sc.exe', CommandLine: sc query WinDefend, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\sc.exe', CommandLine: sc stop Spooler, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-sc-disable-security-service
+  title: sc 명령으로 보안 서비스 시작 안 함 설정
+  description: sc config 로 보안 서비스를 "사용 안 함"으로 바꿨다. 재부팅 후에도 백신·방화벽·로그가 동작하지 않게 된다.
+  level: high
+  tags: [attack.t1562.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\sc.exe]
+    - OriginalFileName: [sc.exe]
+    sel_op:
+      CommandLine|contains|all: [config, disabled]
+    sel_svc:
+      CommandLine|contains: [windefend, wdnissvc, sense, mpssvc, wscsvc, securityhealthservice, eventlog, sysmon, wdboot, wdfilter]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\sc.exe', CommandLine: sc config WinDefend start= disabled, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\sc.exe', CommandLine: sc config WinDefend start= auto, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\sc.exe', CommandLine: sc config Spooler start= disabled, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-net-stop-security-service
+  title: net stop 으로 보안 서비스 중지
+  description: net stop 으로 Defender·방화벽·이벤트 로그 등 보안 서비스를 멈췄다.
+  level: high
+  tags: [attack.t1562.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\net.exe, \net1.exe]
+    - OriginalFileName: [net.exe, net1.exe]
+    sel_op: {CommandLine|contains: ' stop '}
+    sel_svc:
+      CommandLine|contains: [windefend, wdnissvc, sense, mpssvc, wscsvc, securityhealthservice, eventlog, sysmon, wdboot, wdfilter, windows defender, windows firewall]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: net stop "Windows Defender Antivirus Service", ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net.exe', CommandLine: net stop mpssvc /y, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: net stop spooler, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-taskkill-security-process
+  title: taskkill 로 백신·보안 프로세스 강제 종료
+  description: taskkill 로 Defender 나 다른 보안 제품 프로세스를 강제로 끝내려 했다.
+  level: high
+  tags: [attack.t1562.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\taskkill.exe]
+    - OriginalFileName: [taskkill.exe]
+    sel_av:
+      CommandLine|contains: [msmpeng, msseces, nissrv, mssense, sysmon, avp.exe, ekrn, sophos, mbamservice, bdagent]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\taskkill.exe', CommandLine: taskkill /f /im MsMpEng.exe, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\taskkill.exe', CommandLine: taskkill /f /im chrome.exe, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-mpcmdrun-remove-definitions
+  title: MpCmdRun 으로 Defender 악성코드 정의 삭제
+  description: Defender 명령줄 도구로 악성코드 정의 파일을 모두 지웠다. Defender 가 악성코드를 알아보지 못하게 된다.
+  level: high
+  tags: [attack.t1562.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\MpCmdRun.exe]
+    - OriginalFileName: [MpCmdRun.exe]
+    sel_cmd: {CommandLine|windash|contains: -removedefinitions}
+    sel_all: {CommandLine|windash|contains: -all}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Program Files\Windows Defender\MpCmdRun.exe', CommandLine: '"MpCmdRun.exe" -RemoveDefinitions -All', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Program Files\Windows Defender\MpCmdRun.exe', CommandLine: '"MpCmdRun.exe" -SignatureUpdate', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-defender-exclusion-from-unusual-parent
+  title: 문서·스크립트 프로그램이 Defender 예외 등록 명령을 실행
+  description: 문서나 스크립트 실행기에서 띄운 명령이 Defender 검사 예외(Add-MpPreference -Exclusion...)를 추가했다. 악성코드가 자기 폴더를 검사 대상에서 빼려는 행위다.
+  level: high
+  tags: [attack.t1562.001]
+  detection:
+    sel_cmd:
+      CommandLine|contains: [add-mppreference, set-mppreference]
+    sel_ex:
+      CommandLine|contains: [-exclusionpath, -exclusionprocess, -exclusionextension]
+    sel_parent:
+      ParentImage|endswith: [\winword.exe, \excel.exe, \powerpnt.exe, \outlook.exe, \msaccess.exe, \mspub.exe, \onenote.exe, \visio.exe, \wscript.exe, \cscript.exe, \mshta.exe, \rundll32.exe, \regsvr32.exe, \w3wp.exe, \httpd.exe,
+        \nginx.exe, \php-cgi.exe, \php.exe, \tomcat8.exe, \tomcat9.exe, \tomcat10.exe, \UMWorkerProcess.exe, \sqlservr.exe]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', CommandLine: 'powershell -w hidden Add-MpPreference -ExclusionPath C:\Users\Public', ParentProcessName: 'C:\Windows\System32\wscript.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', CommandLine: 'powershell Add-MpPreference -ExclusionPath D:\VMs', ParentImage: 'C:\Windows\explorer.exe'}}}
+- key: ops-reg-defender-exclusion
+  title: reg 명령으로 Defender 검사 예외 등록
+  description: reg add 로 Defender 의 예외 경로·프로세스 레지스트리에 값을 넣었다. 해당 경로의 악성코드를 Defender 가 검사하지 않게 된다.
+  level: high
+  tags: [attack.t1562.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\reg.exe]
+    - OriginalFileName: [reg.exe]
+    sel_op: {CommandLine|contains: ' add '}
+    sel_key: {CommandLine|contains: windows defender\exclusions}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\reg.exe', CommandLine: 'reg add "HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths" /v C:\ProgramData /t REG_DWORD /d 0 /f',
+          ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\reg.exe', CommandLine: reg query "HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths", ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-reg-defender-disable
+  title: reg 명령으로 Defender 실시간 보호 끄기
+  description: reg add 로 DisableAntiSpyware·DisableRealtimeMonitoring 같은 정책 값을 넣어 Defender 를 껐다.
+  level: high
+  tags: [attack.t1562.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\reg.exe]
+    - OriginalFileName: [reg.exe]
+    sel_op: {CommandLine|contains: ' add '}
+    sel_key: {CommandLine|contains: windows defender}
+    sel_val:
+      CommandLine|contains: [disableantispyware, disablerealtimemonitoring, disablebehaviormonitoring, disableioavprotection, disableonaccessprotection]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\reg.exe', CommandLine: reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender" /v DisableAntiSpyware /t REG_DWORD /d 1 /f, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\reg.exe', CommandLine: reg query "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender" /v DisableAntiSpyware, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-wmic-defender-exclusion
+  title: wmic 으로 Defender 예외 등록
+  description: wmic 으로 Defender 설정 클래스(MSFT_MpPreference)를 호출해 검사 예외를 추가했다. PowerShell 감시를 피하려는 수법이다.
+  level: high
+  tags: [attack.t1562.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\wmic.exe]
+    - OriginalFileName: [wmic.exe]
+    sel_cmd:
+      CommandLine|contains|all: [msft_mppreference, exclusion]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\wmic.exe', CommandLine: 'wmic /Namespace:\\root\Microsoft\Windows\Defender class MSFT_MpPreference call Add ExclusionPath="C:\Users\Public"',
+          ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wmic.exe', CommandLine: 'wmic /Namespace:\\root\Microsoft\Windows\Defender path MSFT_MpComputerStatus get AntivirusEnabled', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-timestomp-tool
+  title: 파일 시간 조작 도구(timestomp 등) 실행
+  description: 파일의 생성·수정 시간을 위조하는 도구가 실행됐다. 악성 파일을 오래된 정상 파일처럼 보이게 해 조사를 방해한다.
+  level: high
+  tags: [attack.t1070.006]
+  detection:
+    sel:
+      Image|endswith: [\timestomp.exe, \ntimestomp.exe, \ntimestomp_v1.2_x64.exe, \setmace.exe, \nfiletime.exe]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Users\Public\timestomp.exe', CommandLine: 'timestomp.exe C:\Windows\Temp\a.exe -z "01/01/2015 10:00:00"', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Program Files\7-Zip\7zFM.exe', CommandLine: 7zFM.exe, ParentImage: 'C:\Windows\explorer.exe'}}}
+- key: ops-auditpol-clear
+  title: auditpol 로 감사 정책 초기화·삭제
+  description: auditpol /clear 또는 /remove 로 보안 감사 설정을 지웠다. 이후 로그인·권한 사용 기록이 남지 않게 된다.
+  level: high
+  tags: [attack.t1562.002]
+  detection:
+    sel_img:
+    - Image|endswith: [\auditpol.exe]
+    - OriginalFileName: [AUDITPOL.EXE]
+    sel_cmd:
+      CommandLine|contains: [/clear, /remove]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\auditpol.exe', CommandLine: auditpol /clear /y, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\auditpol.exe', CommandLine: auditpol /remove /allusers, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\auditpol.exe', CommandLine: 'auditpol /get /category:*', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-auditpol-disable
+  title: auditpol 로 감사 기록 끄기
+  description: auditpol /set 으로 성공·실패 감사를 모두 disable 했다. 보안 로그에 공격 흔적이 남지 않게 하려는 행위다.
+  level: high
+  tags: [attack.t1562.002]
+  detection:
+    sel_img:
+    - Image|endswith: [\auditpol.exe]
+    - OriginalFileName: [AUDITPOL.EXE]
+    sel_cmd:
+      CommandLine|contains|all: [/set, disable]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\auditpol.exe', CommandLine: 'auditpol /set /category:"Logon/Logoff" /success:disable /failure:disable', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\auditpol.exe', CommandLine: 'auditpol /set /subcategory:"Logon" /success:enable /failure:enable', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-reg-ifeo-debugger
+  title: reg 명령으로 실행 파일 가로채기(IFEO Debugger) 설정
+  description: Image File Execution Options 에 Debugger 값을 넣어 특정 프로그램이 실행될 때 다른 프로그램이 대신 뜨게 했다. 로그인 화면 뒷문이나 보안 도구 무력화에 쓰인다.
+  level: high
+  tags: [attack.persistence, attack.t1546.012]
+  detection:
+    sel_img:
+    - Image|endswith: [\reg.exe]
+    - OriginalFileName: [reg.exe]
+    sel_op: {CommandLine|contains: ' add '}
+    sel_key: {CommandLine|contains: image file execution options}
+    sel_v: {CommandLine|contains: debugger}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\reg.exe', CommandLine: 'reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sethc.exe" /v Debugger /t REG_SZ
+            /d C:\Windows\System32\cmd.exe /f', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\reg.exe', CommandLine: reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sethc.exe", ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-reg-silent-process-exit
+  title: reg 명령으로 프로세스 종료 감시(SilentProcessExit) 악용 설정
+  description: SilentProcessExit 의 MonitorProcess 값을 넣어 어떤 프로그램이 끝날 때 다른 프로그램이 실행되게 했다. 눈에 잘 띄지 않는 지속 실행 수법이다.
+  level: high
+  tags: [attack.persistence, attack.t1546.012]
+  detection:
+    sel_img:
+    - Image|endswith: [\reg.exe]
+    - OriginalFileName: [reg.exe]
+    sel_op: {CommandLine|contains: ' add '}
+    sel_key: {CommandLine|contains: silentprocessexit}
+    sel_v: {CommandLine|contains: monitorprocess}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\reg.exe', CommandLine: 'reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SilentProcessExit\notepad.exe" /v MonitorProcess /d C:\Users\Public\m.exe
+            /f', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\reg.exe', CommandLine: reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SilentProcessExit", ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-reg-uac-disable
+  title: reg 명령으로 사용자 계정 컨트롤(UAC) 끄기
+  description: EnableLUA 나 ConsentPromptBehaviorAdmin 을 0 으로 바꿔 관리자 권한 확인 창을 없앴다. 악성코드가 묻지 않고 관리자 권한으로 실행될 수 있게 된다.
+  level: high
+  tags: [attack.t1548.002]
+  detection:
+    sel_img:
+    - Image|endswith: [\reg.exe]
+    - OriginalFileName: [reg.exe]
+    sel_op: {CommandLine|contains: ' add '}
+    sel_v:
+      CommandLine|contains: [enablelua, consentpromptbehavioradmin]
+    sel_d: {CommandLine|re|i: '/d\s+"?0\b'}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\reg.exe', CommandLine: reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System /v EnableLUA /t REG_DWORD /d 0 /f, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\reg.exe', CommandLine: reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System /v EnableLUA /t REG_DWORD /d 1 /f, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-reg-disable-taskmgr
+  title: reg 명령으로 작업 관리자·레지스트리 편집기 사용 막기
+  description: DisableTaskMgr·DisableRegistryTools 를 켜서 사용자가 작업 관리자나 regedit 로 악성 프로세스를 찾거나 끄지 못하게 했다.
+  level: medium
+  tags: [attack.t1112]
+  detection:
+    sel_img:
+    - Image|endswith: [\reg.exe]
+    - OriginalFileName: [reg.exe]
+    sel_op: {CommandLine|contains: ' add '}
+    sel_v:
+      CommandLine|contains: [disabletaskmgr, disableregistrytools, disablecmd]
+    sel_d: {CommandLine|re|i: '/d\s+"?[12]\b'}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\reg.exe', CommandLine: reg add HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\System /v DisableTaskMgr /t REG_DWORD /d 1 /f, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\reg.exe', CommandLine: reg add HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\System /v DisableTaskMgr /t REG_DWORD /d 0 /f,
+          ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-reg-lsa-ppl-off
+  title: reg 명령으로 LSA 보호(RunAsPPL) 끄기
+  description: RunAsPPL 을 0 으로 바꿔 로그인 정보 프로세스(lsass) 보호를 껐다. 이후 자격증명 탈취 도구가 쉽게 동작하게 된다.
+  level: high
+  tags: [attack.t1562.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\reg.exe]
+    - OriginalFileName: [reg.exe]
+    sel_op: {CommandLine|contains: ' add '}
+    sel_v: {CommandLine|contains: runasppl}
+    sel_d: {CommandLine|re|i: '/d\s+"?0\b'}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\reg.exe', CommandLine: reg add HKLM\SYSTEM\CurrentControlSet\Control\Lsa /v RunAsPPL /t REG_DWORD /d 0 /f, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\reg.exe', CommandLine: reg add HKLM\SYSTEM\CurrentControlSet\Control\Lsa /v RunAsPPL /t REG_DWORD /d 1 /f, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-reg-hide-user-logon-screen
+  title: reg 명령으로 계정을 로그인 화면에서 숨기기
+  description: SpecialAccounts\UserList 에 계정을 0 으로 등록해 로그인 화면에 보이지 않게 했다. 공격자가 몰래 만든 뒷문 계정을 숨길 때 쓴다.
+  level: high
+  tags: [attack.t1564.002]
+  detection:
+    sel_img:
+    - Image|endswith: [\reg.exe]
+    - OriginalFileName: [reg.exe]
+    sel_op: {CommandLine|contains: ' add '}
+    sel_key: {CommandLine|contains: specialaccounts\userlist}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\reg.exe', CommandLine: reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList" /v support$ /t REG_DWORD /d
+            0 /f, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\reg.exe', CommandLine: reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList", ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-reg-safeboot-service
+  title: reg 명령으로 안전 모드에서도 실행될 서비스 등록
+  description: SafeBoot\Minimal 또는 Network 아래에 서비스를 등록해 안전 모드에서도 실행되게 했다. 안전 모드 부팅과 함께 쓰는 랜섬웨어 수법이다.
+  level: high
+  tags: [attack.t1562.009]
+  detection:
+    sel_img:
+    - Image|endswith: [\reg.exe]
+    - OriginalFileName: [reg.exe]
+    sel_op: {CommandLine|contains: ' add '}
+    sel_key:
+      CommandLine|contains: [safeboot\minimal\, safeboot\network\]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\reg.exe', CommandLine: reg add HKLM\SYSTEM\CurrentControlSet\Control\SafeBoot\Minimal\upd /ve /t REG_SZ /d Service /f, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\reg.exe', CommandLine: reg query HKLM\SYSTEM\CurrentControlSet\Control\SafeBoot\Minimal, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-wmic-uninstall-security-product
+  title: wmic 으로 백신·보안 제품 제거
+  description: wmic product ... call uninstall 로 백신이나 보안 제품을 지웠다.
+  level: high
+  tags: [attack.t1562.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\wmic.exe]
+    - OriginalFileName: [wmic.exe]
+    sel_cmd:
+      CommandLine|contains|all: [product, uninstall]
+    sel_av:
+      CommandLine|contains: [antivirus, security, endpoint, defender, eset, kaspersky, sophos, symantec, trend micro, malwarebytes, bitdefender]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wmic.exe', CommandLine: wmic product where "name like '%%Endpoint%%'" call uninstall /nointeractive, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\wmic.exe', CommandLine: 'wmic product get name,version', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\wmic.exe', CommandLine: wmic product where name="7-Zip 19.00" call uninstall, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-schtasks-disable-defender-task
+  title: schtasks 로 Defender 예약 작업 끄기
+  description: schtasks /change /disable 로 Defender 의 정기 검사·업데이트 작업을 껐다.
+  level: high
+  tags: [attack.t1562.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\schtasks.exe]
+    - OriginalFileName: [schtasks.exe]
+    sel_cmd:
+      CommandLine|contains|all: [/change, /disable, windows defender]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\schtasks.exe', CommandLine: schtasks /Change /TN "Microsoft\Windows\Windows Defender\Windows Defender Scheduled Scan" /Disable, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\schtasks.exe', CommandLine: schtasks /Query /TN "Microsoft\Windows\Windows Defender\Windows Defender Scheduled Scan", ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-del-prefetch
+  title: 프리페치(실행 기록) 파일 삭제
+  description: C:\Windows\Prefetch 의 .pf 파일을 지웠다. 어떤 프로그램이 실행됐는지 남는 기록을 없애는 흔적 지우기다.
+  level: medium
+  tags: [attack.t1070.004]
+  detection:
+    sel_img:
+    - Image|endswith: [\cmd.exe]
+    - OriginalFileName: [Cmd.Exe]
+    sel_cmd:
+      CommandLine|contains|all: ['del ', \prefetch\]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\cmd.exe', CommandLine: 'cmd.exe /c del /f /q C:\Windows\Prefetch\*.pf', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\cmd.exe', CommandLine: cmd.exe /c del /q %TEMP%\*.tmp, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-fltmc-unload-sysmon
+  title: fltmc 로 Sysmon 드라이버 내리기
+  description: fltmc unload 로 Sysmon 의 파일 시스템 드라이버를 내렸다. Sysmon 이 더 이상 이벤트를 기록하지 못하게 된다.
+  level: high
+  tags: [attack.t1562.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\fltMC.exe]
+    - OriginalFileName: [fltMC.exe]
+    sel_cmd:
+      CommandLine|contains|all: [unload, sysmon]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\fltMC.exe', CommandLine: fltMC.exe unload SysmonDrv, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\fltMC.exe', CommandLine: fltmc filters, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-sysmon-uninstall
+  title: Sysmon 제거 명령 실행
+  description: sysmon -u 로 Sysmon 을 지웠다. SelS 가 보는 상세 이벤트 기록이 멈춘다.
+  level: high
+  tags: [attack.t1562.001]
+  detection:
+    sel_img:
+      Image|endswith: [\sysmon.exe, \sysmon64.exe]
+    sel_cmd: {CommandLine|windash|contains: ' -u'}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\Sysmon64.exe', CommandLine: Sysmon64.exe -u force, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\Sysmon64.exe', CommandLine: 'Sysmon64.exe -c C:\Windows\sysmonconfig.xml', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-logman-stop-eventlog-trace
+  title: logman 으로 이벤트 로그·Defender 추적 세션 멈추기
+  description: logman 으로 EventLog- 나 Defender 추적 세션을 멈추거나 공급자를 뺐다. 로그가 조용히 비는 방어 회피 수법이다.
+  level: high
+  tags: [attack.t1562.006]
+  detection:
+    sel_img:
+    - Image|endswith: [\logman.exe]
+    - OriginalFileName: [Logman.exe]
+    sel_op:
+      CommandLine|contains: [' stop ', ' update ', ' delete ']
+    sel_t:
+      CommandLine|contains: [eventlog-, defenderapilogger, defenderauditlogger]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\logman.exe', CommandLine: logman stop "EventLog-Microsoft-Windows-Sysmon-Operational" -ets, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\logman.exe', CommandLine: logman query -ets, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-netsh-firewall-reset
+  title: netsh 로 방화벽 설정 전체 초기화
+  description: netsh advfirewall reset 으로 회사가 넣어 둔 방화벽 규칙을 모두 기본값으로 되돌렸다. 차단 규칙을 한 번에 없애는 행위일 수 있다.
+  level: medium
+  tags: [attack.t1562.004]
+  detection:
+    sel_img:
+    - Image|endswith: [\netsh.exe]
+    - OriginalFileName: [netsh.exe]
+    sel_cmd: {CommandLine|re|i: \badvfirewall\s+reset\b}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\netsh.exe', CommandLine: netsh advfirewall reset, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\netsh.exe', CommandLine: 'netsh advfirewall export C:\backup\fw.wfw', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-netsh-firewall-allow-all-inbound
+  title: netsh 로 들어오는 연결을 모두 허용하도록 방화벽 정책 변경
+  description: firewallpolicy 를 allowinbound 로 바꿔 방화벽이 켜져 있어도 들어오는 연결을 막지 않게 했다.
+  level: high
+  tags: [attack.t1562.004]
+  detection:
+    sel_img:
+    - Image|endswith: [\netsh.exe]
+    - OriginalFileName: [netsh.exe]
+    sel_cmd:
+      CommandLine|contains|all: [firewallpolicy, allowinbound]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\netsh.exe', CommandLine: 'netsh advfirewall set allprofiles firewallpolicy allowinbound,allowoutbound', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\netsh.exe', CommandLine: 'netsh advfirewall set allprofiles firewallpolicy blockinbound,allowoutbound', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-sc-sdset-hide-service
+  title: sc sdset 으로 서비스 권한을 바꿔 숨기기
+  description: sc sdset 으로 서비스 보안 설정에 거부(D:) 항목을 넣어 관리자도 서비스를 조회·중지하지 못하게 했다. 악성 서비스를 숨기는 수법이다.
+  level: high
+  tags: [attack.t1564, attack.t1543.003]
+  detection:
+    sel_img:
+    - Image|endswith: [\sc.exe]
+    - OriginalFileName: [sc.exe]
+    sel_cmd: {CommandLine|contains: sdset}
+    sel_deny: {CommandLine|contains: (d;}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\sc.exe', CommandLine: 'sc sdset UpdSvc "D:(D;;DCLCWPDTSD;;;IU)(D;;DCLCWPDTSD;;;SU)(D;;DCLCWPDTSD;;;BA)(A;;CCLCSWLOCRRC;;;IU)"', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\sc.exe', CommandLine: sc sdshow UpdSvc, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-sc-delete-security-service
+  title: sc 명령으로 보안 서비스 삭제
+  description: sc delete 로 Defender·Sysmon·이벤트 로그 같은 보안 서비스를 아예 지웠다.
+  level: high
+  tags: [attack.t1562.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\sc.exe]
+    - OriginalFileName: [sc.exe]
+    sel_op: {CommandLine|contains: ' delete '}
+    sel_svc:
+      CommandLine|contains: [windefend, wdnissvc, sense, mpssvc, wscsvc, securityhealthservice, eventlog, sysmon, wdboot, wdfilter]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\sc.exe', CommandLine: sc delete Sysmon64, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\sc.exe', CommandLine: sc delete OldBackupAgent, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\sc.exe', CommandLine: sc query Sysmon64, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-icacls-deny-security-folder
+  title: icacls 로 보안 제품 폴더 접근 막기
+  description: icacls /deny 로 Defender 나 보안 제품 폴더 접근을 막았다. 보안 제품이 자기 파일을 읽지 못해 동작하지 않게 된다.
+  level: high
+  tags: [attack.t1562.001, attack.t1222.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\icacls.exe]
+    - OriginalFileName: [iCACLS.EXE]
+    sel_d: {CommandLine|contains: /deny}
+    sel_dir:
+      CommandLine|contains: [\windows defender, \windows defender advanced threat protection, \sysmon, \eset\, \kaspersky, \sophos, \malwarebytes]
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\icacls.exe', CommandLine: 'icacls "C:\ProgramData\Microsoft\Windows Defender" /deny SYSTEM:(OI)(CI)F', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\icacls.exe', CommandLine: 'icacls "C:\ProgramData\Microsoft\Windows Defender"', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\icacls.exe', CommandLine: 'icacls D:\Share /deny Guest:(OI)(CI)W', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-bcdedit-dep-off
+  title: bcdedit 로 데이터 실행 방지(DEP) 끄기
+  description: bcdedit /set nx AlwaysOff 로 메모리 보호 기능을 껐다. 메모리 취약점 공격이 쉬워진다.
+  level: medium
+  tags: [attack.t1562.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\bcdedit.exe]
+    - OriginalFileName: [bcdedit.exe]
+    sel_cmd: {CommandLine|re|i: \bnx\s+alwaysoff\b}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\bcdedit.exe', CommandLine: 'bcdedit.exe /set {current} nx AlwaysOff', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\bcdedit.exe', CommandLine: 'bcdedit.exe /set {current} nx OptIn', ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-reg-tamper-protection-off
+  title: reg 명령으로 Defender 변조 방지(TamperProtection) 끄기 시도
+  description: Defender 의 TamperProtection 값을 0 으로 바꾸려 했다. 변조 방지를 꺼야 다른 Defender 설정을 바꿀 수 있어 공격자가 먼저 시도한다.
+  level: high
+  tags: [attack.t1562.001]
+  detection:
+    sel_img:
+    - Image|endswith: [\reg.exe]
+    - OriginalFileName: [reg.exe]
+    sel_op: {CommandLine|contains: ' add '}
+    sel_v: {CommandLine|contains: tamperprotection}
+    sel_d: {CommandLine|re|i: '/d\s+"?0\b'}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\reg.exe', CommandLine: reg add "HKLM\SOFTWARE\Microsoft\Windows Defender\Features" /v TamperProtection /t REG_DWORD /d 0 /f, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\reg.exe', CommandLine: reg query "HKLM\SOFTWARE\Microsoft\Windows Defender\Features" /v TamperProtection, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-reg-eventlog-service-disabled
+  title: reg 명령으로 이벤트 로그 서비스 시작 안 함 설정
+  description: EventLog 서비스의 Start 값을 4(사용 안 함)로 바꿨다. 재부팅 후 Windows 로그 기록이 모두 멈춘다.
+  level: high
+  tags: [attack.t1562.002]
+  detection:
+    sel_img:
+    - Image|endswith: [\reg.exe]
+    - OriginalFileName: [reg.exe]
+    sel_op: {CommandLine|contains: ' add '}
+    sel_k: {CommandLine|contains: \services\eventlog}
+    sel_v: {CommandLine|re|i: '/v\s+"?start"?\s.*/d\s+"?4\b'}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\reg.exe', CommandLine: reg add HKLM\SYSTEM\CurrentControlSet\Services\EventLog /v Start /t REG_DWORD /d 4 /f, ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\reg.exe', CommandLine: reg add HKLM\SYSTEM\CurrentControlSet\Services\EventLog /v Start /t REG_DWORD /d 2 /f, ParentImage: 'C:\Windows\System32\cmd.exe'}}}
+- key: ops-net-accounts-lockout-off
+  title: net accounts 로 계정 잠금 기능 끄기
+  description: net accounts /lockoutthreshold:0 으로 비밀번호를 여러 번 틀려도 계정이 잠기지 않게 했다. 비밀번호 대입 공격을 쉽게 만든다.
+  level: medium
+  tags: [attack.t1562]
+  detection:
+    sel_img:
+    - Image|endswith: [\net.exe, \net1.exe]
+    - OriginalFileName: [net.exe, net1.exe]
+    sel_cmd: {CommandLine|re|i: '/lockoutthreshold:0\b'}
+    condition: all of sel*
+  tests:
+    match:
+    - {win: {EventID: 4688, Channel: security, Data: {NewProcessName: 'C:\Windows\System32\net.exe', CommandLine: 'net accounts /lockoutthreshold:0', ParentProcessName: 'C:\Windows\System32\cmd.exe'}}}
+    nomatch:
+    - {win: {EventID: 1, Channel: sysmon, Data: {Image: 'C:\Windows\System32\net.exe', CommandLine: 'net accounts /lockoutthreshold:10', ParentImage: 'C:\Windows\System32\cmd.exe'}}}

@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 백업 서비스(systemd) 실행 실패
+id: f3376b82-66a1-525a-ae02-ad45803c97da
+status: experimental
+description: 백업 작업(이름에 backup·borg·restic 등이 들어간 서비스)이 실패했다. 랜섬웨어는 공격 전에 백업부터 망가뜨리므로
+  연속 실패는 확인이 필요하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1490
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: systemd
+    message|contains:
+    - Failed with result
+    - Failed to start
+  sel_name:
+    message|contains:
+    - backup
+    - borg
+    - restic
+    - bacula
+    - duplicity
+    - rsnapshot
+    - bareos
+    - urbackup
+    - Backup
+  condition: sel and sel_name
+falsepositives:
+- 백업 디스크 용량 부족 같은 단순 장애
+level: medium
+license: SelS 자체 작성 규칙

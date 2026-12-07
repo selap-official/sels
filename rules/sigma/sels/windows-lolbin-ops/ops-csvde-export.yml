@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: csvde 로 AD 정보를 파일로 내보내기
+id: d6c19cd2-9934-5903-a555-753bce8e8c9e
+status: experimental
+description: csvde 로 AD 의 계정·컴퓨터 정보를 CSV 파일로 통째로 내보냈다. 가져오기(-i)가 아닌 내보내기는 정보 유출 준비일
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1087.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \csvde.exe
+  - OriginalFileName:
+    - csvde.exe
+  sel_cmd:
+    CommandLine|windash|contains: '-f '
+  filter_import:
+    CommandLine|windash|contains: ' -i'
+  condition: all of sel_* and not filter_import
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

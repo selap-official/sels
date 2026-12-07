@@ -1,0 +1,23 @@
+title: su 인증 실패
+id: 75871f73-857c-436e-a85d-5fa4771963f8
+status: experimental
+description: su 로 다른 계정(주로 root) 전환 시 비밀번호 인증 실패.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.privilege-escalation
+- attack.credential-access
+- attack.t1110
+logsource:
+  product: linux
+  service: auth
+detection:
+  keywords:
+  # 'su' 두 글자는 sudo 줄에도 들어 있어 sudo 실패까지 su 실패로 표시되었다. PAM 서비스 이름으로 구분한다.
+  - '(su:auth): authentication failure'
+  - '(su-l:auth): authentication failure'
+  - 'FAILED SU '
+  condition: keywords
+falsepositives:
+- 사용자의 비밀번호 오입력
+level: low

@@ -1,0 +1,170 @@
+# Sysmon 레지스트리 이벤트 - UAC 우회용 레지스트리 조작, Office 매크로·추가 기능 악용
+area: windows-sysmon
+anchors:
+  f_pf: &f_pf {Image|startswith: ['C:\Program Files\', 'C:\Program Files (x86)\']}
+  dw0: &dw0 'DWORD (0x00000000)'
+  dw1: &dw1 'DWORD (0x00000001)'
+defaults:
+  logsource: {product: windows, category: registry_set}
+  tags: [attack.defense_evasion]
+rules:
+  - key: sysmon-reg-office-test-dll
+    title: Office 시작 시 DLL 을 불러오는 숨은 키(Office test) 등록
+    description: Office test\Special\Perf 키에 DLL 을 지정하면 Office 프로그램이 켜질 때마다 그 DLL 이 실행된다. 정상 소프트웨어는 쓰지 않는 키로 악성 지속성의 강한 신호이다.
+    level: high
+    tags: [attack.persistence, attack.t1137.002]
+    detection:
+      sel: {TargetObject|contains: '\Software\Microsoft\Office test\Special\Perf'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Office test\Special\Perf\(Default)', Details: 'C:\Users\kim\AppData\Roaming\o.dll'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Office\16.0\Word\Options\DisplayPaste', Details: 'DWORD (0x00000001)'}}
+
+  - key: sysmon-reg-office-excel-xll-open
+    title: Excel 시작 시 자동으로 여는 추가 기능(XLL) 등록
+    description: Excel Options 의 OPEN 값에 파일이 등록되면 Excel 을 켤 때마다 그 추가 기능이 실행된다. 사용자 폴더의 XLL·스크립트가 등록되면 악성 지속성일 수 있다.
+    level: medium
+    tags: [attack.persistence, attack.t1137.006]
+    detection:
+      sel_key: {TargetObject|contains: '\Microsoft\Office\', TargetObject|contains|all: ['\Excel\Options\', '\OPEN']}
+      sel_val: {Details|contains: ['\AppData\', '\Temp\', '\Users\Public\', '\Downloads\', '\ProgramData\']}
+      filter_pf: *f_pf
+      condition: all of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Office\16.0\Excel\Options\OPEN', Details: '/R "C:\Users\kim\AppData\Roaming\Microsoft\AddIns\x.xll"'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Office\16.0\Excel\Options\OPEN', Details: '/R "C:\Users\kim\AppData\Roaming\Microsoft\AddIns\Analysis.xll"'}}
+
+  - key: sysmon-reg-office-addin-user-folder
+    title: Office 추가 기능(Addins)이 임시·공용 폴더 파일로 등록됨
+    description: Word·Excel·Outlook 추가 기능의 Manifest/경로가 임시·공용 폴더를 가리킨다. Office 를 켤 때마다 악성 코드가 실행되는 지속성 설정이다.
+    level: high
+    tags: [attack.persistence, attack.t1137.006]
+    detection:
+      sel_key: {TargetObject|contains: '\Microsoft\Office\', TargetObject|contains|all: ['\Addins\']}
+      sel_val: {Details|contains: ['\AppData\Local\Temp\', '\Windows\Temp\', '\Users\Public\', '\Downloads\', 'C:\PerfLogs\']}
+      condition: all of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Office\Outlook\Addins\Helper\Manifest', Details: 'C:\Users\Public\helper.vsto|vstolocal'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\Vendor\setup.exe', TargetObject: 'HKLM\SOFTWARE\Microsoft\Office\Outlook\Addins\Vendor.Addin\Manifest', Details: 'file:///C:/Program Files/Vendor/addin.vsto|vstolocal'}}
+
+  - key: sysmon-reg-office-trusted-location-user-folder
+    title: Office 신뢰할 수 있는 위치에 임시·다운로드 폴더 추가
+    description: Office 의 '신뢰할 수 있는 위치'에 다운로드·임시 폴더를 추가하면 그곳의 문서 매크로가 경고 없이 실행된다. 매크로 악성 문서를 실행시키기 위한 사전 작업이다.
+    level: high
+    tags: [attack.t1112, attack.defense_evasion]
+    detection:
+      sel_key: {TargetObject|contains: '\Security\Trusted Locations\', TargetObject|endswith: '\Path'}
+      sel_val: {Details|contains: ['\AppData\Local\Temp', '\Downloads', '\Users\Public', '\Windows\Temp', 'C:\PerfLogs', '\Desktop']}
+      filter_default: {Details|contains: ['\Microsoft\Templates', '\Microsoft\Excel\XLSTART', '\Microsoft\Word\Startup', '\Microsoft\AddIns', '\Microsoft Office\', '\Microsoft\PowerPoint\', '\Microsoft\Access\']}
+      condition: all of sel_* and not 1 of filter_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Office\16.0\Word\Security\Trusted Locations\Location9\Path', Details: 'C:\Users\kim\Downloads\'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Office\16.0\Word\Security\Trusted Locations\Location1\Path', Details: 'C:\Users\kim\AppData\Roaming\Microsoft\Templates\'}}
+
+  - key: sysmon-reg-uac-bypass-ms-settings
+    title: UAC 우회 - ms-settings 실행 명령 가로채기
+    description: HKCU 의 ms-settings\shell\open\command 를 만들면 fodhelper·computerdefaults 같은 자동 승격 프로그램이 공격자 명령을 관리자 권한으로 실행한다. 대표적인 UAC 우회 기법이다.
+    level: high
+    tags: [attack.t1548.002, attack.privilege_escalation]
+    detection:
+      sel: {TargetObject|contains: '\ms-settings\shell\open\command'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001_Classes\ms-settings\shell\open\command\DelegateExecute', Details: '(Empty)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\SOFTWARE\Classes\ms-settings\URL Protocol', Details: '(Empty)'}}
+
+  - key: sysmon-reg-uac-bypass-mscfile
+    title: UAC 우회 - mscfile(관리 콘솔) 실행 명령 가로채기
+    description: HKCU 의 mscfile\shell\open\command 를 설정하면 eventvwr 등 자동 승격 프로그램이 공격자 명령을 관리자 권한으로 실행한다.
+    level: high
+    tags: [attack.t1548.002, attack.privilege_escalation]
+    detection:
+      sel: {TargetObject|startswith: 'HKU\', TargetObject|contains: '\mscfile\shell\open\command'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001_Classes\mscfile\shell\open\command\(Default)', Details: 'C:\Users\Public\p.exe'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\SOFTWARE\Classes\mscfile\shell\open\command\(Default)', Details: '%SystemRoot%\system32\mmc.exe "%1" %*'}}
+
+  - key: sysmon-reg-uac-bypass-folder-exefile-open
+    title: UAC 우회 - 폴더·실행 파일 열기 명령(Folder·exefile shell open) 가로채기
+    description: HKCU 의 Folder 또는 exefile\shell\open\command 를 바꾸면 자동 승격 프로그램(sdclt 등)이나 모든 exe 실행이 공격자 명령을 거치게 된다. UAC 우회·지속성 기법이다.
+    level: high
+    tags: [attack.t1548.002, attack.t1546.001]
+    detection:
+      sel: {TargetObject|startswith: 'HKU\', TargetObject|contains: ['\Folder\shell\open\command', '\exefile\shell\open\command', '\exefile\shell\runas\command', '\Launcher.SystemSettings\shell\open\command']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001_Classes\Folder\shell\open\command\DelegateExecute', Details: '(Empty)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\SOFTWARE\Classes\Folder\shell\open\command\DelegateExecute', Details: '{11dbb47c-a525-400b-9e80-a54615a090c0}'}}
+
+  - key: sysmon-reg-uac-bypass-appx-wsreset
+    title: UAC 우회 - 스토어 초기화(wsreset) 실행 명령 가로채기
+    description: 스토어 앱 프로토콜(AppX82a6...)의 open\command 를 HKCU 에 만들면 wsreset.exe 가 공격자 명령을 관리자 권한으로 실행한다.
+    level: high
+    tags: [attack.t1548.002]
+    detection:
+      sel: {TargetObject|contains: '\AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\Shell\open\command'}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001_Classes\AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\Shell\open\command\(Default)', Details: 'cmd.exe /c start C:\Users\Public\p.exe'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\svchost.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001_Classes\AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\Application\AppUserModelID', Details: 'Microsoft.WindowsStore_8wekyb3d8bbwe!App'}}
+
+  - key: sysmon-reg-uac-bypass-curver-hijack
+    title: UAC 우회 - ms-settings 의 CurVer 를 다른 프로그램 ID 로 연결
+    description: HKCU 의 ms-settings\CurVer 를 공격자가 만든 프로그램 ID 로 연결하면 자동 승격 프로그램이 그쪽 명령을 실행한다. ms-settings 직접 수정 탐지를 피하려는 변형이다.
+    level: high
+    tags: [attack.t1548.002]
+    detection:
+      sel: {TargetObject|startswith: 'HKU\', TargetObject|contains: ['\ms-settings\CurVer', '\mscfile\CurVer', '\exefile\CurVer']}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001_Classes\ms-settings\CurVer\(Default)', Details: '.pwn'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\TiWorker.exe', TargetObject: 'HKLM\SOFTWARE\Classes\Word.Document\CurVer\(Default)', Details: 'Word.Document.12'}}
+
+  - key: sysmon-reg-office-macro-security-lowered
+    title: Office 매크로 보안 낮추기(모든 매크로 허용·인터넷 매크로 차단 해제)
+    description: Office 매크로를 경고 없이 모두 실행(VBAWarnings=1)하거나 인터넷 문서 매크로 차단을 해제했다. 악성 매크로 문서가 그대로 실행되게 만드는 설정이다.
+    level: high
+    tags: [attack.t1562.001, attack.t1137]
+    detection:
+      sel_vba: {TargetObject|contains: '\Microsoft\Office\', TargetObject|endswith: '\Security\VBAWarnings', Details: *dw1}
+      sel_block: {TargetObject|contains: '\Microsoft\Office\', TargetObject|endswith: '\Security\blockcontentexecutionfrominternet', Details: *dw0}
+      sel_access: {TargetObject|contains: '\Microsoft\Office\', TargetObject|endswith: '\Security\AccessVBOM', Details: *dw1}
+      condition: 1 of sel_*
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Office\16.0\Word\Security\VBAWarnings', Details: 'DWORD (0x00000001)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Office\16.0\Word\Security\VBAWarnings', Details: 'DWORD (0x00000002)'}}
+
+  - key: sysmon-reg-office-protected-view-off
+    title: Office 보호된 보기(Protected View) 끄기
+    description: 인터넷·메일 첨부 문서를 읽기 전용 격리 상태로 여는 보호된 보기 기능이 꺼졌다. 악성 문서를 열자마자 공격 코드가 동작할 수 있게 된다.
+    level: medium
+    tags: [attack.t1562.001]
+    detection:
+      sel: {TargetObject|contains: '\Microsoft\Office\', TargetObject|endswith: ['\ProtectedView\DisableInternetFilesInPV', '\ProtectedView\DisableAttachmentsInPV', '\ProtectedView\DisableUnsafeLocationsInPV'], Details: *dw1}
+      condition: sel
+    tests:
+      match:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Windows\System32\reg.exe', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Office\16.0\Excel\Security\ProtectedView\DisableAttachmentsInPV', Details: 'DWORD (0x00000001)'}}
+      nomatch:
+        - win: {EventID: 13, Channel: sysmon, Data: {EventType: SetValue, Image: 'C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE', TargetObject: 'HKU\S-1-5-21-1111-2222-3333-1001\Software\Microsoft\Office\16.0\Excel\Security\ProtectedView\DisableAttachmentsInPV', Details: 'DWORD (0x00000000)'}}

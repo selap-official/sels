@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: WebLogic UDDI Explorer 요청
+id: ed1784e8-a319-5d0b-b890-22741ee7b219
+status: experimental
+description: WebLogic 에 기본 포함된 /uddiexplorer 화면은 서버가 다른 주소로 요청을 보내게 만드는 취약점(CVE-2014-4210)에
+  쓰였다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2014-4210
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|startswith: /uddiexplorer
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

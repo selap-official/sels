@@ -1,0 +1,53 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 업로드 폴더에 PHP 파일 생성
+id: dcd8a161-4a73-5a19-9e64-a87563e50f01
+status: experimental
+description: 이미지·첨부파일을 두는 업로드 폴더에 .php 같은 실행 가능한 웹 스크립트가 생겼다. 업로드 취약점으로 웹셸을 올린 전형적인
+  흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1505.003
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+    TargetFilename|contains:
+    - /uploads/
+    - /upload/
+    - /files/
+    - /data/file/
+    - /data/editor/
+    - /attach/
+    TargetFilename|endswith:
+    - .php
+    - .phtml
+    - .php5
+    - .php7
+    - .phar
+    - .pht
+    - .jsp
+    - .jspx
+    - .cgi
+  filter:
+    TargetFilename|endswith: /index.php
+    Image|endswith:
+    - /dpkg
+    - /rpm
+    - /apt
+    - /apt-get
+    - /yum
+    - /dnf
+    - /zypper
+    - /unattended-upgrade
+    - /packagekitd
+    - /snapd
+    - /microdnf
+    - /pacman
+  condition: sel and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

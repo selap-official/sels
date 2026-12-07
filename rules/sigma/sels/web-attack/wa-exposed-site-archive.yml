@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사이트 전체 압축 백업 파일 요청
+id: a7c0929a-73ef-5087-9a26-a5a417fd4164
+status: experimental
+description: /backup.zip, /www.tar.gz, /사이트도메인.zip 같은 사이트 전체 압축본을 찾는 요청. 소스코드·설정·DB
+  를 통째로 가져가려는 탐색이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.credential_access
+- attack.t1552.001
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: (?i)^/(backups?|site|www|wwwroot|htdocs|public_html|html|web|webroot|db|database|data|dump|old|archive|src|source|code|release|deploy|admin|bak|[\w-]+\.(com|net|org|kr|co\.kr|or\.kr|go\.kr))\.(zip|tar|tar\.gz|tgz|rar|7z|gz|bz2|tar\.bz2|war)$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

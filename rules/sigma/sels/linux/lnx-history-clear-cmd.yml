@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 셸 명령 기록(history) 지우기
+id: 20512187-dcba-5082-bb5b-c93c4139e8ca
+status: experimental
+description: history -c 또는 history -w /dev/null 로 지금까지 입력한 명령 기록을 지웠다. 침입자가 자신이 한
+  일을 숨기려는 행동이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - history -c
+    - history -cw
+    - history -w /dev/null
+    - history -d
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

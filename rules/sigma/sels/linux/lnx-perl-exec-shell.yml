@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: perl 한 줄 명령으로 셸 실행
+id: 03ee5aad-1cf7-5e73-baea-1460efc9d4bd
+status: experimental
+description: perl -e 로 exec/system 을 써서 셸을 띄웠다. sudo·setuid 우회나 침입 후 셸 확보에 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1059
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|contains: /perl
+    CommandLine|contains:
+    - ' -e '
+    - ' -E '
+  sel_fn:
+    CommandLine|contains:
+    - 'exec '
+    - exec(
+    - system(
+    - 'system '
+  sel_sh:
+    CommandLine|contains:
+    - /bin/sh
+    - /bin/bash
+    - /bin/dash
+    - /bin/zsh
+    - sh -p
+    - bash -p
+    - '"sh"'
+    - '''sh'''
+    - '"bash"'
+    - '''bash'''
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

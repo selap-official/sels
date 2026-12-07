@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 프로필(profile.ps1)에 악성 코드 추가
+id: 61e31804-291b-5824-9163-0bc01c1f4435
+status: experimental
+description: PowerShell 이 시작할 때마다 자동 실행되는 프로필 파일에 다운로드·인코딩 실행 코드를 넣는 행위. PowerShell
+  을 켤 때마다 악성 코드가 실행된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.persistence
+- attack.t1546.013
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_file:
+    ScriptBlockText|re: (?i)(add-content|set-content|out-file|\>\>?)\s*[^\r\n]*(\$profile\b|profile\.ps1)
+  sel_pl:
+    ScriptBlockText|re: (?i)downloadstring|\biex\b|invoke-expression|frombase64string|start-process|-enc(odedcommand)?\s|invoke-webrequest|\birm\b
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

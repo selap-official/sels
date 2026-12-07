@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 공백으로 진짜 확장자를 숨긴 스크립트 실행
+id: 4f555a1b-1a10-53f9-919c-5eee022fc114
+status: experimental
+description: 파일 이름에 공백을 길게 넣어 뒤쪽의 .js·.vbs 확장자가 탐색기에서 잘려 보이게 한 스크립트가 실행됐다. 문서 파일인
+  척 속이는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1036
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \wscript.exe
+    - \cscript.exe
+  - OriginalFileName:
+    - wscript.exe
+    - cscript.exe
+  sel_pad:
+    CommandLine|re: (?i)\s{8,}\.(js|jse|vbs|vbe|wsf|hta)\b|\.(pdf|docx?|xlsx?|hwp)\s{8,}
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

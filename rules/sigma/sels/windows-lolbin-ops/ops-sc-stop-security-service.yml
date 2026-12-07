@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: sc 명령으로 보안 서비스 중지
+id: a3632630-aa76-5fc0-9152-d1b0819a5288
+status: experimental
+description: sc stop 으로 Defender·방화벽·이벤트 로그·Sysmon 같은 보안 서비스를 멈췄다. 공격 전에 감시를 끄는 행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \sc.exe
+  - OriginalFileName:
+    - sc.exe
+  sel_op:
+    CommandLine|contains: ' stop '
+  sel_svc:
+    CommandLine|contains:
+    - windefend
+    - wdnissvc
+    - sense
+    - mpssvc
+    - wscsvc
+    - securityhealthservice
+    - eventlog
+    - sysmon
+    - wdboot
+    - wdfilter
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

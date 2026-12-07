@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한컴오피스 업데이트 프로그램이 명령창·스크립트를 실행함
+id: 56b1a213-f68c-5ab1-8cbd-4382776fd78c
+status: experimental
+description: 한컴 업데이트 프로그램이 cmd·PowerShell·스크립트 실행기를 띄웠다. 업데이트 경로를 가로채 악성코드를 배포하는 공격일
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.initial_access
+- attack.t1195.002
+- attack.execution
+- attack.t1059
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|contains: \HNC\
+    ParentImage|endswith:
+    - \HncUpdate.exe
+    - \HncUpdateTray.exe
+    - \HncUpdateService.exe
+    - \HncDownload.exe
+  sel_child:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \hh.exe
+  condition: all of sel_*
+falsepositives:
+- 업데이트 설치 과정에서 배치 파일을 실행하는 경우 (명령줄 확인)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 루트에 대한 WebDAV PROPFIND/MKCOL 요청
+id: 360e90c7-feb6-5b88-85b3-8e8a38fefe21
+status: experimental
+description: PROPFIND(파일 목록 조회)·MKCOL(폴더 생성)을 웹 루트나 일반 경로에 보내 WebDAV 가 열려 있는지 확인하는
+  탐색.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.reconnaissance
+- attack.t1595.002
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-method:
+    - PROPFIND
+    - MKCOL
+    - PROPPATCH
+    - LOCK
+    - SEARCH
+  filter_ok:
+    sc-status: 207
+  filter_dav:
+    cs-uri-stem|re: (?i)(/dav/|/webdav/|/remote\.php/|/caldav|/carddav)
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

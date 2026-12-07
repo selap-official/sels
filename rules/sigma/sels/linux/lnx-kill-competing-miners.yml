@@ -1,0 +1,47 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 다른 채굴 프로그램을 찾아 강제 종료
+id: f152f012-389f-5484-994e-a289cb3bf9eb
+status: experimental
+description: pkill/killall/kill 로 xmrig·kinsing 같은 다른 채굴 프로그램을 죽였다. 새로 들어온 채굴 악성코드가
+  경쟁자를 없애고 CPU 를 독차지하려는 전형적인 행동이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1496
+- attack.t1489
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - pkill
+    - killall
+    - kill -9
+    - xargs kill
+    - kill -s 9
+  sel_m:
+    CommandLine|contains:
+    - xmrig
+    - kdevtmpfsi
+    - kinsing
+    - minerd
+    - cpuminer
+    - xmr-stak
+    - nbminer
+    - t-rex
+    - lolminer
+    - phoenixminer
+    - ethminer
+    - nanominer
+    - srbminer
+    - teamredminer
+    - xmrig-notls
+    - stratum
+    - cryptonight
+  condition: sel and sel_m
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

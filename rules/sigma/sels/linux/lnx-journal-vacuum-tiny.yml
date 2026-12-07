@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: systemd 저널 로그를 거의 전부 삭제
+id: 65e79892-096b-5a28-a3de-79c7cfef2ac2
+status: experimental
+description: journalctl --vacuum-time/--vacuum-size 를 몇 초·몇 분 또는 아주 작은 크기로 지정해 저장된
+  시스템 로그를 거의 다 지웠다. 정상적인 정리는 보통 며칠·수백MB 단위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: journalctl
+  sel_v:
+    CommandLine|re: --vacuum-time[= ]?\d+(?:s|sec|m|min)?(?:\s|$)|--vacuum-size[=
+      ]?\d+[KkBb]?(?:\s|$)|--vacuum-files[= ]?1(?:\s|$)
+  condition: sel and sel_v
+falsepositives:
+- 디스크가 꽉 찬 상황의 긴급 정리
+level: medium
+license: SelS 자체 작성 규칙

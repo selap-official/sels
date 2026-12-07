@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자·임시 폴더의 드라이버(.sys) 설치
+id: 99d2aa7a-2c8c-51b1-8224-f59e04ab4740
+status: experimental
+description: 커널 드라이버 파일이 사용자 폴더나 임시 폴더에서 설치됐다. 정상 드라이버는 System32\drivers 에 있으므로 루트킷이나
+  보안 제품 무력화 드라이버를 의심해야 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1543.003
+- attack.t1014
+- attack.privilege_escalation
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    EventID: 7045
+    ImagePath|re: (?i)^("[^"]*|[^" ]*)(\\AppData\\|\\Temp\\|\\Users\\Public\\|\\PerfLogs\\|\\Downloads\\|\\\$Recycle\.Bin\\)
+    ImagePath|endswith:
+    - .sys
+    - .sys"
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

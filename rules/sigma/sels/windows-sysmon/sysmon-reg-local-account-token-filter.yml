@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 원격 관리자 권한 제한 해제(LocalAccountTokenFilterPolicy=1)
+id: b1fba576-8e6e-51ce-9313-a4e60661334d
+status: experimental
+description: 로컬 관리자 계정으로 원격 접속할 때 전체 관리자 권한을 주도록 바꿨다. 탈취한 비밀번호·해시로 다른 PC 를 원격 장악하는
+  측면 이동에 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1112
+- attack.lateral_movement
+- attack.t1550.002
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: \Policies\System\LocalAccountTokenFilterPolicy
+    Details: DWORD (0x00000001)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

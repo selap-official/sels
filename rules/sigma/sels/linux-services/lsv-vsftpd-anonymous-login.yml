@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: FTP 익명(anonymous) 로그인 성공
+id: d7d68f0f-6532-5870-b6fa-715fdb85b66e
+status: experimental
+description: 아이디·비밀번호 없이 쓰는 익명 계정으로 FTP 에 로그인했다. 익명 FTP 가 켜져 있으면 누구나 파일을 보거나 올릴 수
+  있어 위험하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1078.001
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: vsftpd
+    message|contains: OK LOGIN
+  sel_anon:
+    message|contains:
+    - anon password
+    - '[ftp] OK LOGIN'
+    - '[anonymous] OK LOGIN'
+  condition: sel and sel_anon
+falsepositives:
+- 일부러 공개 자료실로 운영하는 익명 FTP
+level: medium
+license: SelS 자체 작성 규칙

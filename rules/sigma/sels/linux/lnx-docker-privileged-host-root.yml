@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 특권 컨테이너에 호스트 전체(/)를 연결해 실행
+id: 2b5a37f7-ae20-5a7f-a24c-e6b81eacbaa9
+status: experimental
+description: docker run 에 --privileged 와 호스트 루트(/) 폴더 연결을 함께 썼다. 컨테이너 안에서 호스트 서버 전체를
+  마음대로 바꿀 수 있어 사실상 root 탈취다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1611
+- attack.t1610
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|re: (?:^|/|\s)(?:docker|podman|nerdctl)(?:\s+container)?\s+(?:run|create)\s
+    CommandLine|contains: --privileged
+  sel_v:
+    CommandLine|re: (?:-v|--volume)[ =]/:/|(?:source|src)=/,|\s-v\s*/:/
+  condition: sel and sel_v
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

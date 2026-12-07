@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Suricata 가 일반 사용자 권한 탈취 성공 정황을 탐지함
+id: 82de0dee-18d1-5410-a85f-5f74a0b4e5af
+status: experimental
+description: Suricata 의 '사용자 권한 획득 성공' 분류의 경보다. 원격 셸 응답 등 공격자가 장비에서 명령을 실행하게 된 흔적일
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059
+- attack.initial_access
+- attack.t1190
+logsource:
+  product: suricata
+  category: ids
+detection:
+  sel:
+    event_type: alert
+    category: Successful User Privilege Gain
+  condition: sel
+falsepositives:
+- 인가된 모의해킹
+level: high
+license: SelS 자체 작성 규칙

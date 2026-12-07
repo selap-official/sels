@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자 계정의 SID 기록(SID History) 변경
+id: a8fe36ab-3491-5316-8f18-a6accd4535ef
+status: experimental
+description: 계정 속성 변경 이벤트에 SID 기록 값이 들어 있다. 다른 계정(예 관리자)의 SID 를 몰래 붙여 권한을 얻는 수법에 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1134.005
+- attack.privilege_escalation
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4738
+    SidHistory|contains: S-1-5-
+  condition: selection
+falsepositives:
+- 도메인 이전(마이그레이션) 작업
+level: high
+license: SelS 자체 작성 규칙

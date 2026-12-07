@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 서비스가 너무 자주 재시작되다 시작 금지됨
+id: c010614c-7535-566a-bd83-c115c7985776
+status: experimental
+description: 어떤 서비스가 짧은 시간에 계속 죽고 다시 켜지다가 systemd 가 더 이상 시작하지 않게 막았다. 공격으로 서비스가 죽거나
+  실행 파일이 바뀌어 망가졌을 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1499.004
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: systemd
+    message|contains:
+    - Start request repeated too quickly
+    - Failed with result 'start-limit-hit'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

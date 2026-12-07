@@ -1,0 +1,26 @@
+title: 섀도 복사본 삭제/축소 (랜섬웨어 준비 행위)
+id: 0862c005-c31d-4f86-96f3-1eff47faf464
+status: experimental
+description: vssadmin 으로 볼륨 섀도 복사본을 삭제하거나 저장 공간을 줄여 복구를 막는 랜섬웨어 전형 행위.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.impact
+- attack.t1490
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith: \vssadmin.exe
+  selection_cli:
+  - CommandLine|contains|all:
+    - delete
+    - shadows
+  - CommandLine|contains|all:
+    - resize
+    - shadowstorage
+  condition: all of selection_*
+falsepositives:
+- 알려진 오탐 없음
+level: critical

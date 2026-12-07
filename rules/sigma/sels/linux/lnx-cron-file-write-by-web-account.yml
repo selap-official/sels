@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 계정이 예약 작업(cron) 파일을 씀
+id: 701f8575-4e87-5ef5-95d2-9813e134fdfd
+status: experimental
+description: www-data·apache 같은 웹 서버 계정이 cron 파일을 만들거나 고쳤다. 웹 해킹 뒤 백도어를 주기적으로 다시 실행하도록
+  심는 전형적인 단계다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.003
+- attack.t1505.003
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+    TargetFilename|startswith:
+    - /etc/cron.d/
+    - /etc/cron.hourly/
+    - /etc/cron.daily/
+    - /etc/cron.weekly/
+    - /etc/cron.monthly/
+    - /etc/crontab
+    - /var/spool/cron/
+    - /etc/anacrontab
+    User:
+    - '33'
+    - '48'
+    - www-data
+    - apache
+    - nginx
+    - httpd
+    - lighttpd
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

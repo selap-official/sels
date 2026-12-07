@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그인 프로그램(Winlogon Userinit/Shell) 변경
+id: 669c588e-c8f9-5a97-9772-81c7344a33ac
+status: experimental
+description: Winlogon 의 Userinit 이나 Shell 값을 바꿔 로그인할 때 다른 프로그램이 함께 실행되게 하는 행위. 눈에
+  잘 띄지 않는 지속성 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.persistence
+- attack.t1547.004
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_key:
+    ScriptBlockText|contains: CurrentVersion\Winlogon
+  sel_set:
+    ScriptBlockText|re: (?i)(set-itemproperty|new-itemproperty|reg(\.exe)?\s+add)[^\r\n]*\b(userinit|shell)\b
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

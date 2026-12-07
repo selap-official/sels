@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 쿠버네티스 kubelet(10250) 접속이 허용됨
+id: 6f3ce57c-c9cb-5a92-b042-4b466d126a9f
+status: experimental
+description: 외부 주소가 노드의 kubelet API 포트에 접속했다. 익명 접근이 켜져 있으면 컨테이너 안에서 바로 명령을 실행할 수
+  있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1609
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port:
+    - 10250
+    - 10255
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and not src_internal and not blocked
+falsepositives:
+- 외부 관리형 컨트롤 플레인이 노드에 접속하는 구성 (출발지 주소 확인)
+level: high
+license: SelS 자체 작성 규칙

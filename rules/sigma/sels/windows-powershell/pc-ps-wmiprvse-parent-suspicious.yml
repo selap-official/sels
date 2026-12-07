@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: WMI 서비스(WmiPrvSE)가 숨김·인코딩 PowerShell 을 실행
+id: 7fbb4440-50f1-5cc7-969f-ed7d5dd6ac9a
+status: experimental
+description: WmiPrvSE.exe 가 부모인 PowerShell 이 숨김 창이나 인코딩 명령을 쓰는 경우. 원격 WMI 로 침투하거나
+  WMI 지속성으로 실행된 악성 명령일 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.t1047
+- attack.lateral_movement
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel_par:
+    ParentImage|endswith: \WmiPrvSE.exe
+  sel_opt:
+    CommandLine|re: (?i)\s[-/\u2013\u2014]e[a-z]{0,13}\s+[a-z0-9+/]{20,}|\s[-/\u2013\u2014]w[a-z]*\s+(h[a-z]*|1)\b|downloadstring|\biex\b|invoke-expression
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그인 화면 접근성 도구(고정 키 등)를 가로채는 백도어 설정
+id: 04a13071-e697-52c9-92c6-7988f6d7622c
+status: experimental
+description: sethc(고정 키)·utilman(접근성)·osk 등 로그인 화면에서 실행 가능한 도구에 IFEO Debugger 를 걸었다.
+  로그인 없이 시스템 권한 명령창을 여는 대표적인 백도어이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546.008
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_key:
+    TargetObject|contains: \Image File Execution Options\
+    TargetObject|endswith: \Debugger
+  sel_tool:
+    TargetObject|contains:
+    - \sethc.exe\
+    - \utilman.exe\
+    - \osk.exe\
+    - \magnify.exe\
+    - \narrator.exe\
+    - \displayswitch.exe\
+    - \atbroker.exe\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

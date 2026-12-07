@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령줄 없는 대리 프로세스(rundll32·dllhost 등)가 파이프 생성
+id: bbcc1c66-ec02-5a2e-a112-7eb686cd09c9
+status: experimental
+description: rundll32·regsvr32·dllhost·werfault 가 이름 있는 파이프를 만들었다. 공격 프레임워크가 후속 작업을
+  이런 정상 프로세스에 주입해 실행하면서 통신용 파이프를 만드는 경우가 많다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1055
+- attack.t1218.011
+logsource:
+  product: windows
+  category: pipe_created
+detection:
+  sel:
+    Image|endswith:
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \dllhost.exe
+    - \WerFault.exe
+    - \gpupdate.exe
+    - \searchprotocolhost.exe
+    EventType: CreatePipe
+  filter_known:
+    PipeName|startswith:
+    - \PSHost.
+    - \Winsock2\
+    - \mojo.
+    - \chrome.
+    - \crashpad_
+    - \LOCAL\
+    - \Anonymous
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

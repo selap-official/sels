@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Defender 실시간 보호 꺼짐
+id: f3d40e0b-f5dc-517f-a4cc-830fbf185693
+status: experimental
+description: 파일을 열고 실행할 때마다 검사하는 실시간 보호가 꺼졌다. 공격자가 악성코드를 실행하기 직전에 흔히 하는 일이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  service: windefend
+detection:
+  selection:
+    EventID: 5001
+  condition: selection
+falsepositives:
+- 다른 백신 설치
+- 관리자의 일시적 해제
+level: high
+license: SelS 자체 작성 규칙

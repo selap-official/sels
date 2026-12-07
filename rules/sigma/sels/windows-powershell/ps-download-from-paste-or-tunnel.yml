@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 로 붙여넣기 사이트·임시 터널 주소에서 내려받기
+id: 559c1eed-3d5a-5b8a-8b9a-f903fbd89473
+status: experimental
+description: pastebin, paste.ee, transfer.sh, ngrok 같은 익명 공유·터널 서비스에서 스크립트나 파일을 받는
+  행위. 공격자가 악성 코드를 숨겨 두는 곳으로 자주 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.command_and_control
+- attack.t1105
+- attack.t1102
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_dl:
+    ScriptBlockText|re: (?i)download(string|file|data)|invoke-webrequest|\biwr\b|invoke-restmethod|\birm\b|start-bitstransfer
+  sel_site:
+    ScriptBlockText|contains:
+    - pastebin.com/raw
+    - paste.ee/r/
+    - hastebin.com/raw
+    - transfer.sh/
+    - temp.sh/
+    - .ngrok.io
+    - .ngrok-free.app
+    - .trycloudflare.com
+    - rentry.co/
+    - ghostbin.
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

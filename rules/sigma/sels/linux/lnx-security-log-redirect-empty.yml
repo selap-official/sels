@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 리다이렉트로 보안 로그 내용 지우기
+id: 116ce276-0397-571f-842f-0d70b466a802
+status: experimental
+description: '''> /var/log/auth.log'', ''cat /dev/null > ...'' 처럼 셸 리다이렉트로 보안 로그 파일을
+  비웠다. 침입자가 접속·명령 기록을 지울 때 쓰는 방법이다.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|re: (?:^|[^>])>\s*/var/log/(?:auth\.log|secure|syslog|messages|wtmp|btmp|lastlog|kern\.log|audit/audit\.log)(?:\s|;|$)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

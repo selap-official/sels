@@ -1,0 +1,51 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 프로그램이 시스템 정보 확인 명령을 실행함
+id: 61161294-43d2-57f8-8a4f-a8c0408ecb7e
+status: experimental
+description: 웹 서버(IIS, Apache, Tomcat 등)나 DB 서버가 whoami, net, systeminfo 같은 정찰 명령을
+  직접 실행했다. 웹셸이 심어져 공격자가 서버를 원격 조종하고 있을 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1505.003
+- attack.t1033
+- attack.t1082
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith:
+    - \whoami.exe
+    - \net.exe
+    - \net1.exe
+    - \systeminfo.exe
+    - \ipconfig.exe
+    - \nltest.exe
+    - \quser.exe
+    - \qwinsta.exe
+    - \tasklist.exe
+    - \netstat.exe
+    - \arp.exe
+    - \hostname.exe
+    - \route.exe
+    - \dsquery.exe
+    - \nslookup.exe
+  sel_parent:
+    ParentImage|endswith:
+    - \w3wp.exe
+    - \httpd.exe
+    - \nginx.exe
+    - \php-cgi.exe
+    - \php.exe
+    - \tomcat8.exe
+    - \tomcat9.exe
+    - \tomcat10.exe
+    - \UMWorkerProcess.exe
+    - \sqlservr.exe
+  condition: all of sel*
+falsepositives:
+- 웹 애플리케이션이 진단 목적으로 hostname 등을 호출하는 경우 (드묾)
+level: high
+license: SelS 자체 작성 규칙

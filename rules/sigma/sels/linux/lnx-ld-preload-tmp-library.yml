@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 임시 폴더 라이브러리를 LD_PRELOAD 로 끼워 실행
+id: 96e2336d-e27e-5415-a9ea-8a405f322e19
+status: experimental
+description: LD_PRELOAD 에 /tmp 등 임시 폴더의 라이브러리를 지정해 프로그램을 실행했다. 다른 프로그램 안에 악성 코드를 끼워
+  넣는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1574.006
+- attack.defense_evasion
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains:
+    - LD_PRELOAD=/tmp/
+    - LD_PRELOAD=/dev/shm/
+    - LD_PRELOAD=/var/tmp/
+    - LD_PRELOAD=./
+    - LD_LIBRARY_PATH=/tmp
+    - LD_LIBRARY_PATH=/dev/shm
+    - LD_AUDIT=/tmp
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

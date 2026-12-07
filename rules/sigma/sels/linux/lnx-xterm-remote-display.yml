@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: xterm 화면을 외부 서버로 내보냄
+id: be7178d5-e100-5564-a4a5-50b6b42aa8aa
+status: experimental
+description: xterm -display 로 터미널 화면을 다른 컴퓨터의 X 서버에 띄웠다. 서버에 원격 셸을 여는 오래된 리버스 셸 방식이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /xterm
+    CommandLine|contains: -display
+  filter:
+    CommandLine|contains:
+    - -display :0
+    - -display localhost
+  condition: sel and not filter
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

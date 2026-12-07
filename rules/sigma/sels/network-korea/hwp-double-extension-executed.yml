@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한글 문서로 위장한 실행 파일(예 견적서.hwp.exe)이 실행됨
+id: cd055bb4-2d98-5bee-86d0-82659a0cc2e8
+status: experimental
+description: 이름이 .hwp/.hwpx 로 끝나는 것처럼 보이지만 실제로는 실행 파일인 프로그램이 실행됐다. 확장자 숨김 설정을 노려 문서를
+  연 것처럼 속이는 악성코드다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1566.001
+- sels.korea
+- attack.defense_evasion
+- attack.t1036.007
+- attack.execution
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_ext:
+  - Image|endswith:
+    - .hwp.exe
+    - .hwpx.exe
+    - .hwp.scr
+    - .hwpx.scr
+    - .hwp.com
+    - .hwp.pif
+    - .hwp.bat
+    - .hwp.cmd
+  - Image|re: (?i)\.hwpx?\s+\.(exe|scr|com|pif)$
+  condition: sel_ext
+falsepositives:
+- 알려진 오탐 없음
+level: high
+license: SelS 자체 작성 규칙

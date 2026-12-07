@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Samba 도메인 컨트롤러가 ZeroLogon 관련 요청을 기록
+id: 134fee26-c582-52fb-978e-18ce0fc9e1d3
+status: experimental
+description: Samba 가 윈도 도메인 인증 취약점 ZeroLogon(CVE-2020-1472) 관련 메시지를 남겼다. 공격 도구의 시도이거나
+  오래된 취약 장비의 접속일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1210
+- cve.2020-1472
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - smbd
+    - samba
+    - samba-dcerpcd
+    - rpcd_netlogon
+    message|contains: CVE-2020-1472(ZeroLogon)
+  condition: sel
+falsepositives:
+- 오래된 NAS·프린터 같은 보안 채널 미지원 장비
+level: medium
+license: SelS 자체 작성 규칙

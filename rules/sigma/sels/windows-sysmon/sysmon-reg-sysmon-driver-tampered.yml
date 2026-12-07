@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Sysmon 드라이버 설정(SysmonDrv) 변경
+id: cec6b0fa-2127-5df2-a943-e156e3ee6bcc
+status: experimental
+description: Sysmon 드라이버의 서비스 설정(필터 순서·시작 유형 등)을 Sysmon 이 아닌 프로그램이 바꿨다. 보안 로그 수집을
+  몰래 멈추게 하려는 시도일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Services\SysmonDrv\
+  filter_sysmon:
+    Image|endswith:
+    - \Sysmon.exe
+    - \Sysmon64.exe
+    - \Sysmon64a.exe
+    - \services.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

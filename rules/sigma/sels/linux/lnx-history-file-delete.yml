@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 셸 명령 기록 파일 삭제
+id: 687b17f5-7058-54df-96fd-3c9a82660b3b
+status: experimental
+description: rm/shred/truncate 로 .bash_history 같은 명령 기록 파일을 지웠다. 침입 흔적을 없애려는 행동이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /rm
+    - /shred
+    - /unlink
+    - /truncate
+    - /srm
+    - /wipe
+    CommandLine|contains:
+    - .bash_history
+    - .zsh_history
+    - .sh_history
+    - .history
+    - .mysql_history
+    - .psql_history
+    - .python_history
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

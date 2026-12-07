@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: '@ 기호로 도메인을 속이는 리다이렉트 주소'
+id: 519eba8c-a321-54b2-8408-228291faa780
+status: experimental
+description: https://example.com@공격자 처럼 @ 앞부분을 신뢰 도메인으로 꾸며 실제로는 다른 사이트로 이동시키는 기법.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.t1566.002
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-query|re: (?i)(^|&)[\w-]*(redirect|return|next|continue|goto|dest|redir|forward|target|url|callback|back)[\w-]*=\s*(https?:)?//[^/?#&@]*@[^&]
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

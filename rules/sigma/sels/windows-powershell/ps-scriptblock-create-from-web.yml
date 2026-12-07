@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹에서 받은 내용으로 스크립트 블록을 만들어 실행
+id: 37f8b1c0-a357-5da2-af68-d88575c58a20
+status: experimental
+description: '[ScriptBlock]::Create 로 원격에서 받은 문자열을 코드로 바꿔 실행하는 행위. IEX 감시를 피하려는 변형
+  실행 방법이다.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_sb:
+    ScriptBlockText|contains: ScriptBlock]::Create(
+  sel_dl:
+    ScriptBlockText|re: (?i)downloadstring|invoke-webrequest|\biwr\b|invoke-restmethod|\birm\b|getstringasync
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

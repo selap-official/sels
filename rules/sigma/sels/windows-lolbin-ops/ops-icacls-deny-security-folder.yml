@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: icacls 로 보안 제품 폴더 접근 막기
+id: 78a1a263-fa4a-56b1-a1de-0260c39ef51c
+status: experimental
+description: icacls /deny 로 Defender 나 보안 제품 폴더 접근을 막았다. 보안 제품이 자기 파일을 읽지 못해 동작하지
+  않게 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+- attack.t1222.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \icacls.exe
+  - OriginalFileName:
+    - iCACLS.EXE
+  sel_d:
+    CommandLine|contains: /deny
+  sel_dir:
+    CommandLine|contains:
+    - \windows defender
+    - \windows defender advanced threat protection
+    - \sysmon
+    - \eset\
+    - \kaspersky
+    - \sophos
+    - \malwarebytes
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

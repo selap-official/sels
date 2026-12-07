@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인증서 요청에 다른 사용자 이름(SAN) 지정
+id: 326608fa-f8af-54f9-b87b-bb2c0099820f
+status: experimental
+description: 인증서를 요청하면서 다른 사용자(예 관리자)의 이름을 직접 지정했다. 인증서 템플릿 설정 약점(ESC1)을 이용해 관리자 인증서를
+  받는 공격의 시작이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1649
+- attack.credential_access
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4886
+    Attributes|contains: 'SAN:'
+    Attributes|re: (?i)(upn|email)=
+  condition: selection
+falsepositives:
+- 웹 서버 인증서처럼 요청자가 이름을 지정하도록 설계된 템플릿
+level: medium
+license: SelS 자체 작성 규칙

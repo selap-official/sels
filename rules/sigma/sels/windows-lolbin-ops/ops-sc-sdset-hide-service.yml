@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: sc sdset 으로 서비스 권한을 바꿔 숨기기
+id: 6abd0256-7ea6-5e98-9c10-b76c92135f3e
+status: experimental
+description: sc sdset 으로 서비스 보안 설정에 거부(D:) 항목을 넣어 관리자도 서비스를 조회·중지하지 못하게 했다. 악성 서비스를
+  숨기는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1564
+- attack.t1543.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \sc.exe
+  - OriginalFileName:
+    - sc.exe
+  sel_cmd:
+    CommandLine|contains: sdset
+  sel_deny:
+    CommandLine|contains: (d;
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,34 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령줄에서 Base64 를 풀어 바로 실행
+id: 4f5c4209-d178-5935-b628-3d5d477b4ab0
+status: experimental
+description: powershell 명령줄 안에서 FromBase64String 으로 문자열을 풀어 IEX 로 실행하는 행위. 악성 명령 내용을
+  숨기는 흔한 방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1027
+- attack.t1140
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel_b:
+    CommandLine|contains: FromBase64String
+  sel_iex:
+    CommandLine|re: (?i)\biex\b|invoke-expression|scriptblock\]::create|\.invoke\(
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

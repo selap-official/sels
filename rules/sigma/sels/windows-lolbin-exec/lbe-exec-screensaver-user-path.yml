@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사용자 폴더의 화면보호기(.scr) 파일 실행
+id: aa60b56d-4e07-54ba-82ee-28b5f3bc7740
+status: experimental
+description: Downloads·Desktop·Temp 등 사용자 폴더의 .scr 파일이 실행됐다. .scr 은 실행 파일과 같아서 문서·사진으로
+  위장한 악성코드에 자주 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1204.002
+- attack.t1036
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_ext:
+    Image|endswith: .scr
+  sel_path:
+    Image|contains:
+    - \Users\
+    - \Temp\
+    - \ProgramData\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

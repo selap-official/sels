@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: User-Agent 헤더에 넣은 SQL 인젝션
+id: 99430b1e-b627-52d2-8b28-eaa953c264ef
+status: experimental
+description: 브라우저 정보(User-Agent) 칸에 SQL 구문을 넣어, 접속 기록을 DB 에 저장하는 프로그램을 노리는 공격.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-useragent|re: (?i)('\s*(or|and)\s+['\d]|\bunion\s+(all\s+)?select\b|\bsleep\s*\(\s*\d|waitfor\s+delay|benchmark\s*\(\s*\d)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,43 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ssh 의 ProxyCommand/LocalCommand 로 로컬 명령 실행
+id: 6511f3e6-f7ac-5de4-9e56-cf520e36fe63
+status: experimental
+description: Windows 기본 ssh 에 -o ProxyCommand= 나 LocalCommand= 를 넣어 로컬 프로그램을 실행한다.
+  서명된 ssh 를 실행기로 악용하는 간접 실행이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1202
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith: \ssh.exe
+  sel_opt:
+    CommandLine|contains:
+    - ProxyCommand=
+    - LocalCommand=
+    - PermitLocalCommand=yes
+  sel_tgt:
+    CommandLine|contains:
+    - cmd
+    - powershell
+    - pwsh
+    - mshta
+    - rundll32
+    - regsvr32
+    - .exe
+    - .bat
+  filter_jump:
+    CommandLine|contains:
+    - ssh.exe -W
+    - ssh -W
+    - nc.exe
+    - connect.exe
+  condition: all of sel_* and not filter_jump
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

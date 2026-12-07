@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 원격 실행 도구(PsExec 계열) 통신 파이프 접근
+id: e351de26-0b50-5576-ab89-ed853a147d75
+status: experimental
+description: PsExec·PAExec·RemCom 같은 원격 명령 실행 도구가 쓰는 통신 통로(이름 있는 파이프)에 접근했다. 다른 PC
+  에서 이 PC 로 명령을 실행하고 있다는 뜻이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1021.002
+- attack.t1569.002
+- attack.lateral_movement
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5145
+    ShareName|endswith: \IPC$
+    RelativeTargetName|startswith:
+    - PSEXESVC
+    - RemCom_
+    - PAExec
+    - csexec
+  condition: selection
+falsepositives:
+- IT 담당자의 PsExec 사용
+level: medium
+license: SelS 자체 작성 규칙

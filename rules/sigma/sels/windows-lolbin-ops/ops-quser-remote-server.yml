@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 다른 서버의 접속 사용자 목록 조회
+id: fdbd8ed6-8233-577b-9be5-a8faa5d33a22
+status: experimental
+description: query user /server 또는 quser /server 로 다른 서버에 누가 로그인해 있는지 확인했다. 공격자가 관리자가
+  접속한 서버를 찾아 노릴 때 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1033
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith:
+    - \quser.exe
+    - \query.exe
+    - \qwinsta.exe
+  sel_cmd:
+    CommandLine|contains: '/server:'
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

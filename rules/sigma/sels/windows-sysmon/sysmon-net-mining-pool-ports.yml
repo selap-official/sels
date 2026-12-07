@@ -1,0 +1,47 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 암호화폐 채굴 풀 포트로 외부 연결
+id: 7c8846db-4f16-5eaa-b093-8de89e5399c7
+status: experimental
+description: 채굴 풀이 흔히 쓰는 포트(3333, 5555, 7777, 14444, 45700 등)로 외부 연결이 생겼다. 몰래 설치된
+  채굴 악성코드가 PC 자원을 빼돌리는 신호일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.impact
+- attack.t1496
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  sel:
+    DestinationPort:
+    - 3333
+    - 5555
+    - 7777
+    - 8333
+    - 14433
+    - 14444
+    - 45560
+    - 45700
+    Initiated: 'true'
+  filter_priv:
+    DestinationIp|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - 0.0.0.0/32
+    - 224.0.0.0/4
+    - 255.255.255.255/32
+    - ::1/128
+    - fe80::/10
+    - fc00::/7
+    - ff00::/8
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

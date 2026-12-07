@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Guest(손님) 계정으로 로그인 성공
+id: 8f76d754-b0b8-5666-84c5-37df3af71143
+status: experimental
+description: 기본으로 꺼져 있어야 할 Guest 계정으로 로그인됐다. 누군가 계정을 켜서 암호 없는 통로로 쓰고 있을 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1078.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4624
+  sel_guest:
+  - TargetUserSid|endswith: '-501'
+  - TargetUserName: Guest
+  condition: selection and sel_guest
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

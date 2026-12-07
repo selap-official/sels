@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 뒤쪽 프로그램 연결 오류 급증
+id: ce80c208-5d1d-594b-a339-5ecc752c97e1
+status: experimental
+description: 웹 서버가 뒤쪽 프로그램(PHP·앱 서버)에 연결하지 못하는 오류가 짧은 시간에 많다. 서비스 마비 공격이나 앱 서버 장애일
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.impact
+- attack.t1499.003
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: nginx
+    message|contains:
+    - while connecting to upstream
+    - upstream timed out
+  timeframe: 5m
+  condition: sel | count() by hostname > 100
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

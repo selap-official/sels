@@ -1,0 +1,24 @@
+title: WMIC 로 원격/로컬 프로세스 생성
+id: b156e3d3-ef90-4187-b48f-ce0e812dcda2
+status: experimental
+description: wmic process call create 로 프로세스를 실행. 원격 측면 이동이나 부모 프로세스 위장에 사용된다.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.execution
+- attack.t1047
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    CommandLine|contains|all:
+    - process
+    - call
+    - create
+  filter_img:
+    Image|endswith: \WmiPrvSE.exe
+  condition: selection and not filter_img
+falsepositives:
+- 원격 관리 스크립트
+level: high

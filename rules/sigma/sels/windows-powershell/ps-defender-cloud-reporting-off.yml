@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Defender 클라우드 보호·샘플 제출 끄기
+id: 9b5013cf-29ce-5487-87d2-e7494f6b9e2b
+status: experimental
+description: MAPSReporting 을 끄거나 SubmitSamplesConsent 를 '보내지 않음'으로 바꾸는 행위. 새 악성코드가
+  클라우드 분석에 걸리지 않게 하려는 시도다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_cmd:
+    ScriptBlockText|contains: Set-MpPreference
+  sel_opt:
+    ScriptBlockText|re: (?i)-mapsreporting\s+(0|disabled)\b|-submitsamplesconsent\s+(2|neversend)\b|-cloudblocklevel\s+0\b
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

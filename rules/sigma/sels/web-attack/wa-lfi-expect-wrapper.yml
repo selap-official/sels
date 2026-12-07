@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: expect:// 래퍼로 명령을 실행하는 시도
+id: 3f32183e-95bf-5bf3-9b95-504be3baf339
+status: experimental
+description: PHP expect 확장이 켜진 서버에서 expect://id 처럼 파일 포함 파라미터로 운영체제 명령을 실행하려는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.discovery
+- attack.t1083
+- attack.execution
+- attack.t1059.004
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)expect://
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

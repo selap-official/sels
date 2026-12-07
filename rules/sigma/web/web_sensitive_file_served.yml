@@ -1,0 +1,23 @@
+title: 민감 파일이 실제로 응답됨 (노출 확인)
+id: 9d0941b6-8a0b-4990-bfe4-e0b8623f6937
+status: experimental
+description: .env, .git, 백업 파일 등 민감 파일 요청에 200 응답. 정보가 실제로 유출됐을 가능성이 높다.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.collection
+- attack.credential-access
+- attack.t1552.001
+- attack.initial-access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection_file:
+    cs-uri-stem|re|i: /(\.env(\.\w+)?|\.git/(config|HEAD|index)|\.svn/(entries|wc\.db)|\.htpasswd|\.aws/credentials|id_rsa|[\w-]{0,64}(backup|dump|db|database)[\w-]{0,64}\.(sql|zip|tar|tar\.gz|tgz|bak|7z|rar))$
+  selection_ok:
+    sc-status: 200
+  condition: all of selection_*
+falsepositives:
+- 의도적으로 공개된 샘플 파일
+level: high

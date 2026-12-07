@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: tasklist /s 로 다른 PC의 프로세스 목록 조회
+id: 2cfca26c-9430-5003-943c-9856b91a5462
+status: experimental
+description: tasklist /s <원격PC> 로 다른 컴퓨터에서 실행 중인 프로그램을 봤다. 내부망 정찰의 일부일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.discovery
+- attack.t1057
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \tasklist.exe
+  - OriginalFileName:
+    - tasklist.exe
+  sel_s:
+    CommandLine|re|i: \s/s\s+\S
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: User-Agent 헤더에 넣은 스크립트 삽입(저장형 XSS)
+id: e96e797b-50ff-5c55-a9e7-fd69c1e3ec4b
+status: experimental
+description: 브라우저 정보 칸에 <script> 등을 넣어, 접속 기록을 보여 주는 관리자 화면에서 스크립트가 실행되게 하려는 공격.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1189
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-useragent|re: (?i)<\s*(script|img|svg|iframe)\b|javascript:|on(error|load)\s*=
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

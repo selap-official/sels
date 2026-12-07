@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 감사 규칙 전체 삭제 (auditctl -D)
+id: 0a9919ff-d33e-5566-a376-f874c99dbf42
+status: experimental
+description: auditctl -D 로 설정된 감사(audit) 규칙을 모두 지웠다. 이후 파일 변경·명령 실행이 기록되지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.012
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|re: ^(?:\S*/)?(?:auditctl)(?=\s|$).*\s-D(?:\s|$)
+  condition: sel
+falsepositives:
+- 감사 규칙을 다시 읽어 들이는 스크립트(보통 바로 뒤에 -R 로 다시 적용)
+level: high
+license: SelS 자체 작성 규칙

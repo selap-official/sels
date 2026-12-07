@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 시스템 폴더가 아닌 곳의 amsi.dll 로드(AMSI 우회 DLL 바꿔치기)
+id: 4bb526f3-2ed9-5249-abff-233f8fb2c024
+status: experimental
+description: 악성 스크립트 검사 기능의 amsi.dll 이 System32 가 아닌 위치에서 로드됐다. 가짜 amsi.dll 을 프로그램
+  옆에 두어 검사를 무력화하는 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+- attack.t1574.001
+logsource:
+  product: windows
+  category: image_load
+detection:
+  sel:
+    ImageLoaded|endswith: \amsi.dll
+  filter_sys:
+    ImageLoaded|startswith:
+    - C:\Windows\System32\
+    - C:\Windows\SysWOW64\
+    - C:\Windows\WinSxS\
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

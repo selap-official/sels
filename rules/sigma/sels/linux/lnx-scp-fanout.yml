@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 한 계정이 짧은 시간에 여러 서버로 scp 복사
+id: 044d29b8-2e35-53c5-a6b5-067d4987db46
+status: experimental
+description: 같은 계정이 5분 안에 서로 다른 대상 5곳 넘게 scp 로 파일을 보냈다. 침입 도구를 내부 서버 여러 대에 퍼뜨리는 모습일
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1570
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: /scp
+    CommandLine|contains: '@'
+  timeframe: 5m
+  condition: sel | count(CommandLine) by User > 4
+falsepositives:
+- 배포 스크립트가 여러 서버에 파일을 복사
+level: medium
+license: SelS 자체 작성 규칙

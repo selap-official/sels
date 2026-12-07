@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: su 로 계정 전환 비밀번호 실패 반복
+id: 68620665-c290-573c-8f1f-db82f27fafb9
+status: experimental
+description: su 명령의 비밀번호 확인이 짧은 시간에 여러 번 실패했다. 서버에 들어온 공격자가 root 비밀번호를 맞혀 보는 중일 수
+  있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1110.001
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - su
+    - su-l
+    message|contains: ':auth): authentication failure'
+  timeframe: 10m
+  condition: sel | count() by hostname > 5
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

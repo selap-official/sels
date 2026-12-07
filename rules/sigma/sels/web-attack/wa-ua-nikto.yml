@@ -1,0 +1,20 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 취약점 스캐너 Nikto 사용 흔적
+id: b54d9d07-e97c-55f4-9133-38445b38a835
+status: experimental
+description: User-Agent 에 Nikto 가 남은 요청. 오래된 파일·위험 설정을 대량으로 훑는 공개 스캐너다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.reconnaissance
+- attack.t1595.002
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-useragent|contains: nikto
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

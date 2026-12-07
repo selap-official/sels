@@ -1,0 +1,44 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 백신 프로그램 폴더의 실행 파일이 다른 프로그램에 의해 삭제됨
+id: 130110d9-b9a5-5779-a7d2-eef00f05b193
+status: experimental
+description: 안랩·알약·바이로봇 설치 폴더의 실행 파일·드라이버를 그 제품이 아닌 프로세스가 지웠다. 백신을 망가뜨려 다시 켜지지 않게
+  하려는 공격일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- sels.korea
+- attack.t1562.001
+- attack.t1070.004
+logsource:
+  product: windows
+  category: file_delete
+detection:
+  sel_path:
+    TargetFilename|contains:
+    - \AhnLab\
+    - \ESTsoft\ALYac\
+    - \HAURI\
+    - \ViRobot
+  sel_ext:
+    TargetFilename|endswith:
+    - .exe
+    - .dll
+    - .sys
+    - .aye
+  filter_vendor:
+    Image|contains:
+    - \AhnLab\
+    - \ESTsoft\
+    - \HAURI\
+    - \ViRobot
+  filter_msi:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+  condition: all of sel_* and not filter_vendor and not filter_msi
+falsepositives:
+- Windows 설치 관리자(msiexec)로 백신을 정상 제거하는 경우
+level: high
+license: SelS 자체 작성 규칙

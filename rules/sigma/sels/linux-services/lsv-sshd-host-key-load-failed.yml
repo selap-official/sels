@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: SSH 서버 호스트 키를 불러오지 못함
+id: 5b2e8027-9912-50bd-8bf7-9165e8e26d01
+status: experimental
+description: SSH 서버가 자신의 신원 키(호스트 키)를 읽지 못했다. 키 파일이 지워지거나 바꿔치기됐을 수 있어 중간자 공격 준비일 가능성도
+  있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1557
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: sshd
+    message|contains:
+    - 'Could not load host key:'
+    - Unable to load host key
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: low
+license: SelS 자체 작성 규칙

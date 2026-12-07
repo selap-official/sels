@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: INTO OUTFILE/DUMPFILE 로 서버에 파일을 쓰는 SQL 인젝션
+id: fe335986-55a6-5e88-b7e7-7aeec25b5c79
+status: experimental
+description: SQL 인젝션 결과를 into outfile 로 웹 폴더에 저장해 웹셸을 만들려는 시도. 서버 장악으로 이어진다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.persistence
+- attack.t1505.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)\binto\s+(outfile|dumpfile)\s+['\"0]
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

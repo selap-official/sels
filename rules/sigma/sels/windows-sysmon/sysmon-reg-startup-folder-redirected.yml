@@ -1,0 +1,29 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 시작프로그램 폴더 위치(User Shell Folders Startup) 변경
+id: 4d06777a-bef6-5320-b189-e4e87501bc21
+status: experimental
+description: 시작프로그램 폴더 경로를 다른 폴더로 바꾸면 그 폴더 안의 모든 파일이 로그인 시 실행된다. 공격자가 숨긴 폴더를 자동 실행
+  위치로 만드는 기법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains:
+    - \Explorer\User Shell Folders\
+    - \Explorer\Shell Folders\
+    TargetObject|endswith:
+    - \Startup
+    - \Common Startup
+  filter_default:
+    Details|contains: \Start Menu\Programs\Startup
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

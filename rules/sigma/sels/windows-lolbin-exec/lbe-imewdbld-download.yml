@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 입력기 사전 도구(IMEWDBLD)로 웹 파일 받기
+id: 22619501-ea35-52df-8f7c-ad5ec5fcc7a6
+status: experimental
+description: 마이크로소프트 IME 사전 빌드 도구에 웹 주소를 넣으면 인터넷 캐시에 파일이 저장된다. 정상 사용에서는 URL 을 넣지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith: \IMEWDBLD.exe
+  sel_url:
+    CommandLine|contains:
+    - http://
+    - https://
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

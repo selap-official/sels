@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: schtasks 로 사용자·임시 폴더 프로그램을 예약 작업 등록
+id: da0d9666-2ff4-55e1-8231-a227855a5599
+status: experimental
+description: 임시·공용·AppData 폴더에 있는 프로그램을 예약 작업으로 등록했다. 악성코드가 재부팅 후에도 다시 실행되도록 하는 흔한
+  방법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1053.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \schtasks.exe
+  - OriginalFileName:
+    - schtasks.exe
+  sel_c:
+    CommandLine|contains: /create
+  sel_dir:
+    CommandLine|contains:
+    - \AppData\
+    - \Temp\
+    - \Users\Public\
+    - \ProgramData\
+    - \Downloads\
+    - \PerfLogs\
+    - \Windows\Tasks\
+  condition: all of sel*
+falsepositives:
+- 사용자 폴더에 설치되는 일부 업데이트 프로그램 (Teams, Zoom 등)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 로그 대량 발생으로 시스템 로그가 버려짐 (journald)
+id: 2b88b63e-a483-5c40-8d8b-e8849ae53521
+status: experimental
+description: 한 프로그램이 너무 많은 로그를 쏟아내 journald 가 수천 건 이상을 기록하지 않고 버렸다. 공격자가 로그를 넘치게 해
+  중요한 기록을 숨기는 수법일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.006
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: systemd-journald
+    message|contains: 'Suppressed '
+    message|re: Suppressed \d{4,} messages from
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

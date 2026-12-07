@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Defender 가 위협을 발견해도 '허용'하도록 설정
+id: e35ab871-5f23-5ee0-8b1b-3674772c661f
+status: experimental
+description: 위협 등급별 기본 조치를 허용(6) 또는 조치 안 함(9)으로 바꾸는 행위. 악성코드가 발견돼도 치료되지 않게 하려는 것이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)-(low|moderate|high|severe|unknown)threatdefaultaction\s+(6|9|allow|noaction)\b|-threatiddefaultaction_actions\s+[^\r\n]*\b(6|allow)\b
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

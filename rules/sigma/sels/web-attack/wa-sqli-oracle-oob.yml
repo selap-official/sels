@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 오라클 외부 통신 함수(utl_http 등)를 이용한 데이터 유출
+id: 2ec0f61a-bdc0-5946-a27a-b7c9afd02732
+status: experimental
+description: utl_http.request, utl_inaddr.get_host_address, httpuritype 으로 DB 서버가
+  공격자 서버에 접속하게 해 데이터를 밖으로 보내는 기법.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.exfiltration
+- attack.t1048
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)\b(utl_http\.request|utl_inaddr\.get_host_(address|name)|httpuritype\s*\(|dbms_ldap\.init)\s*\(
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 임시 폴더에 실행 파일 컴파일
+id: 1934571e-d79d-589f-9de4-f2f33f8c1273
+status: experimental
+description: gcc/cc 로 /tmp, /dev/shm 에 실행 파일을 만들었다. 공격 코드를 서버에서 바로 컴파일하는 모습이며, 웹 서버
+  계정이면 특히 위험하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1027.004
+- attack.t1068
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|re: /(x86_64-linux-gnu-)?(gcc|cc|clang|tcc)(-\d+)?$
+    CommandLine|contains:
+    - ' -o /tmp/'
+    - ' -o /dev/shm/'
+    - ' -o /var/tmp/'
+  condition: sel
+falsepositives:
+- 개발 서버의 시험 빌드
+level: low
+license: SelS 자체 작성 규칙

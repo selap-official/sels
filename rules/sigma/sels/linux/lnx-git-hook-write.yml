@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: git 저장소 훅(hooks) 스크립트 생성
+id: b3612dbf-79f6-52b0-9316-747c7475cf41
+status: experimental
+description: 서버의 git 저장소 .git/hooks 아래에 실행 스크립트가 생겼다. git pull·commit 때 자동 실행되므로 배포
+  서버에 몰래 지속 실행을 심는 데 쓰인다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1546
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+    TargetFilename|contains: /.git/hooks/
+  filter:
+    TargetFilename|endswith: .sample
+  condition: sel and not filter
+falsepositives:
+- 개발 서버에서 pre-commit 같은 훅 관리 도구 사용
+level: medium
+license: SelS 자체 작성 규칙

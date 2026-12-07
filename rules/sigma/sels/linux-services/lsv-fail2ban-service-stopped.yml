@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: fail2ban 서비스 중지
+id: c58a2cbf-1ced-5a42-8cb9-0d302fa84012
+status: experimental
+description: 무차별 대입 공격을 막아 주는 fail2ban 서비스가 멈췄다. 공격자가 차단을 풀고 공격을 이어 가려는 것일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: systemd
+    message|contains:
+    - Stopped Fail2Ban Service
+    - 'fail2ban.service: Deactivated successfully'
+  condition: sel
+falsepositives:
+- 업데이트 중 재시작
+level: medium
+license: SelS 자체 작성 규칙

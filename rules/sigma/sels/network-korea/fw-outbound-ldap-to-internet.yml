@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 서버가 인터넷의 LDAP(389/1389/636) 포트로 연결함
+id: 38884d87-e2cd-5df0-9a41-53409d36e25e
+status: experimental
+description: 사내 장비가 외부 LDAP 포트로 연결했다. Log4j(Log4Shell) 같은 JNDI 주입 공격에 성공하면 서버가 공격자의
+  LDAP 서버로 접속해 악성 코드를 받아 온다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.command_and_control
+- attack.t1071
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port:
+    - 389
+    - 636
+    - 1389
+  src_internal:
+    src_ip|cidr: &id001
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  dst_internal:
+    dst_ip|cidr: *id001
+  condition: sel and src_internal and not dst_internal
+falsepositives:
+- 외부 클라우드 디렉터리 서비스와 LDAP 연동
+level: medium
+license: SelS 자체 작성 규칙

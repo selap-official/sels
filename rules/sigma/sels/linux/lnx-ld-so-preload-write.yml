@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 전역 라이브러리 강제 로드 파일(/etc/ld.so.preload) 수정
+id: 711716ae-cd33-5df5-bb42-d85d224fc9af
+status: experimental
+description: 모든 프로그램이 시작할 때 지정한 라이브러리를 먼저 불러오게 하는 /etc/ld.so.preload 가 쓰였다. 루트킷이 자신을
+  숨기고 모든 프로세스에 끼어드는 대표적인 방법이며 정상 운영에서는 거의 쓰지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.defense_evasion
+- attack.t1574.006
+logsource:
+  product: linux
+  category: file_event
+detection:
+  sel:
+    TargetFilename: /etc/ld.so.preload
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

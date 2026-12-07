@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SelS 보안관제 보고서</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="report-page">
+<header class="no-print">
+  <div class="hud-top">
+    <div class="hud-left">
+      <span class="brand-badge"><span class="pulse-dot"></span>EXEC REPORT</span>
+    </div>
+
+    <a href="/" class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+      </span>
+      <span>SelS</span>
+      <span class="sub">보고서</span>
+    </a>
+
+    <div class="status">
+      <a href="/account" class="user-chip" title="계정 관리">
+        <span class="user-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </span>
+        <span>계정</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="hud-nav-row">
+    <nav class="nav" aria-label="주 메뉴">
+      <a href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+        통합 관제 대시보드
+      </a>
+      <a href="/soc">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="3" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="21"/><line x1="3" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="21" y2="12"/></svg>
+        위협 관제
+      </a>
+      <a href="/soc/wall" class="nav-wall">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        3D 상황판
+      </a>
+      <a href="/stats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-7"/></svg>
+        보안 통계
+      </a>
+      <a href="/search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        로그 검색
+      </a>
+      <a href="/report" class="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        보고서
+      </a>
+      <a href="/ops">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        운영 관리
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="panel no-print">
+    <div class="rp-bar">
+      <select id="hours" aria-label="보고서 기간">
+        <option value="24">최근 24시간</option><option value="168" selected>최근 7일</option><option value="720">최근 30일</option>
+      </select>
+      <button id="print">PDF 로 저장 / 인쇄</button>
+      <a id="csv-alerts" class="btnlink" href="#">경보 CSV</a>
+      <a id="csv-blocks" class="btnlink" href="#">차단 기록 CSV</a>
+      <a id="csv-audit" class="btnlink" href="/api/export/audit.csv">작업 기록(감사 로그) CSV</a>
+    </div>
+    <p class="muted small">'PDF 로 저장'을 누른 뒤 인쇄 창의 대상(프린터)에서 'PDF로 저장'을 고르세요. 경영진 보고, 보험 청구, KISA·경찰 신고 자료로 쓸 수 있습니다.
+      원본 로그 증거는 <a class="link" href="/search">로그 검색</a>에서 IP·계정으로 찾아 CSV 로 받으세요.</p>
+  </section>
+
+  <article id="doc" class="rp-doc">
+    <h1>보안관제 보고서</h1>
+    <table class="rp-meta"><tbody id="meta"></tbody></table>
+
+    <h2>1. 요약</h2>
+    <div id="kpis" class="rp-kpis"></div>
+    <div id="verdict" class="rp-verdict"></div>
+
+    <h2>2. 지금 확인할 일</h2>
+    <ul id="issues" class="rp-list"></ul>
+
+    <h2>3. 많이 일어난 탐지</h2>
+    <table><thead><tr><th>위험도</th><th>탐지 내용</th><th>종류</th><th class="num">경보</th><th class="num">발생</th><th class="num">미처리</th></tr></thead>
+      <tbody id="rules"></tbody></table>
+
+    <h2>4. 공격 출발지 IP</h2>
+    <table><thead><tr><th>IP</th><th>최고 위험</th><th class="num">경보</th><th>노린 서버</th><th>차단</th></tr></thead>
+      <tbody id="ips"></tbody></table>
+
+    <h2>5. 중요 경보 목록 (높음 이상 또는 미처리)</h2>
+    <table><thead><tr><th>시각</th><th>위험도</th><th>탐지 내용</th><th>IP / 계정</th><th>서버</th><th>상태</th><th>대응 절차</th></tr></thead>
+      <tbody id="alerts"></tbody></table>
+
+    <h2>6. 차단 기록</h2>
+    <table><thead><tr><th>시각</th><th>IP</th><th>사유</th><th>주체</th><th>상태</th></tr></thead>
+      <tbody id="blocks"></tbody></table>
+
+    <h2>7. 관제 시스템 상태</h2>
+    <table><tbody id="system"></tbody></table>
+
+    <p class="muted small rp-foot" id="foot"></p>
+  </article>
+</main>
+<script src="/static/report.js"></script>
+</body>
+</html>

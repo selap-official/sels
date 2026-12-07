@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ms-settings 레지스트리 조작을 이용한 UAC 우회
+id: 5dd04377-5672-5eb1-991d-b9feee95a150
+status: experimental
+description: HKCU 의 ms-settings\Shell\Open\command 에 명령을 넣고 fodhelper 나 computerdefaults
+  를 실행해 관리자 권한을 몰래 얻는 행위.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.privilege_escalation
+- attack.t1548.002
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_key:
+    ScriptBlockText|contains: ms-settings\Shell\Open\command
+  sel_set:
+    ScriptBlockText|contains:
+    - DelegateExecute
+    - fodhelper
+    - computerdefaults
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

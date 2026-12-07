@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 카카오톡 받은 파일 폴더의 스크립트·HTA 파일이 실행됨
+id: ab41caf3-0398-542f-ac6a-a11ee0196e67
+status: experimental
+description: 스크립트 실행기가 '카카오톡 받은 파일' 폴더의 VBS·JS·HTA 파일을 실행했다. 문서로 위장한 스크립트를 보내 PC 를
+  감염시키는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.execution
+- attack.t1204.002
+- attack.t1059.005
+- attack.t1218.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+    Image|endswith:
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+  sel_cmd:
+    CommandLine|contains: \카카오톡 받은 파일\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 거의 없음
+level: high
+license: SelS 자체 작성 규칙

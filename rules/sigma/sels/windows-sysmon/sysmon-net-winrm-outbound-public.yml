@@ -1,0 +1,40 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷 주소로 원격 관리(WinRM 5985·5986) 연결
+id: b53727c4-51de-55ab-b51d-543e2aa996f3
+status: experimental
+description: 외부 인터넷 주소의 WinRM 원격 관리 포트로 연결했다. 사내 관리 목적이라면 보통 사설망에서만 쓰므로 외부 서버 원격 조작이나
+  유출 경로를 의심한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1021.006
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  sel:
+    DestinationPort:
+    - 5985
+    - 5986
+    Initiated: 'true'
+  filter_priv:
+    DestinationIp|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - 0.0.0.0/32
+    - 224.0.0.0/4
+    - 255.255.255.255/32
+    - ::1/128
+    - fe80::/10
+    - fc00::/7
+    - ff00::/8
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

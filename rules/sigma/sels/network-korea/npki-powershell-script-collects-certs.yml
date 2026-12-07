@@ -1,0 +1,41 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 스크립트가 공동인증서(NPKI)를 수집·전송함
+id: 131e9f12-15ab-5cfd-b8ad-231edc6fffe2
+status: experimental
+description: PowerShell 스크립트 블록 안에서 NPKI 경로와 함께 압축·업로드·Base64 변환 동작이 보인다. 인증서 탈취 스크립트의
+  전형적인 모습이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1552.004
+- sels.korea
+- attack.collection
+- attack.t1560
+- attack.exfiltration
+- attack.t1041
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_path:
+    ScriptBlockText|contains:
+    - LocalLow\NPKI
+    - signPri.key
+    - \GPKI\
+  sel_act:
+    ScriptBlockText|contains:
+    - Compress-Archive
+    - ZipFile
+    - UploadFile
+    - UploadData
+    - Invoke-WebRequest
+    - Invoke-RestMethod
+    - ToBase64String
+    - WebClient
+    - Net.Sockets
+  condition: all of sel_*
+falsepositives:
+- IT 담당자의 인증서 이전 스크립트
+level: high
+license: SelS 자체 작성 규칙

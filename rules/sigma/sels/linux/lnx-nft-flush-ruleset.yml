@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: nftables 방화벽 규칙 전체 삭제
+id: 59167347-2863-5494-ab5f-c4545a3c8c0e
+status: experimental
+description: nft flush ruleset 으로 nftables 방화벽 규칙을 통째로 지웠다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|re: ^(?:\S*/)?(?:nft)(?=\s|$).*flush\s+ruleset
+  condition: sel
+falsepositives:
+- nftables.conf 를 다시 읽는 스크립트(파일 첫 줄의 flush ruleset 은 명령줄에 나타나지 않음)
+level: medium
+license: SelS 자체 작성 규칙

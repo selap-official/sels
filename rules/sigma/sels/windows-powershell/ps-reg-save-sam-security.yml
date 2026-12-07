@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 에서 SAM/SECURITY 레지스트리 하이브 저장
+id: ebc58a72-c6b7-51a7-ac0a-88f42e556218
+status: experimental
+description: reg save 로 로컬 계정 해시가 들어 있는 SAM, SECURITY, SYSTEM 하이브를 파일로 빼내는 행위. 오프라인으로
+  비밀번호 해시를 추출하려는 것이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1003.002
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_save:
+    ScriptBlockText|re: (?i)reg(\.exe)?\s+save\s+(hklm|hkey_local_machine)\\(sam|security|system)\b
+  condition: sel_save
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

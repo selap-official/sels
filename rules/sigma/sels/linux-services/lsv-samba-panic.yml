@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 공유 폴더 서버(Samba) 비정상 종료
+id: c74637d5-dd01-58e0-bffb-d1bbc0c47bf8
+status: experimental
+description: Samba 서버 프로그램이 내부 오류로 강제 종료(PANIC/Signal 11)됐다. 취약점을 노린 조작된 요청 때문일 수
+  있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.t1210
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - smbd
+    - samba
+    - nmbd
+    message|contains:
+    - 'INTERNAL ERROR: Signal 11'
+    - 'INTERNAL ERROR: Signal 6'
+    - PANIC (pid
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

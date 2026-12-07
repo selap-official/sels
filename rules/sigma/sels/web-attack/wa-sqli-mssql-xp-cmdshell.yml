@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: MSSQL xp_cmdshell 로 운영체제 명령 실행 시도
+id: d9a494aa-ee6d-584e-a5e5-9b681d73429e
+status: experimental
+description: SQL 인젝션으로 MSSQL 의 xp_cmdshell 을 호출해 서버에서 직접 윈도우 명령을 실행하려는 매우 위험한 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.execution
+- attack.t1059.003
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)\bxp_cmdshell\b
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

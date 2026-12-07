@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PsExec 원격 실행 서비스(PSEXESVC)가 프로그램을 실행함
+id: 57af23f3-13a6-5ba1-af6a-a7dd6a4dbfe0
+status: experimental
+description: PsExec 이 다른 PC에서 원격으로 만든 PSEXESVC 서비스가 프로그램을 띄웠다. 관리자도 쓰지만 공격자가 내부 PC를
+  옮겨 다닐 때 가장 흔히 쓰는 방법이기도 하다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1569.002
+- attack.t1021.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    ParentImage|endswith: \PSEXESVC.exe
+  condition: all of sel*
+falsepositives:
+- IT 담당자의 PsExec 원격 관리
+level: medium
+license: SelS 자체 작성 규칙

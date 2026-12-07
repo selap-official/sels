@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: AMSI 검사 함수(AmsiScanBuffer) 메모리 패치
+id: 5562317a-5c29-547a-9b41-a3bc60b168c2
+status: experimental
+description: amsi.dll 의 검사 함수 주소를 구해 메모리 보호를 풀고 내용을 덮어쓰는 행위. 이후 실행되는 모든 스크립트가 검사를
+  피하게 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_fn:
+    ScriptBlockText|contains:
+    - AmsiScanBuffer
+    - AmsiScanString
+    - AmsiOpenSession
+  sel_patch:
+    ScriptBlockText|contains:
+    - VirtualProtect
+    - GetProcAddress
+    - Marshal]::Copy
+    - WriteProcessMemory
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 사전 인증 없이 발급된 Kerberos 티켓 (AS-REP 로스팅 의심)
+id: 219a36f2-d51b-574b-a484-b23418b5423d
+status: experimental
+description: 사전 인증 없이 로그인 티켓(TGT)이 발급됐다. 공격자는 이 응답을 받아 해당 계정 암호를 오프라인으로 풀어낸다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1558.004
+- attack.credential_access
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4768
+    PreAuthType: '0'
+    Status: '0x0'
+  condition: selection
+falsepositives:
+- 사전 인증을 끈 오래된 리눅스·자바 연동 계정
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령을 표준 입력으로 받아 실행하는 PowerShell
+id: b508ff9a-bffb-5abd-87fb-051fce995923
+status: experimental
+description: powershell - 처럼 실행할 명령을 파이프(표준 입력)로 넘겨받는 행위. 명령줄에 실제 내용이 남지 않게 숨기는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.defense_evasion
+- attack.t1027
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  sel:
+    CommandLine|re: (?i)\s(-|[-/]c(ommand)?\s+-)\s*["']?\s*$
+  sel_par:
+    ParentImage|endswith:
+    - \cmd.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

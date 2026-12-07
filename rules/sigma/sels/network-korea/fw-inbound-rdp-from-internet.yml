@@ -1,0 +1,36 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 인터넷에서 원격 데스크톱(RDP 3389) 접속이 허용됨
+id: e6fd96f1-cb2e-5885-9da7-f71f63485717
+status: experimental
+description: 외부 인터넷 주소가 원격 데스크톱 포트로 접속했고 방화벽이 막지 않았다. RDP 를 인터넷에 열어 두면 비밀번호 대입과 랜섬웨어
+  침투의 가장 흔한 입구가 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1133
+- attack.lateral_movement
+- attack.t1021.001
+logsource:
+  category: firewall
+detection:
+  sel:
+    dst_port: 3389
+  src_internal:
+    src_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - fe80::/10
+    - ::1/128
+  blocked:
+    action: BLOCK
+  condition: sel and not src_internal and not blocked
+falsepositives:
+- VPN 없이 일부러 외부 RDP 를 열어 둔 경우 (위험하므로 VPN 전환 권장)
+level: high
+license: SelS 자체 작성 규칙

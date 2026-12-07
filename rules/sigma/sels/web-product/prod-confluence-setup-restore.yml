@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Confluence 백업 복원 경로 요청 (CVE-2023-22518 대상)
+id: 4cc58060-874b-547d-ac43-05b88443af0e
+status: experimental
+description: /json/setup-restore.action 은 Confluence 데이터를 통째로 덮어쓰는 복원 기능으로, CVE-2023-22518
+  로 인증 없이 호출돼 데이터가 삭제·장악됐다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2023-22518
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: /json/setup-restore(-local|-progress)?\.action$
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

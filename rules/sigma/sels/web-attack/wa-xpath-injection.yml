@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: XPath 함수 주입(count(/), name(/) 등)
+id: c8222948-781e-51d0-9cab-aabb388f20a1
+status: experimental
+description: XML 기반 로그인·검색에 ' or count(/*)=1 같은 XPath 구문을 넣어 인증 우회나 XML 데이터 추출을 노리는
+  시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)['\"]\s*(or|and)\s+(count|name|string-length|substring|local-name)\s*\(\s*([\w-]+\s*\(\s*)?(/|\.\.)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

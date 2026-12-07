@@ -1,0 +1,32 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: reg 명령으로 원격 데스크톱 접속 허용
+id: 6a3e0880-afdc-534c-9e75-fdf706be5fb7
+status: experimental
+description: fDenyTSConnections 를 0 으로 바꿔 원격 데스크톱을 켰다. 공격자가 나중에 화면으로 직접 들어오기 위한 준비일
+  수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.lateral_movement
+- attack.t1021.001
+- attack.t1112
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \reg.exe
+  - OriginalFileName:
+    - reg.exe
+  sel_op:
+    CommandLine|contains: ' add '
+  sel_v:
+    CommandLine|contains: fdenytsconnections
+  sel_d:
+    CommandLine|re|i: /d\s+"?0\b
+  condition: all of sel*
+falsepositives:
+- IT 담당자가 원격 지원을 위해 켜는 경우
+level: medium
+license: SelS 자체 작성 규칙

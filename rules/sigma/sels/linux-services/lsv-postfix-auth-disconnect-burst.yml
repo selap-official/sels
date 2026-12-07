@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 메일 서버에 로그인만 시도하고 끊는 접속 급증
+id: b426c06e-75e1-507e-9ae7-69e3a10dd0f2
+status: experimental
+description: 로그인(AUTH) 단계에서 연결을 끊거나 오류를 반복하는 접속이 많다. 비밀번호를 대입하는 자동 프로그램의 전형적인 흔적이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1110
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program|startswith: postfix/
+    message|contains:
+    - lost connection after AUTH from
+    - too many errors after AUTH from
+  timeframe: 10m
+  condition: sel | count() by hostname > 30
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 메일 백신(clamav-milter)이 감염된 메일 차단
+id: 83efa117-7d97-5414-8399-31d73cc93e28
+status: experimental
+description: 들어오거나 나가는 메일에서 악성코드가 발견됐다. 악성 첨부 파일로 직원 PC 를 감염시키려는 시도이거나, 내부 계정이 악성
+  메일을 보내는 중일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1566.001
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: clamav-milter
+    message|contains: infected by
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

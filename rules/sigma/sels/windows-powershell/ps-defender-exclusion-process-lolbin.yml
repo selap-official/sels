@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell·스크립트 실행기를 Defender 예외 프로세스로 추가
+id: d2d33603-5550-5caf-9287-8bdaf153bd01
+status: experimental
+description: powershell.exe, cmd.exe, rundll32.exe 같은 실행기를 검사 예외 프로세스로 등록하는 행위. 이
+  프로그램이 하는 모든 행동이 검사를 피하게 된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_cmd:
+    ScriptBlockText|re: (?i)(add|set)-mppreference[^\r\n]*-exclusionprocess
+  sel_proc:
+    ScriptBlockText|re: (?i)(powershell|pwsh|cmd|rundll32|regsvr32|mshta|wscript|cscript|msbuild|installutil)(\.exe)?['"\s,]
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,21 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: MSSQL 시스템 테이블(sysobjects 등) 조회 SQL 인젝션
+id: 1573a65e-33e8-5bba-9373-9308322676c3
+status: experimental
+description: sysobjects, sys.tables, master..sysdatabases 같은 MSSQL 시스템 표를 조회해 DB 목록·테이블
+  구조를 알아내는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)\bfrom\s+(sysobjects|syscolumns|sys\.(tables|objects|columns|databases|sql_logins)|master\s*\.\.?\s*(dbo\.)?sysdatabases)\b
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

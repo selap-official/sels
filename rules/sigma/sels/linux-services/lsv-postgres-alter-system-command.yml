@@ -1,0 +1,33 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PostgreSQL 설정에 외부 명령 지정 (ALTER SYSTEM)
+id: 538559e6-c3ea-578f-b383-73b54706a7dd
+status: experimental
+description: SQL 로 archive_command 처럼 '명령을 실행하는' DB 설정을 바꿨다. DB 가 주기적으로 공격자의 명령을 실행하게
+  만드는 수법일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1059.004
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program:
+    - postgres
+    - postgresql
+    message|contains: ALTER SYSTEM
+  sel_cmd:
+    message|contains:
+    - archive_command
+    - restore_command
+    - ssl_passphrase_command
+    - shared_preload_libraries
+    - local_preload_libraries
+    - session_preload_libraries
+  condition: sel and sel_cmd
+falsepositives:
+- 백업 설정을 바꾸는 DBA 작업
+level: medium
+license: SelS 자체 작성 규칙

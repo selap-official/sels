@@ -1,0 +1,710 @@
+# web-product: 개발·운영(DevOps)·데이터 플랫폼 (Jenkins, GitLab, Docker, Kubernetes, Elasticsearch, Grafana, Solr, Jupyter 등)
+# 제품 관리 API·콘솔 경로 요청만 봅니다 (공격 문자열은 보지 않음).
+area: web-product
+defaults:
+  logsource: {category: webserver}
+rules:
+
+- key: prod-jenkins-script-console
+  title: Jenkins 스크립트 콘솔 요청
+  description: Jenkins 의 /script, /scriptText 는 서버에서 Groovy 코드를 바로 실행하는 관리자 기능이다. 외부에서 요청되면 서버 장악 시도일 수 있다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|re: '^/(jenkins/)?(computer/[^/]+/|manage/)?(script|scriptText)/?$'}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /script HTTP/1.1" 403 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /jenkins/scriptText HTTP/1.1" 403 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /script HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /js/script.js HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-jenkins-script-console-post
+  title: Jenkins 스크립트 콘솔로 코드 실행 요청 (POST)
+  description: Jenkins /script 또는 /scriptText 에 POST 로 코드를 보내 실행하는 요청이다. 응답이 성공이면 서버에서 임의 명령이 실행됐을 수 있다.
+  level: high
+  tags: [attack.execution, attack.t1059, attack.t1190]
+  falsepositives: [관리자가 스크립트 콘솔을 정상 사용하는 경우]
+  detection:
+    sel: {cs-uri-stem|re: '^/(jenkins/)?(computer/[^/]+/|manage/)?(script|scriptText)/?$'}
+    sel_method: {cs-method: POST}
+    condition: sel and sel_method
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /scriptText HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /computer/agent01/script HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /script HTTP/1.1" 403 1532 "-" "curl/8.5.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /api/v1/script-runs HTTP/1.1" 201 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-jenkins-manage-external
+  title: 외부에서 Jenkins 관리 화면 접근
+  description: Jenkins 의 /manage, /computer, /configureSecurity 등 관리 화면을 외부 IP 가 요청했다. 빌드 서버 관리 화면은 인터넷에 열려 있으면 안 된다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|re: '^/(jenkins/)?(manage|computer|configureSecurity|pluginManager|credentials|systemInfo|log)(/|$)'}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /manage/ HTTP/1.1" 403 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /computer/ HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /manage/ HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /management/team HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-jenkins-cli-endpoint
+  title: Jenkins CLI 웹 경로 요청 (CVE-2024-23897 대상)
+  description: Jenkins 의 /cli 경로에 remoting=false 로 POST 하는 것은 웹 기반 CLI 사용 방식이며, CVE-2024-23897(서버 파일 읽기) 공격이 같은 경로를 쓴다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190, cve.2024-23897]
+  falsepositives: [사내에서 jenkins-cli.jar 를 정상 사용하는 경우]
+  detection:
+    sel: {cs-uri-stem|re: '^/(jenkins/)?cli/?$', cs-uri-query|contains: remoting=}
+    sel_method: {cs-method: POST}
+    condition: sel and sel_method
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /cli?remoting=false HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /cli/ HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /client/login HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-jenkins-user-enumeration
+  title: Jenkins 사용자 목록 경로 조회
+  description: /asynchPeople, /securityRealm/ 사용자 목록을 외부에서 조회했다. 계정 이름을 모아 비밀번호 대입에 쓰는 정찰 행동이다.
+  level: low
+  tags: [attack.reconnaissance, attack.t1595.002]
+  detection:
+    sel: {cs-uri-stem|re: '^/(jenkins/)?(asynchPeople|people|securityRealm/user)(/|$)'}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /asynchPeople/ HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /securityRealm/user/admin/ HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /securityRealm/commenceLogin HTTP/1.1" 302 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /asynchPeople/ HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-teamcity-token-rpc2
+  title: TeamCity 사용자 토큰 RPC2 생성 요청 (CVE-2023-42793 대상)
+  description: JetBrains TeamCity 의 /app/rest/users/.../tokens/RPC2 는 인증 우회로 관리자 토큰을 만드는 CVE-2023-42793 공격 경로다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2023-42793]
+  detection:
+    sel: {cs-uri-stem|startswith: /app/rest/users/, cs-uri-stem|endswith: /tokens/RPC2}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /app/rest/users/id:1/tokens/RPC2 HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /app/rest/users/id:1 HTTP/1.1" 401 1532 "-" "curl/8.5.0"'}
+
+- key: prod-teamcity-debug-api
+  title: TeamCity 디버그 프로세스 API 요청
+  description: TeamCity /app/rest/debug/processes 는 서버에서 프로세스를 실행하는 디버그 API 다. 외부 요청은 장악 시도로 본다.
+  level: high
+  tags: [attack.execution, attack.t1059, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|startswith: /app/rest/debug/}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /app/rest/debug/processes HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /app/rest/server HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-gitlab-admin-api-external
+  title: 외부에서 GitLab 관리자 API·화면 접근
+  description: GitLab 의 /api/v4/admin, /admin/application_settings 등 관리자 기능을 외부 IP 가 요청했다. 관리자 토큰 유출이나 권한 상승 시도일 수 있다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/api/v4/admin/, /admin/application_settings, /admin/runners, /api/v4/runners/all, /admin/users]
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v4/admin/ci/variables HTTP/1.1" 403 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /admin/application_settings/general HTTP/1.1" 302 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v4/projects HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /admin/application_settings/general HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-gitlab-user-enumeration
+  title: GitLab 사용자 목록 API 대량 조회
+  description: 로그인 없이 /api/v4/users 로 사용자 목록을 가져가는 요청이다. 계정 이름 수집 정찰에 자주 쓰인다.
+  level: low
+  tags: [attack.reconnaissance, attack.t1595.002]
+  detection:
+    sel: {cs-uri-stem: /api/v4/users}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v4/users?per_page=100 HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v4/user HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v4/users?per_page=100 HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-gitea-admin-api
+  title: 외부에서 Gitea 관리자 API 접근
+  description: Gitea 의 /api/v1/admin/ 은 사용자 생성·저장소 관리를 하는 관리자 API 다. 외부 IP 에서 오면 확인이 필요하다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/api/v1/admin/, /-/admin]
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v1/admin/users HTTP/1.1" 403 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "POST /api/v1/admin/users HTTP/1.1" 201 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v1/repos/search HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v1/admin/users HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-bitbucket-admin-api
+  title: 외부에서 Bitbucket 서버 관리자 API 접근
+  description: Bitbucket Server/Data Center 의 /rest/api/1.0/admin/ 관리 API 를 외부 IP 가 요청했다. 사용자·권한을 바꿀 수 있는 경로다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/rest/api/1.0/admin/, /rest/api/latest/admin/, /admin/server-settings]
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /rest/api/1.0/admin/users HTTP/1.1" 401 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /rest/api/1.0/projects HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /rest/api/1.0/admin/users HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-docker-api-list
+  title: Docker Engine API 목록 조회 요청
+  description: /containers/json, /images/json, /info, /version 같은 Docker Engine API 경로가 웹 로그에 찍혔다. Docker API 가 인터넷에 열려 있으면 서버를 통째로 넘겨주는 것과 같다.
+  level: medium
+  tags: [attack.discovery, attack.t1613, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|re: '^(/v1\.\d+)?/(containers/json|images/json|info|version|networks|volumes|swarm|nodes)$'}
+    sel_ua:
+      c-useragent|contains: [Docker, Go-http-client, python, curl, zgrab, masscan]
+    condition: sel and sel_ua
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /containers/json HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /v1.41/info HTTP/1.1" 200 1532 "-" "Docker-Client/24.0.7 (linux)"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /info HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /version HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-docker-api-container-create
+  title: Docker Engine API 로 컨테이너 생성·실행 요청
+  description: /containers/create, /exec 등 컨테이너를 만들거나 그 안에서 명령을 실행하는 Docker API 호출이다. 외부에서 오면 채굴기 설치 등 서버 장악 시도다.
+  level: high
+  tags: [attack.execution, attack.t1610, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|re: '^(/v1\.\d+)?/(containers/create|containers/[^/]+/(start|exec|attach)|exec/[^/]+/start|images/create|build)$'}
+    sel_method: {cs-method: POST}
+    condition: sel and sel_method
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /v1.41/containers/create HTTP/1.1" 201 1532 "-" "Go-http-client/1.1"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /containers/abc123/exec HTTP/1.1" 201 1532 "-" "Go-http-client/1.1"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /v1.41/containers/json HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /api/containers/create-order HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-kubernetes-api-paths
+  title: Kubernetes API 서버 경로 요청
+  description: /api/v1/namespaces, /api/v1/pods, /apis/apps/v1 처럼 Kubernetes API 서버에만 있는 경로가 요청됐다. 인증 없이 열린 클러스터를 찾는 스캔일 수 있다.
+  level: medium
+  tags: [attack.discovery, attack.t1613, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|re: ^/(api/v1/(namespaces|pods|secrets|nodes|serviceaccounts|configmaps)|apis/(apps|rbac\.authorization\.k8s\.io|batch)/v1)(/|$)}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v1/namespaces/default/secrets HTTP/1.1" 403 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /apis/apps/v1/deployments HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v1/products HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v1/orders/1234 HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-kubelet-api-paths
+  title: Kubernetes kubelet API 경로 요청
+  description: kubelet 의 /pods, /runningpods, /exec, /run 경로는 노드 안 컨테이너를 보고 명령을 실행할 수 있다. 외부에서 요청되면 매우 위험하다.
+  level: high
+  tags: [attack.execution, attack.t1609, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|re: '^/(runningpods/?|pods/?|exec/[^/]+/[^/]+/[^/]+|run/[^/]+/[^/]+/[^/]+|containerLogs/[^/]+/[^/]+/[^/]+|configz|debug/pprof/?)$'}
+    sel_ua:
+      c-useragent|contains: [Go-http-client, kube, python, curl, zgrab]
+    condition: sel and sel_ua
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /runningpods/ HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /run/default/web-7d9/web HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /pods HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v1/pods-list HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-etcd-keys-api
+  title: etcd 키 저장소 API 요청
+  description: etcd 의 /v2/keys, /v3/kv/range 는 Kubernetes 비밀값 등 설정이 저장된 곳이다. 외부에서 조회되면 비밀 정보 유출 위험이 크다.
+  level: high
+  tags: [attack.credential_access, attack.t1552, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/v2/keys, /v3/kv/, /v3beta/kv/, /v3alpha/kv/]
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /v2/keys/?recursive=true HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "POST /v3/kv/range HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /v2/key-features HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-consul-agent-api
+  title: Consul 에이전트 API 요청
+  description: HashiCorp Consul 의 /v1/agent/self, /v1/agent/service/register 등은 클러스터 정보 조회와 서비스 등록(명령 실행 가능)을 하는 API 다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/v1/agent/, /v1/acl/, /v1/catalog/nodes, /v1/kv/]
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /v1/agent/self HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "PUT /v1/agent/service/register HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /v1/agents/list HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /v1/catalogs/items HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-portainer-admin-init
+  title: Portainer 초기 관리자 설정 요청
+  description: Portainer 의 /api/users/admin/init 은 설치 직후 첫 관리자 계정을 만드는 API 다. 외부에서 호출되면 설정 안 된 Portainer 를 가로채려는 시도다.
+  level: high
+  tags: [attack.persistence, attack.t1136, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/api/users/admin/init, /api/users/admin/check]
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /api/users/admin/init HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /api/users/admin/check HTTP/1.1" 404 1532 "-" "Go-http-client/1.1"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /api/auth HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "POST /api/users/admin/init HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-apisix-admin-api
+  title: Apache APISIX 관리 API 요청
+  description: APISIX 의 /apisix/admin/ 관리 API 로 라우트를 조회·변경하는 요청이다. 기본 관리 키가 남아 있으면 서버 장악으로 이어진다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|startswith: /apisix/admin/}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /apisix/admin/routes HTTP/1.1" 401 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /apisix/status HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /apisix/admin/routes HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-elasticsearch-cat-cluster-api
+  title: Elasticsearch 관리 API(_cat, _cluster, _nodes) 요청
+  description: Elasticsearch 의 _cat, _cluster, _nodes, _snapshot API 는 저장된 색인과 서버 정보를 보여 준다. 외부에서 요청되면 데이터 유출을 노리는 정찰이다.
+  level: medium
+  tags: [attack.discovery, attack.t1083, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|re: '^(/[^/]+)?/_(cat|cluster|nodes|snapshot|security|xpack)(/|$)'}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /_cat/indices?v HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /_cluster/health HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /_cat/indices?v HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /catalog/index HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-elasticsearch-all-search-external
+  title: 외부에서 Elasticsearch 전체 색인 검색·삭제 요청
+  description: /_all/_search, /*/_search 또는 DELETE 요청처럼 Elasticsearch 전체 데이터를 대상으로 한 요청이다. 노출된 DB 를 통째로 가져가거나 지우는 공격(랜섬 노트) 패턴이다.
+  level: high
+  tags: [attack.collection, attack.t1213, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|re: ^/(_all|\*)/(_search|_doc|_delete_by_query)}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /_all/_search?size=1000 HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "POST /_all/_delete_by_query HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /_all/_search HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /search?q=all HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-kibana-console-proxy
+  title: Kibana 콘솔 프록시 API 외부 요청
+  description: Kibana /api/console/proxy 는 Elasticsearch 에 아무 명령이나 전달하는 개발자 도구 API 다. 외부에서 호출되면 데이터 유출 경로가 된다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/api/console/proxy, /api/console/api_server]
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /api/console/proxy?path=_cat/indices&method=GET HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/status HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "POST /api/console/proxy?path=_cat/indices&method=GET HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-grafana-admin-api
+  title: 외부에서 Grafana 관리자 API 요청
+  description: Grafana /api/admin/, /api/users, /api/datasources 는 사용자와 데이터 원본(DB 비밀번호 포함)을 다루는 관리 API 다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/api/admin/, /api/users, /api/datasources, /api/org/users, /api/serviceaccounts]
+    sel_grafana: {cs-uri-stem|re: ^/api/(admin/(users|settings|stats|ldap)|users(/|$|/search)|datasources(/|$)|org/users|serviceaccounts)}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and sel_grafana and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/datasources HTTP/1.1" 401 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /api/admin/settings HTTP/1.1" 403 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/health HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /api/datasources HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-solr-admin-api
+  title: Apache Solr 관리 API 요청
+  description: Solr 의 /solr/admin/cores, /solr/admin/info 는 검색 서버의 코어 목록과 시스템 정보를 보여 주는 관리 API 다. 외부에서 요청되면 취약점 탐색으로 본다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/solr/admin/, /solr/admin]
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /solr/admin/cores?wt=json HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /solr/admin/info/system HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /solr/products/select?q=shoes HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /solr/admin/cores HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-solr-config-dataimport
+  title: Apache Solr 설정 변경·데이터 가져오기 경로 요청
+  description: Solr 코어의 /config 변경(POST)이나 /dataimport 요청은 과거 원격 코드 실행 취약점들이 쓰던 관리 경로다.
+  level: high
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|re: '^/solr/[^/]+/(config|dataimport|debug/dump)/?$'}
+    sel_not_get:
+      cs-method: [POST, PUT]
+    condition: sel and sel_not_get
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /solr/products/config HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "POST /solr/core1/dataimport HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /solr/products/config HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /solr/products/select HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-jupyter-kernel-terminal-api
+  title: Jupyter 노트북 커널·터미널 API 외부 요청
+  description: Jupyter 의 /api/kernels, /api/terminals, /terminals/ 는 서버에서 코드를 실행하는 기능이다. 비밀번호 없이 인터넷에 열린 Jupyter 는 채굴기 설치에 자주 악용된다.
+  level: high
+  tags: [attack.execution, attack.t1059, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|re: ^/(api/(kernels|terminals)(/|$)|terminals/)}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /api/kernels HTTP/1.1" 201 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /api/terminals HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /api/kernels HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/kernelspecs-docs HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-airflow-admin-api
+  title: 외부에서 Apache Airflow 관리 화면·API 접근
+  description: Airflow 의 /admin/airflow, /api/v1/connections, /api/experimental 은 워크플로와 DB 연결 비밀번호를 다루는 관리 기능이다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/admin/airflow/, /api/v1/connections, /api/v1/variables, /api/experimental/, /connection/list]
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v1/connections HTTP/1.1" 401 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /api/experimental/test HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v1/connections HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v1/products HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-hadoop-yarn-new-application
+  title: Hadoop YARN 새 작업 생성 API 요청
+  description: YARN ResourceManager 의 /ws/v1/cluster/apps/new-application 은 클러스터에 작업을 제출하는 API 다. 인증 없이 열린 YARN 에 채굴 작업을 올리는 공격이 흔하다.
+  level: high
+  tags: [attack.execution, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|startswith: /ws/v1/cluster/apps}
+    sel_method: {cs-method: POST}
+    condition: sel and sel_method
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /ws/v1/cluster/apps/new-application HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /ws/v1/cluster/apps HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-flink-jar-upload
+  title: Apache Flink 대시보드 JAR 업로드 요청
+  description: Flink 웹 대시보드의 /jars/upload 로 프로그램(JAR)을 올리는 요청이다. 인증 없는 Flink 에서는 바로 서버 코드 실행으로 이어진다.
+  level: high
+  tags: [attack.execution, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|re: '^/(v1/)?jars/(upload|[^/]+/run)$'}
+    sel_method: {cs-method: POST}
+    condition: sel and sel_method
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /jars/upload HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "POST /jars/abc_job.jar/run HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /jars HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-druid-indexer-sampler
+  title: Apache Druid indexer sampler API 요청 (CVE-2021-25646 대상)
+  description: Apache Druid 의 /druid/indexer/v1/sampler 는 CVE-2021-25646(원격 코드 실행)에 쓰인 관리 API 다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2021-25646]
+  detection:
+    sel: {cs-uri-stem|startswith: /druid/indexer/v1/sampler}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /druid/indexer/v1/sampler?for=connect HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /druid/v2/datasources HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-alibaba-druid-monitor
+  title: Alibaba Druid 모니터 화면 요청
+  description: Java DB 연결 풀 Druid 의 /druid/index.html, /druid/websession.html 모니터는 SQL 과 세션 정보를 보여 준다. 기본 설정으로 외부에 노출된 경우가 많다.
+  level: medium
+  tags: [attack.discovery, attack.t1083]
+  detection:
+    sel: {cs-uri-stem|re: /druid/(index|websession|sql|weburi|datasource|spring)\.(html|json)$}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /druid/index.html HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /api/druid/websession.html HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /druid/v2/datasources HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-nacos-auth-users
+  title: Nacos 사용자 관리 API 요청
+  description: Alibaba Nacos 의 /nacos/v1/auth/users 는 계정 목록 조회·생성 API 로, 인증 우회 취약점과 함께 관리자 계정 추가에 쓰였다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/nacos/v1/auth/users, /v1/auth/users]
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /nacos/v1/auth/users?pageNo=1&pageSize=9 HTTP/1.1" 200 1532 "-" "Nacos-Server"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "POST /nacos/v1/auth/users HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /nacos/v1/auth/login HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /nacos/v1/auth/users HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-rabbitmq-management-api
+  title: RabbitMQ 관리 API 외부 요청
+  description: RabbitMQ 관리 플러그인의 /api/overview, /api/users, /api/definitions 를 외부에서 요청했다. 기본 계정(guest)을 노리는 경우가 많다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/api/overview, /api/definitions, /api/users, /api/whoami, /api/vhosts]
+    sel_rmq: {cs-uri-stem|re: ^/api/(overview|definitions|users|whoami|vhosts)(/|$)}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and sel_rmq and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/overview HTTP/1.1" 401 1532 "-" "curl/8.5.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /api/definitions HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/users-guide HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /api/overview HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-couchdb-admin-paths
+  title: CouchDB 관리 경로 요청
+  description: CouchDB 의 /_all_dbs, /_utils, /_config, /_users 등은 DB 목록과 관리 기능이다. 외부에서 요청되면 노출된 DB 를 찾는 스캔이다.
+  level: medium
+  tags: [attack.discovery, attack.t1083, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|re: '^/(_all_dbs|_utils|_config|_users|_node/[^/]+/_config|_membership|_session)(/|$)'}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /_all_dbs HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /_utils/ HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /users/profile HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-prometheus-config-api
+  title: Prometheus 설정·대상 API 외부 조회
+  description: Prometheus 의 /api/v1/status/config, /api/v1/targets 는 내부 서버 목록과 설정(가끔 비밀번호)을 보여 준다.
+  level: medium
+  tags: [attack.discovery, attack.t1083]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/api/v1/status/config, /api/v1/targets, /api/v1/status/flags, /api/v1/admin/tsdb]
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v1/status/config HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v1/status/config HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /api/v1/status HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-go-pprof-debug
+  title: Go 프로그램 디버그(pprof) 경로 요청
+  description: /debug/pprof, /debug/vars 는 Go 로 만든 서버의 내부 상태(메모리, 명령줄)를 보여 주는 디버그 경로다. 운영 서버에 열려 있으면 정보가 샌다.
+  level: low
+  tags: [attack.discovery, attack.t1083]
+  detection:
+    sel:
+      cs-uri-stem|startswith: [/debug/pprof, /debug/vars]
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /debug/pprof/heap HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+    - {web: '198.51.100.77 - - [04/Dec/2026:10:15:32 +0900] "GET /debug/vars HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /debug-guide.html HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-minio-bootstrap-verify
+  title: MinIO 클러스터 bootstrap verify 요청 (CVE-2023-28432 대상)
+  description: MinIO 의 /minio/bootstrap/v1/verify 는 CVE-2023-28432 로 관리자 비밀번호 등 환경 변수가 유출된 경로다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2023-28432]
+  detection:
+    sel: {cs-uri-stem|startswith: /minio/bootstrap/}
+    condition: sel
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /minio/bootstrap/v1/verify HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /minio/health/live HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+
+- key: prod-minio-admin-api
+  title: 외부에서 MinIO 관리자 API 접근
+  description: MinIO /minio/admin/ 은 사용자·정책을 관리하는 API 다. 외부 IP 에서 호출되면 관리 키 유출을 의심해야 한다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|startswith: /minio/admin/}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /minio/admin/v3/info HTTP/1.1" 403 1532 "-" "Go-http-client/1.1"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /minio/health/live HTTP/1.1" 200 1532 "-" "curl/8.5.0"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /minio/admin/v3/info HTTP/1.1" 200 1532 "-" "Go-http-client/1.1"'}
+
+- key: prod-zabbix-setup-external
+  title: 외부에서 Zabbix 설치 화면 접근
+  description: Zabbix 웹의 setup.php 는 설치 마법사다. 설치가 끝난 뒤 외부에서 요청되면 설정을 다시 하려는 공격이나 스캔이다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|re: '^(/zabbix)?/setup\.php$'}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /zabbix/setup.php HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "GET /zabbix/index.php HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "GET /zabbix/setup.php HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-zabbix-api-external
+  title: 외부에서 Zabbix API 호출
+  description: Zabbix /api_jsonrpc.php 로 감시 서버를 조작하는 요청이 외부 IP 에서 왔다. Zabbix 는 연결된 모든 서버에 명령을 내릴 수 있어 위험하다.
+  level: medium
+  tags: [attack.initial_access, attack.t1190]
+  detection:
+    sel: {cs-uri-stem|endswith: /api_jsonrpc.php}
+    filter_internal:
+      c-ip|cidr: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, '::1/128', 'fc00::/7']
+    condition: sel and not filter_internal
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /zabbix/api_jsonrpc.php HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '192.168.10.25 - - [04/Dec/2026:10:15:32 +0900] "POST /zabbix/api_jsonrpc.php HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /zabbix/index.php HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}
+
+- key: prod-webmin-password-change
+  title: Webmin password_change.cgi 요청 (CVE-2019-15107 대상)
+  description: Webmin 의 /password_change.cgi 는 백도어가 심긴 배포판(CVE-2019-15107)에서 명령 실행에 쓰인 경로다.
+  level: high
+  tags: [attack.initial_access, attack.t1190, cve.2019-15107]
+  detection:
+    sel: {cs-uri-stem|endswith: /password_change.cgi}
+    sel_method: {cs-method: POST}
+    condition: sel and sel_method
+  tests:
+    match:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /password_change.cgi HTTP/1.1" 200 1532 "-" "python-requests/2.31.0"'}
+    nomatch:
+    - {web: '203.0.113.45 - - [04/Dec/2026:10:15:32 +0900] "POST /session_login.cgi HTTP/1.1" 200 1532 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"'}

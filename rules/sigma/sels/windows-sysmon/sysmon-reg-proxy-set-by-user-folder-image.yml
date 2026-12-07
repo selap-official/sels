@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 임시·사용자 폴더 프로그램이 인터넷 프록시 설정을 변경
+id: b439189e-d562-5c80-8dd5-65a98942b046
+status: experimental
+description: 브라우저·시스템이 아닌 임시·AppData·공용 폴더 프로그램이 프록시 서버 설정을 바꿨다. 인터넷 통신을 공격자 서버로 거쳐
+  가게 해 정보를 훔치는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1090
+- attack.credential_access
+- attack.t1557
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_key:
+    TargetObject|contains: \Microsoft\Windows\CurrentVersion\Internet Settings\
+    TargetObject|endswith:
+    - \ProxyServer
+    - \AutoConfigURL
+    - \ProxyEnable
+  sel_img:
+    Image|contains:
+    - \AppData\Local\Temp\
+    - \Windows\Temp\
+    - \Users\Public\
+    - \AppData\Roaming\
+    - C:\PerfLogs\
+    - \Downloads\
+    - \ProgramData\
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

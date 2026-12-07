@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 파일 공유 서비스·메신저 웹훅으로 데이터 업로드
+id: 97b921e0-3d94-501f-a337-6897aa0fef7a
+status: experimental
+description: transfer.sh, file.io, 디스코드/텔레그램 봇 주소 등으로 파일이나 데이터를 올리는 행위. 정보 탈취 악성코드가
+  훔친 데이터를 보내는 경로다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.exfiltration
+- attack.t1567.002
+- attack.t1102
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel_up:
+    ScriptBlockText|re: (?i)invoke-restmethod|invoke-webrequest|\birm\b|\biwr\b|uploadfile|uploaddata|uploadstring|curl(\.exe)?\s
+  sel_dst:
+    ScriptBlockText|contains:
+    - transfer.sh
+    - file.io
+    - gofile.io
+    - anonfiles
+    - discord.com/api/webhooks
+    - discordapp.com/api/webhooks
+    - api.telegram.org/bot
+    - catbox.moe
+    - pastebin.com/api
+    - oshi.at
+    - bashupload.com
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

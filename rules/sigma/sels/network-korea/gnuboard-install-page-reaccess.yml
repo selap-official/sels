@@ -1,0 +1,27 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 운영 중인 그누보드 사이트의 설치(install) 페이지에 접근함
+id: 05ffd5ef-fcae-5aab-995d-ec7a02d660aa
+status: experimental
+description: 그누보드 설치 화면(/install/)에 요청이 들어왔다. 설치 폴더를 지우지 않으면 공격자가 재설치로 관리자 계정·DB 설정을
+  덮어써 사이트를 장악할 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- sels.korea
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|endswith:
+    - /install/
+    - /install/index.php
+    - /install/install_config.php
+    - /install/install_db.php
+    - /install/install.php
+  condition: sel
+falsepositives:
+- 처음 사이트를 설치하는 작업 중인 경우
+level: medium
+license: SelS 자체 작성 규칙

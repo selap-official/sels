@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 표준 위치가 아닌 커널 모듈 로드
+id: 34807f2c-0bd3-5446-8ac9-9993e2641e29
+status: experimental
+description: insmod/modprobe 로 /lib/modules 가 아닌 곳(/tmp, 홈 폴더 등)의 .ko 파일을 커널에 올렸다.
+  프로세스·파일을 숨기는 커널 루트킷 설치 단계일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.persistence
+- attack.t1547.006
+- attack.t1014
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|re: ^(?:\S*/)?(?:insmod|modprobe)(?=\s|$).*\.ko(?:\.xz|\.zst|\.gz)?(?:\s|$)
+  filter:
+    CommandLine|contains:
+    - /lib/modules/
+    - /usr/lib/modules/
+  condition: sel and not filter
+falsepositives:
+- 직접 빌드한 드라이버 시험
+level: high
+license: SelS 자체 작성 규칙

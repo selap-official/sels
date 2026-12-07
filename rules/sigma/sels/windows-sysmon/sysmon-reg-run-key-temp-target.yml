@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 시작 프로그램(Run) 등록 값이 임시 폴더의 파일을 가리킴
+id: 3dff42e4-0bcd-569f-9ea4-ccaa31f3a699
+status: experimental
+description: 로그인할 때마다 자동 실행되는 Run 키에 임시(Temp) 폴더 안의 프로그램이 등록됐다. 정상 프로그램은 거의 임시 폴더에서
+  자동 실행되지 않으므로 악성코드 지속성 설정일 가능성이 높다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1547.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel_key:
+    TargetObject|contains: \Microsoft\Windows\CurrentVersion\Run\
+  sel_val:
+    Details|contains:
+    - \AppData\Local\Temp\
+    - \Windows\Temp\
+    - '%TEMP%'
+    - '%TMP%'
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

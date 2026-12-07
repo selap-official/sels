@@ -1,0 +1,38 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: .NET 프로파일러 환경 변수(COR_PROFILER) 등록
+id: 303aea30-9d47-5249-a71c-dad469017042
+status: experimental
+description: COR_ENABLE_PROFILING/COR_PROFILER 환경 변수를 레지스트리에 넣으면 모든 .NET 프로그램이 지정한
+  DLL 을 불러온다. DLL 주입과 지속성에 악용된다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1574.012
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Environment\
+    TargetObject|endswith:
+    - \COR_PROFILER
+    - \COR_PROFILER_PATH
+    - \COR_ENABLE_PROFILING
+    - \CORECLR_PROFILER_PATH
+  filter_pf:
+    Image|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  filter_setup:
+    Image|endswith:
+    - \msiexec.exe
+    - \TrustedInstaller.exe
+    - \TiWorker.exe
+    - \DismHost.exe
+    - \poqexec.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

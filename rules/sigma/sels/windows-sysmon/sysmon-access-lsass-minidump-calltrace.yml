@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 메모리 덤프 함수(dbghelp·dbgcore)를 통한 lsass 접근
+id: 16410d65-5f3b-5ce3-9802-94cf8253b9f2
+status: experimental
+description: lsass 에 접근한 호출 경로에 메모리 덤프 DLL(dbghelp/dbgcore)이 들어 있다. lsass 를 파일로 덤프해
+  비밀번호를 빼내는 공격의 강한 증거이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.credential_access
+- attack.t1003.001
+logsource:
+  product: windows
+  category: process_access
+detection:
+  sel:
+    TargetImage|endswith: \lsass.exe
+    CallTrace|contains:
+    - dbghelp.dll
+    - dbgcore.dll
+  filter_wer:
+    SourceImage|endswith:
+    - \WerFault.exe
+    - \WerFaultSecure.exe
+  condition: sel and not 1 of filter_*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

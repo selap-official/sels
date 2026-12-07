@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: ping/sleep/nslookup 을 이용한 블라인드 명령 주입 확인
+id: 7803e333-044d-59ba-a82e-a5c07ebe32c2
+status: experimental
+description: 결과가 화면에 안 나와도 ;sleep 10, |ping -c 5, nslookup 공격자도메인 으로 지연이나 외부 조회가 생기는지
+  보고 명령 주입을 확인하는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (;|\|\|?|&&|`|\$\(|\n|\r)\s*(ping\s+(-\w+\s+)*-[cnw]\s*\d+|sleep\s+\d+|timeout\s+/t\s+\d+|nslookup\s+\S+|dig\s+\S+|host\s+\S+\.\w+)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

@@ -1,0 +1,39 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Defender 검사 제외 목록에 실행 파일·스크립트 확장자 추가
+id: c91f67ca-4c9e-5121-8a56-18394834c262
+status: experimental
+description: .exe·.dll·.ps1 같은 실행 가능한 확장자를 검사에서 빼는 설정이다. 이런 확장자를 제외하는 정상 이유는 거의 없어
+  악성 행위로 본다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: \Windows Defender\Exclusions\Extensions\
+    TargetObject|endswith:
+    - \exe
+    - \.exe
+    - \dll
+    - \.dll
+    - \ps1
+    - \.ps1
+    - \bat
+    - \.bat
+    - \vbs
+    - \.vbs
+    - \js
+    - \.js
+    - \scr
+    - \.scr
+    - \hta
+    - \.hta
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

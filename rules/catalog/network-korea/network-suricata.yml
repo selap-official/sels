@@ -1,0 +1,307 @@
+# Suricata eve.json alert 기반 규칙
+# 필드: event_type, signature, signature_id, category, sev(1=가장 위험), ids_action(allowed|blocked), src_ip, dst_ip, dst_port, proto
+# 분류(category) 이름은 Suricata 기본 classification.config 의 설명 문구 기준.
+area: network-korea
+x_private: &priv ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.0/8', '169.254.0.0/16', '100.64.0.0/10', 'fc00::/7', 'fe80::/10', '::1/128']
+defaults:
+  logsource: {product: suricata, category: ids}
+rules:
+  - key: suricata-trojan-category
+    title: 네트워크 감시(Suricata)가 악성코드(트로이목마) 통신을 탐지함
+    description: Suricata 가 '네트워크 트로이목마' 분류의 경보를 냈다. 사내 장비가 이미 감염돼 외부와 통신하고 있을 가능성이 높다.
+    level: high
+    tags: [attack.command_and_control, attack.t1071]
+    falsepositives: [보안 점검·악성코드 분석 장비의 시험 트래픽]
+    detection:
+      sel: {event_type: alert, category: 'A Network Trojan was detected'}
+      condition: sel
+    tests:
+      match:
+        - suricata: {event_type: alert, src_ip: 192.168.0.45, dest_ip: 203.0.113.120, dest_port: 443, proto: TCP, alert: {signature: 'LOCAL TROJAN Example Loader Checkin', category: 'A Network Trojan was detected', severity: 1, action: allowed}}
+      nomatch:
+        - suricata: {event_type: alert, src_ip: 192.168.0.45, dest_ip: 203.0.113.120, dest_port: 80, proto: TCP, alert: {signature: 'LOCAL INFO Windows Update User-Agent', category: 'Not Suspicious Traffic', severity: 3, action: allowed}}
+
+  - key: suricata-admin-priv-attempt
+    title: Suricata 가 관리자 권한 탈취 시도를 탐지함
+    description: Suricata 의 '관리자 권한 획득 시도' 분류의 경보다. 서버 취약점을 이용해 관리자 권한을 얻으려는 공격이 들어왔다는 뜻이다.
+    level: high
+    tags: [attack.privilege_escalation, attack.t1068, attack.initial_access, attack.t1190]
+    falsepositives: [인가된 취약점 점검]
+    detection:
+      sel: {event_type: alert, category: 'Attempted Administrator Privilege Gain'}
+      condition: sel
+    tests:
+      match:
+        - suricata: {event_type: alert, src_ip: 198.51.100.121, dest_ip: 192.168.0.10, dest_port: 445, proto: TCP, alert: {signature: 'LOCAL EXPLOIT SMB Remote Code Execution Attempt', category: 'Attempted Administrator Privilege Gain', severity: 1, action: allowed}}
+      nomatch:
+        - suricata: {event_type: alert, src_ip: 198.51.100.121, dest_ip: 192.168.0.10, dest_port: 445, proto: TCP, alert: {signature: 'LOCAL POLICY SMB Session from Internet', category: 'Potential Corporate Privacy Violation', severity: 2, action: allowed}}
+
+  - key: suricata-admin-priv-success
+    title: Suricata 가 관리자 권한 탈취 성공 정황을 탐지함
+    description: Suricata 의 '관리자 권한 획득 성공' 분류의 경보다. 공격이 실제로 성공해 장비가 장악됐을 수 있으므로 즉시 해당 장비를 격리하고 점검해야 한다.
+    level: critical
+    tags: [attack.privilege_escalation, attack.t1068]
+    falsepositives: [인가된 모의해킹]
+    detection:
+      sel: {event_type: alert, category: 'Successful Administrator Privilege Gain'}
+      condition: sel
+    tests:
+      match:
+        - suricata: {event_type: alert, src_ip: 192.168.0.10, dest_ip: 203.0.113.122, dest_port: 4444, proto: TCP, alert: {signature: 'LOCAL SHELL Windows Command Prompt Banner Outbound', category: 'Successful Administrator Privilege Gain', severity: 1, action: allowed}}
+      nomatch:
+        - suricata: {event_type: alert, src_ip: 192.168.0.10, dest_ip: 203.0.113.122, dest_port: 4444, proto: TCP, alert: {signature: 'LOCAL SHELL Banner Probe', category: 'Attempted Administrator Privilege Gain', severity: 1, action: blocked}}
+
+  - key: suricata-user-priv-success
+    title: Suricata 가 일반 사용자 권한 탈취 성공 정황을 탐지함
+    description: Suricata 의 '사용자 권한 획득 성공' 분류의 경보다. 원격 셸 응답 등 공격자가 장비에서 명령을 실행하게 된 흔적일 수 있다.
+    level: high
+    tags: [attack.execution, attack.t1059, attack.initial_access, attack.t1190]
+    falsepositives: [인가된 모의해킹]
+    detection:
+      sel: {event_type: alert, category: 'Successful User Privilege Gain'}
+      condition: sel
+    tests:
+      match:
+        - suricata: {event_type: alert, src_ip: 10.0.0.50, dest_ip: 198.51.100.123, dest_port: 8080, proto: TCP, alert: {signature: 'LOCAL SHELL id command output outbound', category: 'Successful User Privilege Gain', severity: 1, action: allowed}}
+      nomatch:
+        - suricata: {event_type: alert, src_ip: 10.0.0.50, dest_ip: 198.51.100.123, dest_port: 8080, proto: TCP, alert: {signature: 'LOCAL WEB Login Attempt', category: 'Attempted User Privilege Gain', severity: 2, action: allowed}}
+
+  - key: suricata-exploit-kit
+    title: Suricata 가 익스플로잇 킷(악성 웹페이지 공격 도구) 활동을 탐지함
+    description: 직원이 방문한 웹페이지가 브라우저·플러그인 취약점으로 악성코드를 몰래 설치하는 공격 도구와 연결됐다. 해당 PC 의 감염 여부를 확인해야 한다.
+    level: high
+    tags: [attack.initial_access, attack.t1189]
+    falsepositives: [보안 연구용 샘플 재현]
+    detection:
+      sel: {event_type: alert, category: 'Exploit Kit Activity Detected'}
+      condition: sel
+    tests:
+      match:
+        - suricata: {event_type: alert, src_ip: 203.0.113.124, dest_ip: 192.168.0.46, dest_port: 51000, proto: TCP, alert: {signature: 'LOCAL EK Landing Page Redirect', category: 'Exploit Kit Activity Detected', severity: 1, action: allowed}}
+      nomatch:
+        - suricata: {event_type: alert, src_ip: 203.0.113.124, dest_ip: 192.168.0.46, dest_port: 51000, proto: TCP, alert: {signature: 'LOCAL ADWARE Toolbar Install', category: 'Possibly Unwanted Program Detected', severity: 2, action: allowed}}
+
+  - key: suricata-c2-category
+    title: Suricata 가 악성코드 명령제어(C2) 서버 통신을 탐지함
+    description: Suricata 의 '악성코드 명령제어 활동' 분류의 경보다. 감염된 장비가 공격자 서버에서 명령을 받고 있을 가능성이 높다.
+    level: high
+    tags: [attack.command_and_control, attack.t1071]
+    falsepositives: [보안 장비의 평판 조회 트래픽]
+    detection:
+      sel:
+        event_type: alert
+        category: ['Malware Command and Control Activity Detected', 'Domain Observed Used for C2 Detected']
+      condition: sel
+    tests:
+      match:
+        - suricata: {event_type: alert, src_ip: 192.168.0.47, dest_ip: 198.51.100.125, dest_port: 443, proto: TCP, alert: {signature: 'LOCAL C2 Example Beacon Interval', category: 'Malware Command and Control Activity Detected', severity: 1, action: allowed}}
+        - suricata: {event_type: alert, src_ip: 192.168.0.47, dest_ip: 192.168.0.1, dest_port: 53, proto: UDP, alert: {signature: 'LOCAL DNS Query to Known C2 Domain', category: 'Domain Observed Used for C2 Detected', severity: 1, action: allowed}}
+      nomatch:
+        - suricata: {event_type: alert, src_ip: 192.168.0.47, dest_ip: 192.168.0.1, dest_port: 53, proto: UDP, alert: {signature: 'LOCAL DNS Query for Dynamic DNS Domain', category: 'Potentially Bad Traffic', severity: 2, action: allowed}}
+
+  - key: suricata-cnc-signature-name
+    title: Suricata 경보 이름에 명령제어(CnC) 통신 표시가 있음
+    description: 경보 이름에 CnC·Command and Control·Checkin 같은 표시가 있다. 분류가 다르게 매겨진 규칙이라도 감염 장비의 명령제어 통신일 수 있다.
+    level: high
+    tags: [attack.command_and_control, attack.t1071]
+    falsepositives: [보안 업체 평판 조회 트래픽]
+    detection:
+      sel_type: {event_type: alert}
+      sel_sig:
+        signature|contains: [' CnC', 'Command and Control', ' C2 ', 'C&C', 'Beacon Checkin']
+      condition: all of sel_*
+    tests:
+      match:
+        - suricata: {event_type: alert, src_ip: 192.168.0.48, dest_ip: 203.0.113.126, dest_port: 80, proto: TCP, alert: {signature: 'LOCAL MALWARE Example RAT CnC Checkin', category: 'Misc activity', severity: 2, action: allowed}}
+      nomatch:
+        - suricata: {event_type: alert, src_ip: 192.168.0.48, dest_ip: 203.0.113.126, dest_port: 80, proto: TCP, alert: {signature: 'LOCAL INFO Software Update Check', category: 'Misc activity', severity: 3, action: allowed}}
+
+  - key: suricata-malware-signature-name
+    title: Suricata 경보 이름에 악성코드(MALWARE) 표시가 있음
+    description: 경보 이름이 악성코드 계열(MALWARE·Trojan·Backdoor·Ransomware)을 가리킨다. 사내 장비 감염이나 악성 파일 다운로드 정황이다.
+    level: high
+    tags: [attack.command_and_control, attack.t1071, attack.t1105]
+    falsepositives: [백신 업데이트처럼 악성코드 샘플 정보를 내려받는 정상 트래픽 (드묾)]
+    detection:
+      sel_type: {event_type: alert}
+      sel_sig:
+        signature|contains: ['MALWARE', 'Trojan', 'Backdoor', 'Ransomware', 'Stealer', 'InfoStealer']
+      condition: all of sel_*
+    tests:
+      match:
+        - suricata: {event_type: alert, src_ip: 192.168.0.49, dest_ip: 198.51.100.127, dest_port: 443, proto: TCP, alert: {signature: 'LOCAL MALWARE Example Stealer Exfil POST', category: 'Misc activity', severity: 2, action: allowed}}
+      nomatch:
+        - suricata: {event_type: alert, src_ip: 192.168.0.49, dest_ip: 198.51.100.127, dest_port: 443, proto: TCP, alert: {signature: 'LOCAL POLICY Cloud Storage Upload', category: 'Potential Corporate Privacy Violation', severity: 3, action: allowed}}
+
+  - key: suricata-attack-framework-signature
+    title: Suricata 가 해킹 공격 프레임워크(Cobalt Strike·Sliver·Meterpreter 등) 통신을 탐지함
+    description: 침투 후 원격 조종에 쓰이는 공격 프레임워크의 통신 특징이 잡혔다. 랜섬웨어 조직이 내부 확산 전에 흔히 쓰는 도구라 매우 위험하다.
+    level: critical
+    tags: [attack.command_and_control, attack.t1071.001, attack.t1573]
+    falsepositives: [인가된 모의해킹·레드팀 훈련]
+    detection:
+      sel_type: {event_type: alert}
+      sel_sig:
+        signature|contains: ['Cobalt Strike', 'CobaltStrike', 'Sliver', 'Meterpreter', 'Metasploit', 'Brute Ratel', 'Havoc', 'Mythic', 'PowerShell Empire']
+      condition: all of sel_*
+    tests:
+      match:
+        - suricata: {event_type: alert, src_ip: 192.168.0.50, dest_ip: 203.0.113.128, dest_port: 443, proto: TCP, alert: {signature: 'LOCAL ATTACK Cobalt Strike Default Malleable Profile', category: 'A Network Trojan was detected', severity: 1, action: allowed}}
+        - suricata: {event_type: alert, src_ip: 192.168.0.50, dest_ip: 203.0.113.128, dest_port: 4444, proto: TCP, alert: {signature: 'LOCAL ATTACK Meterpreter Reverse TCP Stage', category: 'A Network Trojan was detected', severity: 1, action: allowed}}
+      nomatch:
+        - suricata: {event_type: alert, src_ip: 192.168.0.50, dest_ip: 203.0.113.128, dest_port: 443, proto: TCP, alert: {signature: 'LOCAL TLS Self Signed Certificate', category: 'Potentially Bad Traffic', severity: 3, action: allowed}}
+
+  - key: suricata-coinminer
+    title: Suricata 가 암호화폐 채굴 통신을 탐지함
+    description: 채굴 프로그램이 채굴 풀과 통신하는 특징(stratum 프로토콜 등)이 잡혔다. 서버·PC 자원을 몰래 쓰는 채굴 악성코드 감염일 수 있다.
+    level: medium
+    tags: [attack.impact, attack.t1496]
+    falsepositives: [직원이 회사 PC 로 개인 채굴을 하는 경우 (정책 위반)]
+    detection:
+      sel_type: {event_type: alert}
+      sel_cat: {category: 'Crypto Currency Mining Activity Detected'}
+      sel_sig:
+        signature|contains: ['CoinMiner', 'Coin Miner', 'Stratum', 'XMRig', 'Monero Mining', 'Mining Pool']
+      condition: sel_type and (sel_cat or sel_sig)
+    tests:
+      match:
+        - suricata: {event_type: alert, src_ip: 10.0.0.51, dest_ip: 198.51.100.129, dest_port: 14444, proto: TCP, alert: {signature: 'LOCAL MINER JSON-RPC Stratum Login', category: 'Crypto Currency Mining Activity Detected', severity: 2, action: allowed}}
+        - suricata: {event_type: alert, src_ip: 10.0.0.51, dest_ip: 198.51.100.129, dest_port: 3333, proto: TCP, alert: {signature: 'LOCAL POLICY XMRig User-Agent', category: 'Potential Corporate Privacy Violation', severity: 2, action: allowed}}
+      nomatch:
+        - suricata: {event_type: alert, src_ip: 10.0.0.51, dest_ip: 198.51.100.129, dest_port: 443, proto: TCP, alert: {signature: 'LOCAL INFO Cryptocurrency Exchange Website', category: 'Potential Corporate Privacy Violation', severity: 3, action: allowed}}
+
+  - key: suricata-tor-signature
+    title: Suricata 가 토르(Tor) 네트워크 사용을 탐지함
+    description: 사내 장비가 토르 중계 노드나 .onion 주소와 통신했다. 랜섬웨어·정보 탈취 악성코드가 추적을 피하려고 쓰는 경로이며 정상 업무에서는 거의 쓰지 않는다.
+    level: medium
+    tags: [attack.command_and_control, attack.t1090.003]
+    falsepositives: [직원 개인의 토르 브라우저 사용 (정책 위반)]
+    detection:
+      sel_type: {event_type: alert}
+      sel_sig:
+        signature|contains: ['Tor Relay', 'Tor Exit', 'Tor Node', 'Tor Hidden Service', 'Known Tor', '.onion', 'TOR Traffic']
+      condition: all of sel_*
+    tests:
+      match:
+        - suricata: {event_type: alert, src_ip: 192.168.0.52, dest_ip: 203.0.113.130, dest_port: 9001, proto: TCP, alert: {signature: 'LOCAL POLICY Known Tor Relay Connection', category: 'Misc Attack', severity: 2, action: allowed}}
+      nomatch:
+        - suricata: {event_type: alert, src_ip: 192.168.0.52, dest_ip: 203.0.113.130, dest_port: 443, proto: TCP, alert: {signature: 'LOCAL POLICY Monitor Software Telemetry', category: 'Misc activity', severity: 3, action: allowed}}
+
+  - key: suricata-internal-host-scanning
+    title: 사내 장비가 다른 장비들을 스캔하고 있음 (Suricata)
+    description: Suricata 의 네트워크 스캔 경보 출발지가 사내 주소다. 감염된 PC 나 침입한 공격자가 내부의 다른 PC·서버를 찾고 있는 정황이다.
+    level: medium
+    tags: [attack.discovery, attack.t1046]
+    falsepositives: [IT 담당자의 자산 점검 스캐너, 취약점 점검 도구]
+    detection:
+      sel_type: {event_type: alert}
+      sel_scan:
+        - category: 'Detection of a Network Scan'
+        - signature|contains: ['SCAN ', 'Port Scan', 'Portscan', 'Nmap', 'Masscan']
+      src_internal: {src_ip|cidr: *priv}
+      condition: sel_type and sel_scan and src_internal
+    tests:
+      match:
+        - suricata: {event_type: alert, src_ip: 192.168.0.53, dest_ip: 192.168.0.10, dest_port: 445, proto: TCP, alert: {signature: 'LOCAL SCAN Nmap SYN Sweep', category: 'Detection of a Network Scan', severity: 2, action: allowed}}
+      nomatch:
+        - suricata: {event_type: alert, src_ip: 203.0.113.131, dest_ip: 192.168.0.10, dest_port: 445, proto: TCP, alert: {signature: 'LOCAL SCAN Nmap SYN Sweep', category: 'Detection of a Network Scan', severity: 2, action: allowed}}
+
+  - key: suricata-smb-wormable-exploit
+    title: Suricata 가 SMB 원격 실행 취약점(이터널블루 등) 공격을 탐지함
+    description: 워너크라이 랜섬웨어가 썼던 MS17-010(이터널블루)·더블펄서 같은 SMB 공격 특징이 잡혔다. 패치되지 않은 PC 는 즉시 감염될 수 있다.
+    level: critical
+    tags: [attack.lateral_movement, attack.t1210, attack.initial_access, attack.t1190]
+    falsepositives: [인가된 취약점 점검]
+    detection:
+      sel_type: {event_type: alert}
+      sel_sig:
+        signature|contains: ['MS17-010', 'EternalBlue', 'ETERNALBLUE', 'DoublePulsar', 'DOUBLEPULSAR', 'SMBGhost', 'CVE-2020-0796']
+      condition: all of sel_*
+    tests:
+      match:
+        - suricata: {event_type: alert, src_ip: 192.168.0.54, dest_ip: 192.168.0.20, dest_port: 445, proto: TCP, alert: {signature: 'LOCAL EXPLOIT Possible MS17-010 Echo Request', category: 'Attempted Administrator Privilege Gain', severity: 1, action: allowed}}
+      nomatch:
+        - suricata: {event_type: alert, src_ip: 192.168.0.54, dest_ip: 192.168.0.20, dest_port: 445, proto: TCP, alert: {signature: 'LOCAL POLICY SMBv1 Negotiation', category: 'Potentially Bad Traffic', severity: 3, action: allowed}}
+
+  - key: suricata-log4shell-jndi
+    title: Suricata 가 Log4j(Log4Shell) JNDI 주입 공격을 탐지함
+    description: 요청 안에 ${jndi:ldap://...} 같은 Log4j 공격 문자열이 들어 있다. 자바 기반 웹·업무 서버가 원격으로 장악될 수 있다.
+    level: high
+    tags: [attack.initial_access, attack.t1190]
+    falsepositives: [인가된 취약점 점검]
+    detection:
+      sel_type: {event_type: alert}
+      sel_sig:
+        signature|contains: ['Log4j', 'Log4Shell', 'CVE-2021-44228', 'CVE-2021-45046', 'JNDI']
+      condition: all of sel_*
+    tests:
+      match:
+        - suricata: {event_type: alert, src_ip: 198.51.100.132, dest_ip: 10.0.0.80, dest_port: 8080, proto: TCP, alert: {signature: 'LOCAL EXPLOIT Apache Log4j JNDI Lookup in Header', category: 'Attempted Administrator Privilege Gain', severity: 1, action: allowed}}
+      nomatch:
+        - suricata: {event_type: alert, src_ip: 198.51.100.132, dest_ip: 10.0.0.80, dest_port: 8080, proto: TCP, alert: {signature: 'LOCAL WEB Directory Traversal Attempt', category: 'Web Application Attack', severity: 2, action: allowed}}
+
+  - key: suricata-webshell-signature
+    title: Suricata 가 웹셸 통신을 탐지함
+    description: 웹 서버에 심어진 웹셸(원격 명령 실행 파일)과 주고받는 통신 특징이 잡혔다. 웹 서버가 이미 장악됐을 수 있다.
+    level: high
+    tags: [attack.persistence, attack.t1505.003]
+    falsepositives: [보안 점검용 웹셸 탐지 시험]
+    detection:
+      sel_type: {event_type: alert}
+      sel_sig:
+        signature|contains: ['WebShell', 'Web Shell', 'Webshell', 'China Chopper', 'Godzilla', 'Behinder']
+      condition: all of sel_*
+    tests:
+      match:
+        - suricata: {event_type: alert, src_ip: 203.0.113.133, dest_ip: 10.0.0.50, dest_port: 80, proto: TCP, alert: {signature: 'LOCAL WEB Generic PHP WebShell Command Response', category: 'Web Application Attack', severity: 1, action: allowed}}
+      nomatch:
+        - suricata: {event_type: alert, src_ip: 203.0.113.133, dest_ip: 10.0.0.50, dest_port: 80, proto: TCP, alert: {signature: 'LOCAL WEB PHP Info Page Access', category: 'Attempted Information Leak', severity: 3, action: allowed}}
+
+  - key: suricata-web-attack-sev1-allowed
+    title: 차단되지 않은 고위험 웹 공격 경보 (Suricata 위험도 1)
+    description: 웹 애플리케이션 공격 분류 중 위험도가 가장 높은(1) 경보가 차단되지 않고 통과했다. 웹 서버 로그에서 공격 성공 여부를 확인해야 한다.
+    level: medium
+    tags: [attack.initial_access, attack.t1190]
+    falsepositives: [외부 취약점 점검 서비스]
+    detection:
+      sel: {event_type: alert, category: 'Web Application Attack', sev: 1}
+      blocked: {ids_action: blocked}
+      condition: sel and not blocked
+    tests:
+      match:
+        - suricata: {event_type: alert, src_ip: 198.51.100.134, dest_ip: 10.0.0.50, dest_port: 80, proto: TCP, alert: {signature: 'LOCAL WEB SQL Injection UNION SELECT', category: 'Web Application Attack', severity: 1, action: allowed}}
+      nomatch:
+        - suricata: {event_type: alert, src_ip: 198.51.100.134, dest_ip: 10.0.0.50, dest_port: 80, proto: TCP, alert: {signature: 'LOCAL WEB SQL Injection UNION SELECT', category: 'Web Application Attack', severity: 1, action: blocked}}
+        - suricata: {event_type: alert, src_ip: 198.51.100.134, dest_ip: 10.0.0.50, dest_port: 80, proto: TCP, alert: {signature: 'LOCAL WEB Suspicious User-Agent', category: 'Web Application Attack', severity: 3, action: allowed}}
+
+  - key: suricata-executable-code-detected
+    title: Suricata 가 네트워크로 전달되는 셸코드·실행 코드를 탐지함
+    description: Suricata 의 '실행 코드 탐지' 분류의 경보다. 취약점 공격에 실린 셸코드나 위장된 실행 파일이 전송되고 있을 수 있다.
+    level: medium
+    tags: [attack.execution, attack.t1203, attack.command_and_control, attack.t1105]
+    falsepositives: [정상 소프트웨어 배포 트래픽 일부]
+    detection:
+      sel: {event_type: alert, category: 'Executable code was detected'}
+      condition: sel
+    tests:
+      match:
+        - suricata: {event_type: alert, src_ip: 203.0.113.135, dest_ip: 192.168.0.55, dest_port: 50500, proto: TCP, alert: {signature: 'LOCAL SHELLCODE x86 NOP Sled', category: 'Executable code was detected', severity: 1, action: allowed}}
+      nomatch:
+        - suricata: {event_type: alert, src_ip: 203.0.113.135, dest_ip: 192.168.0.55, dest_port: 50500, proto: TCP, alert: {signature: 'LOCAL INFO EXE Download over HTTP', category: 'Misc activity', severity: 3, action: allowed}}
+
+  - key: suricata-phishing-signature
+    title: Suricata 가 피싱(가짜 로그인) 페이지 접속을 탐지함
+    description: 직원이 계정·금융정보를 훔치는 가짜 로그인 페이지에 접속했거나 입력값을 보냈다. 해당 계정의 비밀번호 변경을 확인하자.
+    level: medium
+    tags: [attack.initial_access, attack.t1566.002, attack.credential_access, attack.t1056.003]
+    falsepositives: [보안 교육용 모의 피싱 훈련]
+    detection:
+      sel_type: {event_type: alert}
+      sel_sig:
+        signature|contains: ['Phishing', 'PHISHING', 'Credential Harvest']
+      condition: all of sel_*
+    tests:
+      match:
+        - suricata: {event_type: alert, src_ip: 192.168.0.56, dest_ip: 198.51.100.136, dest_port: 443, proto: TCP, alert: {signature: 'LOCAL PHISHING Fake Webmail Login Form POST', category: 'Possible Social Engineering Attempted', severity: 2, action: allowed}}
+      nomatch:
+        - suricata: {event_type: alert, src_ip: 192.168.0.56, dest_ip: 198.51.100.136, dest_port: 443, proto: TCP, alert: {signature: 'LOCAL INFO Webmail Login Page', category: 'Misc activity', severity: 3, action: allowed}}

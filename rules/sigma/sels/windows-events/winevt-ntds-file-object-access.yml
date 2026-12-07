@@ -1,0 +1,28 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: lsass 가 아닌 프로그램의 AD 데이터베이스(ntds.dit) 파일 접근
+id: 531b98a8-3911-5e26-a136-40d873b4fe11
+status: experimental
+description: 도메인 컨트롤러에서 lsass 가 아닌 프로그램이 ntds.dit 파일에 접근했다. 섀도 복사본 등을 이용해 계정 DB 를
+  통째로 복사하려는 행위일 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1003.003
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4663
+    ObjectName|endswith: \ntds.dit
+  filter_lsass:
+    ProcessName|endswith:
+    - \lsass.exe
+    - \wbengine.exe
+    - \VSSVC.exe
+  condition: selection and not filter_lsass
+falsepositives:
+- Windows Server 백업
+level: high
+license: SelS 자체 작성 규칙

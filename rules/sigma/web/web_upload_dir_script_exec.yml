@@ -1,0 +1,25 @@
+title: 업로드 폴더의 서버 스크립트 실행
+id: 68080ab9-280a-4edf-b2e1-ff53230a52d5
+status: experimental
+description: uploads/files/images 등 업로드 폴더 안의 PHP·JSP·ASPX 파일 요청. 업로드 취약점을 통한 웹셸 설치 신호.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.persistence
+- attack.t1505.003
+- attack.initial-access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|re|i: /(uploads?|files|images?|img|attach(ment)?s?|data|board/data|editor|wp-content/uploads)/.*\.(php\d?|phtml|phar|jsp|jspx|aspx?|ashx|cer|asa)$
+    sc-status:
+    - 200
+    - 201
+    - 302
+    - 500
+  condition: selection
+falsepositives:
+- 업로드 폴더에 의도적으로 둔 스크립트
+level: high

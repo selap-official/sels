@@ -1,0 +1,35 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: awk 의 system() 으로 셸 실행
+id: 68b88a61-d85c-51d4-b75c-e73f351376f9
+status: experimental
+description: awk 스크립트 안에서 system() 으로 셸을 띄웠다. 텍스트 처리 도구를 셸 실행 통로로 쓰는 우회 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1059.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /awk
+    - /gawk
+    - /mawk
+    - /nawk
+    - /busybox
+    CommandLine|contains: system(
+  sel_sh:
+    CommandLine|contains:
+    - /bin/sh
+    - /bin/bash
+    - '"sh"'
+    - '"bash"'
+    - sh -i
+    - bash -i
+  condition: sel and sel_sh
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

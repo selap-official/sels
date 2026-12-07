@@ -1,0 +1,31 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Everyone·익명·인증된 사용자 전체를 관리자/원격 접속 그룹에 추가
+id: 58b53003-de07-5ddf-9092-e0402dc01ec8
+status: experimental
+description: '"모든 사람" 같은 광범위한 그룹이 관리자나 원격 접속 그룹에 들어갔다. 사실상 누구에게나 권한을 준 것으로 매우 위험하다.'
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1098
+- attack.privilege_escalation
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4732
+    MemberSid:
+    - S-1-1-0
+    - S-1-5-7
+    - S-1-5-11
+    TargetSid:
+    - S-1-5-32-544
+    - S-1-5-32-555
+    - S-1-5-32-580
+    - S-1-5-32-551
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

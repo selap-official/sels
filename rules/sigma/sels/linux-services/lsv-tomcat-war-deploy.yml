@@ -1,0 +1,26 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Tomcat 에 새 웹 애플리케이션(.war) 배포
+id: 022d93d6-84cf-5838-876f-8e6e3b23640f
+status: experimental
+description: Tomcat 에 .war 웹 애플리케이션이 배포됐다. 관리자 페이지를 뚫은 공격자가 웹셸이 든 .war 파일을 올리는 수법이
+  흔하므로 예정된 배포인지 확인해야 한다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1505.003
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program|startswith:
+    - tomcat
+    - catalina
+    - java
+    message|contains: Deploying web application archive
+  condition: sel
+falsepositives:
+- 개발팀의 정상 배포 (배포 일정과 대조)
+level: medium
+license: SelS 자체 작성 규칙

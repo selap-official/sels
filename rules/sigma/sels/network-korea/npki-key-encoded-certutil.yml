@@ -1,0 +1,42 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: certutil 로 인증서 개인키 파일을 인코딩함
+id: 72de83b5-2ed5-5cb7-be0f-f69521998bcd
+status: experimental
+description: certutil -encode 로 signPri.key 등 개인키 파일을 텍스트(Base64)로 바꿨다. 탐지를 피해 키를
+  문자열로 빼돌리려는 수법이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.credential_access
+- attack.t1552.004
+- sels.korea
+- attack.defense_evasion
+- attack.t1027
+- attack.exfiltration
+- attack.t1048
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith: \certutil.exe
+  - OriginalFileName: CertUtil.exe
+  sel_enc:
+    CommandLine|contains:
+    - -encode
+    - /encode
+    - -encodehex
+  sel_path:
+    CommandLine|contains:
+    - \NPKI
+    - signPri.key
+    - signCert.der
+    - \GPKI\
+    - \EPKI\
+    - _sig.key
+    - _env.key
+  condition: all of sel_*
+falsepositives:
+- 알려진 오탐 없음
+level: high
+license: SelS 자체 작성 규칙

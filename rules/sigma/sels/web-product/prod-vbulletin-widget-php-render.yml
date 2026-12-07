@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: vBulletin widget_php 렌더 경로 요청 (CVE-2019-16759 대상)
+id: 255fe93d-9d48-58ee-955c-0a9514265e52
+status: experimental
+description: vBulletin 의 /ajax/render/widget_php 는 원격 코드 실행 취약점(CVE-2019-16759)에 쓰인
+  경로다. 정상 게시판 이용에서는 거의 쓰이지 않는다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2019-16759
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|contains: /ajax/render/widget_php
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

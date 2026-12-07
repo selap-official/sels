@@ -1,0 +1,48 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: sc config 로 기존 서비스 실행 경로를 cmd·powershell 로 바꿈
+id: b4af313d-ac7a-5bd9-a9f6-87ba6ad4700e
+status: experimental
+description: 이미 있는 서비스의 실행 경로를 cmd·powershell 로 바꿨다. 정상 서비스를 가로채 SYSTEM 권한으로 명령을 실행하려는
+  행위다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1543.003
+- attack.t1574.011
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_img:
+  - Image|endswith:
+    - \sc.exe
+  - OriginalFileName:
+    - sc.exe
+  sel_c:
+    CommandLine|contains|all:
+    - config
+    - binpath
+  sel_tr:
+    CommandLine|contains:
+    - powershell
+    - pwsh
+    - mshta
+    - wscript
+    - cscript
+    - rundll32
+    - regsvr32
+    - cmd /c
+    - cmd.exe /c
+    - \AppData\
+    - \Temp\
+    - \Users\Public\
+    - \ProgramData\
+    - \Downloads\
+    - \PerfLogs\
+    - \Windows\Tasks\
+  condition: all of sel*
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

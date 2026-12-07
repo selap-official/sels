@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: PowerShell 명령 기록 저장 끄기
+id: a555db37-49eb-55e2-b174-9f2be468236b
+status: experimental
+description: Set-PSReadLineOption -HistorySaveStyle SaveNothing 으로 이후 입력하는 명령이 저장되지
+  않게 하는 행위. 흔적을 남기지 않으려는 공격자 습관이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.defense_evasion
+- attack.t1070.003
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: (?i)set-psreadlineoption[^\r\n]*-historysavestyle\s+savenothing
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: medium
+license: SelS 자체 작성 규칙

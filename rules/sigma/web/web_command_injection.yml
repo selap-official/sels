@@ -1,0 +1,20 @@
+title: OS 명령어 삽입 시도
+id: 01222826-9b14-400a-b1f0-e111c8b5e541
+status: experimental
+description: 구분자(; | ` $( &&) 뒤에 시스템 명령이 이어지는 명령 삽입 페이로드.
+author: SelS
+date: '2026-12-02'
+tags:
+- attack.initial-access
+- attack.t1190
+- attack.execution
+- attack.t1059
+logsource:
+  category: webserver
+detection:
+  selection:
+    c-uri|re|i: (;|\||`|\$\(|&&|%0a)\s*(cat|ls|id|whoami|uname|wget|curl|nc|ncat|bash|sh|powershell|cmd(\.exe)?|ping|nslookup|ifconfig|ipconfig|net\s+user)(?![\w=])
+  condition: selection
+falsepositives:
+- 알려진 오탐 없음
+level: high

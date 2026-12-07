@@ -1,0 +1,37 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 웹 서버 계정이 curl/wget 실행
+id: e6359bc4-71af-5e94-ba00-fbbb53574558
+status: experimental
+description: 웹 서버 계정이 curl·wget 같은 다운로드 프로그램을 직접 실행했다. 웹셸로 추가 공격 도구를 내려받는 모습일 수 있다.
+  (PHP 내부 curl 기능은 프로그램 실행이 아니라 여기에 잡히지 않음)
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.command_and_control
+- attack.t1105
+- attack.t1505.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    Image|endswith:
+    - /curl
+    - /wget
+    - /fetch
+    - /lwp-download
+    - /aria2c
+    - /tftp
+    User:
+    - '33'
+    - '48'
+    - www-data
+    - apache
+    - nginx
+    - httpd
+    - lighttpd
+  condition: sel
+falsepositives:
+- 외부 프로그램으로 curl 을 부르는 웹 애플리케이션(드묾)
+level: high
+license: SelS 자체 작성 규칙

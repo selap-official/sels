@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: FTP 익명 계정으로 파일 업로드
+id: 9cdc0fb0-c791-53fa-9649-0ad249b8427e
+status: experimental
+description: 로그인하지 않은 익명 사용자가 FTP 서버에 파일을 올렸다. 악성 파일 유포지나 불법 자료 보관소로 악용될 수 있다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1078.001
+- attack.t1105
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: vsftpd
+    message|contains:
+    - '[ftp] OK UPLOAD'
+    - '[anonymous] OK UPLOAD'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

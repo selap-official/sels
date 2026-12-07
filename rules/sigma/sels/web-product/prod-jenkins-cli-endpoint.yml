@@ -1,0 +1,25 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: Jenkins CLI 웹 경로 요청 (CVE-2024-23897 대상)
+id: 1007a419-8df0-5621-b4ad-3a10c94b31c9
+status: experimental
+description: Jenkins 의 /cli 경로에 remoting=false 로 POST 하는 것은 웹 기반 CLI 사용 방식이며, CVE-2024-23897(서버
+  파일 읽기) 공격이 같은 경로를 쓴다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- cve.2024-23897
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-stem|re: ^/(jenkins/)?cli/?$
+    cs-uri-query|contains: remoting=
+  sel_method:
+    cs-method: POST
+  condition: sel and sel_method
+falsepositives:
+- 사내에서 jenkins-cli.jar 를 정상 사용하는 경우
+level: medium
+license: SelS 자체 작성 규칙

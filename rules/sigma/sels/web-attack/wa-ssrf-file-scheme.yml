@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: file:// 주소로 서버 로컬 파일을 읽게 하는 시도
+id: 6b4c953e-2adb-5e07-ae9c-21a2aff0914d
+status: experimental
+description: 주소 파라미터에 file:///etc/passwd 같은 file:// 주소를 넣어 서버가 자기 디스크의 파일을 읽어 돌려주게
+  만드는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.collection
+- attack.t1005
+logsource:
+  category: webserver
+detection:
+  sel:
+    cs-uri-query|re: (?i)=\s*file:(/|\\\\|%2f)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

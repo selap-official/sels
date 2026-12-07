@@ -1,0 +1,23 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 클라우드 메타데이터 서비스 이름·경로 접근 유도(SSRF)
+id: d7661f50-96d5-50ac-bf45-aad3627bc2f3
+status: experimental
+description: metadata.google.internal, /computeMetadata/v1, /metadata/instance, 100.100.100.200
+  등 각 클라우드의 메타데이터 서비스로 서버가 접속하게 만들려는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.t1190
+- attack.credential_access
+- attack.t1552.005
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (?i)(metadata\.google\.internal|metadata\.goog\b|/computemetadata/v1|metadata\.azure\.com|/metadata/instance\?api-version|100\.100\.100\.200|/openstack/latest/meta_data|/latest/(meta-data|user-data|api/token)\b)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: critical
+license: SelS 자체 작성 규칙

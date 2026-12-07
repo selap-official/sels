@@ -1,0 +1,24 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 커널이 메모리 유출·덮어쓰기 시도를 막음 (usercopy)
+id: 43601b79-805d-5f41-95f7-d42c3e2153f4
+status: experimental
+description: 커널 메모리 보호 기능이 커널 메모리를 몰래 읽거나 덮어쓰려는 시도를 막았다. 커널 취약점 공격 중에 나타나는 경우가 많다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.privilege_escalation
+- attack.t1068
+logsource:
+  product: linux
+  service: syslog
+detection:
+  sel:
+    program: kernel
+    message|contains:
+    - 'usercopy: Kernel memory exposure attempt detected'
+    - 'usercopy: Kernel memory overwrite attempt detected'
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

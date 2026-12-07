@@ -1,0 +1,22 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 명령 주입으로 /etc/passwd 등 파일 내용을 출력하려는 시도
+id: b42023cb-50d4-5e57-baa1-5d1a706a5036
+status: experimental
+description: 구분 기호 뒤에 cat /etc/passwd, type c:\windows\win.ini 같은 파일 출력 명령을 붙여 서버
+  파일을 읽으려는 시도.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.initial_access
+- attack.execution
+- attack.t1059
+logsource:
+  category: webserver
+detection:
+  sel:
+    c-uri|re: (;|\|\|?|&&|`|\$\(|\n|\r)\s*(cat|head|tail|more|less|nl|tac|type)\s+[^&]*(/etc/|/proc/|\.ini\b|\.conf\b|\.env\b|c:\\)
+  condition: sel
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙

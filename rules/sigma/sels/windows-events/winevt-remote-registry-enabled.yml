@@ -1,0 +1,30 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 원격 레지스트리 서비스 시작 허용
+id: f52be4b3-6e24-5051-a1d4-c783583a3566
+status: experimental
+description: 기본으로 꺼져 있는 원격 레지스트리 서비스가 자동·수동 시작으로 바뀌었다. 공격자가 원격에서 암호 해시를 빼내거나 설정을 바꾸려고
+  켠다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.persistence
+- attack.t1112
+- attack.t1003.002
+- attack.lateral_movement
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    EventID: 7040
+    param4: RemoteRegistry
+    param3:
+    - auto start
+    - demand start
+    - 자동 시작
+    - 수동 시작
+  condition: selection
+falsepositives:
+- 원격 관리 도구 사용
+level: medium
+license: SelS 자체 작성 규칙

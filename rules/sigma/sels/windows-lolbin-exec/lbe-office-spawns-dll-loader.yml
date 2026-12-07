@@ -1,0 +1,43 @@
+# 자동 생성 파일: rules/catalog 를 고친 뒤 python tools/sigma_build.py 로 다시 만드세요
+title: 오피스 문서가 rundll32/regsvr32 로 DLL 실행
+id: 46880b35-5697-5d5a-b0bc-e226078fbb51
+status: experimental
+description: 오피스 프로그램이 rundll32 나 regsvr32 를 실행했다. 악성 매크로가 내려받은 DLL 악성코드를 실행하는 흔한
+  방식이다.
+author: SelS
+date: '2026-12-04'
+tags:
+- attack.execution
+- attack.t1204.002
+- attack.t1218.010
+- attack.t1218.011
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith:
+    - \WINWORD.EXE
+    - \EXCEL.EXE
+    - \POWERPNT.EXE
+    - \MSACCESS.EXE
+    - \MSPUB.EXE
+    - \VISIO.EXE
+    - \WORDPAD.EXE
+    - \EQNEDT32.EXE
+  sel_child:
+    Image|endswith:
+    - \rundll32.exe
+    - \regsvr32.exe
+  filter_print:
+    CommandLine|contains:
+    - printui.dll
+    - shell32.dll,Control_RunDLL
+    - shell32.dll,OpenAs_RunDLL
+    - ndfapi.dll
+    - shwebsvc.dll
+  condition: all of sel_* and not filter_print
+falsepositives:
+- 알려진 오탐 없음 (환경에 따라 다를 수 있음)
+level: high
+license: SelS 자체 작성 규칙
