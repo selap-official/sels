@@ -22,7 +22,7 @@ import zipfile
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOP_FILES = ["README.md", "LICENSE", "LICENSE.txt", "NOTICE", "TERMS.md", "THIRD_PARTY.md", "CHANGELOG.md", "requirements.txt", "run.py",
              "config.example.yaml", ".gitignore"]
-TOP_DIRS = ["sels", "agent", "rules", "tools", "tests"]
+TOP_DIRS = ["sels", "agent", "rules", "tools", "tests", "docs"]
 SKIP_DIRS = {"__pycache__", "agent_state", "data", "release", ".git", ".venv", "venv", ".idea", ".vscode"}
 SKIP_NAMES = {"config.yaml", "agent.json", "state.json", "admin_password.txt"}
 SKIP_EXT = {".pyc", ".pyo", ".db", ".db-shm", ".db-wal", ".sqlite", ".log", ".pem", ".key", ".pfx", ".p12", ".crt",
